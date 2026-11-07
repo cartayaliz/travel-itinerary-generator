@@ -1,5 +1,5 @@
 import { useState, useEffect} from "react";
-import { useNavigate, useLocation} from "react-router-dom";
+import { useLocation} from "react-router-dom";
 import GuideSidebar from "../components/GuideSidebar";
 import MyItinerariesTab from "../components/MyItinerariesTab";
 import CreateActivityTab from "../components/CreateActivityTab";
@@ -19,7 +19,7 @@ function GuideDashboard() {
     };
     cambiarTab();
   }, [location]);
-
+  
   return (
     <div className="app-layout">
       <GuideSidebar />
