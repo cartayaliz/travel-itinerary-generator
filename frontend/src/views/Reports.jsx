@@ -2,8 +2,11 @@ import RF01 from "../components/reports/RF01";
 import RF02 from "../components/reports/RF02";
 import RF03 from "../components/reports/RF03";
 import RF04 from "../components/reports/RF04";
+<<<<<<< HEAD
 import RF05 from "../components/reports/RF05";
 import RF06 from "../components/reports/RF06";
+=======
+>>>>>>> aed8804 (feat: agregar RF-04 de satisfacción y esfuerzo fı́sico)
 import "./Reports.css";
 
 {/* ejemplos temp */}
@@ -21,8 +24,11 @@ function Reports() {
         <RF02/>
         <RF03/>
         <RF04/>
+<<<<<<< HEAD
         <RF05/>
         <RF06/>
+=======
+>>>>>>> aed8804 (feat: agregar RF-04 de satisfacción y esfuerzo fı́sico)
       </main>
     </div>
   );
