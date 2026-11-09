@@ -6,11 +6,14 @@ import RF04 from "../components/reports/RF04";
 <<<<<<< HEAD
 import RF05 from "../components/reports/RF05";
 import RF06 from "../components/reports/RF06";
+<<<<<<< HEAD
 =======
 >>>>>>> aed8804 (feat: agregar RF-04 de satisfacción y esfuerzo fı́sico)
 =======
 import RF05 from "../components/reports/RF05";
 >>>>>>> caf3906 (feat: agregar RF-05 con gráficos estadísticos)
+=======
+>>>>>>> d6c4cfc (feat: agregar RF-06 y refactorizar navegacion del guia)
 import "./Reports.css";
 
 {/* ejemplos temp */}
@@ -32,11 +35,14 @@ function Reports() {
 <<<<<<< HEAD
         <RF05/>
         <RF06/>
+<<<<<<< HEAD
 =======
 >>>>>>> aed8804 (feat: agregar RF-04 de satisfacción y esfuerzo fı́sico)
 =======
         <RF05/>
 >>>>>>> caf3906 (feat: agregar RF-05 con gráficos estadísticos)
+=======
+>>>>>>> d6c4cfc (feat: agregar RF-06 y refactorizar navegacion del guia)
       </main>
     </div>
   );
