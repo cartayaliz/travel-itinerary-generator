@@ -1,29 +1,27 @@
 const BASE = "http://localhost:5064/api";
 
 export async function apiFetch(path, { method = "GET", body } = {}) {
-
     const res = await fetch(`${BASE}${path}`, {
-        method: method,
-        headers: {
-            "Content-Type": "application/json",
-        },
+        method,
+        headers: { "Content-Type": "application/json" },
         body: body ? JSON.stringify(body) : undefined,
     });
 
-    if (!res.ok) {
-        let mensajeBackend = "";
+    // PUT/DELETE devuelven 204 sin body
+    if (res.status === 204) return null;
 
+    if (!res.ok) {
+        let mensaje;
         try {
             const data = await res.json();
-            mensajeBackend = data.message || "";
+            mensaje = data.message || data.mensaje || "";
         } catch {
-            // El backend no devolvió JSON (ej. un 500 con HTML), no pasa nada
+            mensaje = await res.text().catch(() => "");
         }
-
-        const error = new Error(mensajeBackend || `Error HTTP ${res.status}`);
+        const error = new Error(mensaje || `Error HTTP ${res.status}`);
         error.status = res.status;
         throw error;
     }
-    if (res.status === 204) return null;
+
     return await res.json();
 }

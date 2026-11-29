@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Turist.Services.DTOs.Itinerario;
 using Turist.Services.Interfaces;
 using Turist.Services.Mappers;
-
+using Turist.Services.DTOs.Parada;
 namespace Turist.Api.Controllers;
 
 [ApiController]
@@ -29,7 +29,23 @@ public class ItinerariosController : ControllerBase
         try { return Ok(await _service.GetByIdAsync(id)); }
         catch (Exception ex) { return NotFound(ex.Message); }
     }
-
+    
+    [HttpGet("{id:int}/paradas")]
+    public async Task<ActionResult<IEnumerable<ParadaResponseDto>>> GetParadas(int id)
+    {
+        try
+        {
+            return Ok(await _service.GetParadasAsync(id));
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, ex.Message);
+        }
+    }
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] ItinerarioCreateDto dto)
     {

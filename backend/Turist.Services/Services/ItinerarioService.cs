@@ -1,8 +1,10 @@
 using Turist.Domain.Interfaces.Repositories;
 using Turist.Domain.Models;
 using Turist.Services.DTOs.Itinerario;
+using Turist.Services.DTOs.Parada;
 using Turist.Services.Interfaces;
 using Turist.Domain.Enums;
+using Turist.Services.Mappers;
 
 namespace Turist.Services.Services;
 
@@ -227,5 +229,16 @@ public class ItinerarioService : IItinerarioService
         await _repository.AddAsync(itinerario);
 
         return itinerario;
-    }   
+    }
+
+    public async Task<IEnumerable<ParadaResponseDto>> GetParadasAsync(int itinerarioId)
+    {
+        var itinerario = await _repository.GetByIdWithParadasAsync(itinerarioId);
+        if (itinerario == null)
+            throw new KeyNotFoundException($"Itinerario con ID {itinerarioId} no encontrado");
+
+        return itinerario.ItinerarioParadas
+            .OrderBy(ip => ip.Orden)
+            .Select(ip => ParadaMapper.ToDto(ip.Parada));
+    }
 }
