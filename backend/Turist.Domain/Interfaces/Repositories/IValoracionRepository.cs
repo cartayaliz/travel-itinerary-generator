@@ -14,4 +14,5 @@ public interface IValoracionRepository
     Task<bool> ExisteValoracionDeItinerarioAsync(int turistaId, int itinerarioId);
     Task<Valoracion?> GetByVisitaAndTuristaAsync(int turistaId, int visitaId);
     Task<Valoracion?> GetByItinerarioAndTuristaAsync(int turistaId, int itinerarioId);
+    Task<IEnumerable<Valoracion>> GetByTuristaIdAsync(int turistaId);
 }

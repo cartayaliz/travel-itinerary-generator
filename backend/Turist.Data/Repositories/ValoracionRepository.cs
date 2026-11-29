@@ -64,4 +64,12 @@ public class ValoracionRepository : IValoracionRepository
         return await _context.Valoraciones
             .FirstOrDefaultAsync(v => v.TuristaID == turistaId && v.ItinerarioID == itinerarioId);
     }
+     public async Task<IEnumerable<Valoracion>> GetByTuristaIdAsync(int turistaId)
+    {
+        return await _context.Valoraciones
+            .AsNoTracking()
+            .Where(v => v.TuristaID == turistaId)
+            .OrderByDescending(v => v.Fecha)
+            .ToListAsync();
+    }
 }
