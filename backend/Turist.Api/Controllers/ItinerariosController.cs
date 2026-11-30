@@ -124,4 +124,26 @@ public class ItinerariosController : ControllerBase
             return BadRequest(new { mensaje = ex.Message });
         }
     }
+/// <summary>
+/// Registra y procesa la cancelación de una parada dentro de un itinerario, sustituyéndola por una alternativa válida.
+/// </summary>
+/// <param name="dto">Información de la parada cancelada y parámetros de búsqueda de alternativas.</param>
+/// <returns>Respuesta HTTP con el itinerario actualizado o el error correspondiente.</returns>
+    [HttpPost("cancelar-parada")]
+    public async Task<IActionResult> CancelarParada([FromBody] CancelarParadaItinerarioDto dto)
+    {
+        try
+        {
+            var itinerarioActualizado = await _service.ReemplazarParadaCanceladaAsync(dto);
+            return Ok(itinerarioActualizado);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
 }

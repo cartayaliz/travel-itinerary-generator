@@ -158,4 +158,15 @@ public class ItinerarioRepository : IItinerarioRepository
 
         return itinerario;
     }
+    public async Task ReemplazarParadaAsync(Itinerario itinerario, Itinerario_Parada itemAnterior,
+    Itinerario_Parada itemNuevo)
+    {
+        itinerario.ItinerarioParadas.Remove(itemAnterior);
+        _context.Itinerario_Paradas.Remove(itemAnterior);
+
+        itinerario.ItinerarioParadas.Add(itemNuevo);
+
+        _context.Itinerarios.Update(itinerario);
+        await _context.SaveChangesAsync();
+    }
 }

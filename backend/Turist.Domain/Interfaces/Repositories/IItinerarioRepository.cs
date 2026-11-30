@@ -25,4 +25,6 @@ public interface IItinerarioRepository
     Task<Itinerario?> GetByIdWithValidacionesAsync(int id);
 
     Task<Itinerario?> GetByIdWithParadasAsync(int id);
+    Task ReemplazarParadaAsync(Itinerario itinerario, Itinerario_Parada itemAnterior,
+    Itinerario_Parada itemNuevo);
 }

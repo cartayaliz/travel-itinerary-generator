@@ -3,6 +3,7 @@ using Turist.Domain.Models;
 using Turist.Services.DTOs.Itinerario;
 using Turist.Services.Interfaces;
 using Turist.Domain.Graph;
+using Turist.Domain.Distances;
 namespace Turist.Services.Services;
 public class CriteriosItineraryGenerationStrategy : IItineraryGenerationStrategy
     {
@@ -86,7 +87,7 @@ public class CriteriosItineraryGenerationStrategy : IItineraryGenerationStrategy
                 // Si ninguna restante tiene camino en el grafo desde actual
                 // elegimos la más cercana en distancia directa para no perder paradas válidas
                 var masCercana = restantes
-                    .OrderBy(p => DistanceCalculator.ShorterDistance(
+                    .OrderBy(p => GeodesicCalculator.HaversineKm(
                         actual.Latitud, actual.Longitud,
                         p.Latitud, p.Longitud))
                     .First();
