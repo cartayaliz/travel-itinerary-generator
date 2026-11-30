@@ -140,4 +140,22 @@ public class ItinerarioRepository : IItinerarioRepository
         .Include(i => i.Validaciones)
         .FirstOrDefaultAsync(i => i.ItinerarioID == id);
     }
+    //========
+    //Obtiene el itinerario con sus paradas
+    //=========
+
+    public async Task<Itinerario?> GetByIdWithParadasAsync(int id)
+    {
+        var itinerario = await _context.Itinerarios
+            .Include(i => i.ItinerarioParadas)
+                .ThenInclude(ip => ip.Parada)
+            .FirstOrDefaultAsync(i => i.ItinerarioID == id);
+
+        if (itinerario != null)
+        {
+            itinerario.ItinerarioParadas = [.. itinerario.ItinerarioParadas.OrderBy(ip => ip.Orden)];
+        }
+
+        return itinerario;
+    }
 }

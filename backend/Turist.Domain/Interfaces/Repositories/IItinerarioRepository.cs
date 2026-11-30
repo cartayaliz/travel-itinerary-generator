@@ -23,4 +23,6 @@ public interface IItinerarioRepository
 
     Task<bool> IsTuristaAssignedAsync(int itinerarioId, int turistaId);
     Task<Itinerario?> GetByIdWithValidacionesAsync(int id);
+
+    Task<Itinerario?> GetByIdWithParadasAsync(int id);
 }
