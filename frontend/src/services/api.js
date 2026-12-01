@@ -1,5 +1,3 @@
-// src/services/api.js
-
 /**
  * URL base del backend. Cambiar aquí afecta a todos los services.
  * @constant {string}

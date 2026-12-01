@@ -1,3 +1,6 @@
+// src/services/reporteService.js
+import { apiFetch } from "./api";
+
 /**
  * Obtiene el reporte comparativo de modificaciones vs. promedio del grupo.
  * @returns {Promise<Array<{
@@ -8,20 +11,9 @@
  *   promedioGrupo: number
  * }>>}
  */
-export async function obtenerComparacionModificaciones() {
-    const response = await fetch("http://localhost:5064/api/reportes/comparacion-modificaciones", {
-    method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  });
+export const obtenerComparacionModificaciones = () =>
+  apiFetch("/reportes/comparacion-modificaciones");
 
-  if (!response.ok) {
-    throw new Error(`Error al obtener el reporte: ${response.status}`);
-  }
-
-  return await response.json();
-}
 /**
  * Obtiene las actividades con mayor tasa de abandono.
  * @returns {Promise<Array<{
@@ -33,20 +25,9 @@ export async function obtenerComparacionModificaciones() {
  *   visitasAbandonadas: number
  * }>>}
  */
-export async function obtenerAbandonoActividades() {
-  const response = await fetch("http://localhost:5064/api/reportes/actividades-mayor-abandono", {
-    method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  });
+export const obtenerAbandonoActividades = () =>
+  apiFetch("/reportes/actividades-mayor-abandono");
 
-  if (!response.ok) {
-    throw new Error(`Error al obtener el reporte de abandono: ${response.status}`);
-  }
-
-  return await response.json();
-}
 /**
  * Obtiene la correlación entre nivel de esfuerzo y valoración promedio por paquete.
  * @returns {Promise<Array<{
@@ -56,23 +37,12 @@ export async function obtenerAbandonoActividades() {
  *   totalValoraciones: number
  * }>>}
  */
-export async function obtenerCorrelacionEsfuerzoValoracion() {
-  const response = await fetch("http://localhost:5064/api/reportes/correlacion-esfuerzo-valoracion", {
-    method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  });
-  if (!response.ok) {
-    throw new Error(`Error al obtener el reporte de abandono: ${response.status}`);
-  }
+export const obtenerCorrelacionEsfuerzoValoracion = () =>
+  apiFetch("/reportes/correlacion-esfuerzo-valoracion");
 
-  return await response.json();
-}
 /**
  * Obtiene el reporte comparativo entre paquetes turísticos con distribuciones
  * de categorías y niveles de esfuerzo.
- *
  * @returns {Promise<Array<{
  *   nombrePaquete: string,
  *   totalItinerarios: number,
@@ -81,20 +51,9 @@ export async function obtenerCorrelacionEsfuerzoValoracion() {
  *   distribucionEsfuerzo: Record<string, number>
  * }>>}
  */
-export async function obtenerComparacionPaquetes() {
-  const response = await fetch("http://localhost:5064/api/reportes/comparacion-paquetes", {
-    method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  });
+export const obtenerComparacionPaquetes = () =>
+  apiFetch("/reportes/comparacion-paquetes");
 
-  if (!response.ok) {
-    throw new Error(`Error al obtener el reporte de paquetes: ${response.status}`);
-  }
-
-  return await response.json();
-}
 /**
  * Obtiene el reporte de satisfacción y esfuerzo físico por actividad.
  * @returns {Promise<Array<{
@@ -104,20 +63,9 @@ export async function obtenerComparacionPaquetes() {
  *   totalValoraciones: number
  * }>>}
  */
-export async function obtenerSatisfaccionEsfuerzo() {
-  const response = await fetch("http://localhost:5064/api/reportes/satisfaccion-esfuerzo", {
-    method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  });
+export const obtenerSatisfaccionEsfuerzo = () =>
+  apiFetch("/reportes/satisfaccion-esfuerzo");
 
-  if (!response.ok) {
-    throw new Error(`Error al obtener el reporte de satisfacción y esfuerzo: ${response.status}`);
-  }
-
-  return await response.json();
-}
 /**
  * Obtiene los itinerarios validados por un jefe de operaciones específico.
  * @param {number} jefeId
@@ -129,28 +77,15 @@ export async function obtenerSatisfaccionEsfuerzo() {
  *   observaciones: string,
  *   estadoValidacion: string
  * }>>}
+ * @throws {Error} Si `jefeId` es vacío o nulo.
  */
-export async function obtenerItinerariosValidadosPorJefe(jefeId) {
+export const obtenerItinerariosValidadosPorJefe = (jefeId) => {
   if (jefeId === undefined || jefeId === null || jefeId === "") {
     throw new Error("El identificador del jefe de operaciones es obligatorio.");
   }
+  return apiFetch(`/reportes/jefe/${encodeURIComponent(jefeId)}/itinerarios-validados`);
+};
 
-  const response = await fetch(
-    `http://localhost:5064/api/reportes/jefe/${encodeURIComponent(jefeId)}/itinerarios-validados`,
-    {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    }
-  );
-
-  if (!response.ok) {
-    throw new Error(`Error al obtener los itinerarios validados por el jefe: ${response.status}`);
-  }
-
-  return await response.json();
-}
 /**
  * Obtiene el reporte de actividades más usadas.
  * @returns {Promise<Array<{
@@ -160,20 +95,9 @@ export async function obtenerItinerariosValidadosPorJefe(jefeId) {
  *   cantidadUsos: number
  * }>>}
  */
-export async function obtenerActividadesMasUsadas() {
-  const response = await fetch("http://localhost:5064/api/reportes/actividades-mas-usadas", {
-    method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-    },
-  });
+export const obtenerActividadesMasUsadas = () =>
+  apiFetch("/reportes/actividades-mas-usadas");
 
-  if (!response.ok) {
-    throw new Error(`Error al obtener el reporte de actividades más usadas: ${response.status}`);
-  }
-
-  return await response.json();
-}
 /**
  * Obtiene los itinerarios automáticos generados para un paquete específico.
  * @param {number} paqueteId
@@ -188,25 +112,11 @@ export async function obtenerActividadesMasUsadas() {
  *   proporcionTalleres: number | null,
  *   coberturaCategorias: number | null
  * }>>}
+ * @throws {Error} Si `paqueteId` es vacío o nulo.
  */
-export async function obtenerItinerariosAutomaticosPorPaquete(paqueteId) {
+export const obtenerItinerariosAutomaticosPorPaquete = (paqueteId) => {
   if (paqueteId === undefined || paqueteId === null || paqueteId === "") {
     throw new Error("El identificador del paquete es obligatorio.");
   }
-
-  const response = await fetch(
-    `http://localhost:5064/api/reportes/paquete/${encodeURIComponent(paqueteId)}/itinerarios-automaticos`,
-    {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    }
-  );
-
-  if (!response.ok) {
-    throw new Error(`Error al obtener los itinerarios automáticos del paquete: ${response.status}`);
-  }
-
-  return await response.json();
-}
+  return apiFetch(`/reportes/paquete/${encodeURIComponent(paqueteId)}/itinerarios-automaticos`);
+};
