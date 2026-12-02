@@ -3,6 +3,7 @@ import Select from "./Select";
 import Button from "./Button";
 import Input from "./Input";
 import Alerts from "./Alerts";
+import { obtenerMisItinerarios } from "../services/turistaService";
 import {
   obtenerMisVisitas,
   obtenerMisValoraciones,
@@ -20,16 +21,21 @@ function Review({ onCancel }) {
   const [mensajeError, setMensajeError] = useState("");
   const [loading, setLoading] = useState(true);
   const [enviando, setEnviando] = useState(false);
-
+  const [nombresParadas, setNombresParadas] = useState({});
   const cargarDatos = async () => {
     try {
-      const [misVisitas, misValoraciones] = await Promise.all([
+      const [misVisitas, misValoraciones, obtenerMisItinerarios] = await Promise.all([
         obtenerMisVisitas(),
         obtenerMisValoraciones(),
       ]);
       //solo se pueden valorar visitas completadas (el backend también lo valida)
       setVisitas(misVisitas.filter(esVisitaCompletada));
       setValoraciones(misValoraciones);
+      const nombres = {};
+      misItinerarios.forEach((it) =>
+        it.paradas.forEach(({ parada }) => { nombres[parada.paradaID] = parada.nombre; })
+      );
+      setNombresParadas(nombres);
     } catch (err) {
       setMensajeError(err.message);
     } finally {
@@ -48,9 +54,8 @@ function Review({ onCancel }) {
     ...visitas.map((v) => ({
       value: String(v.visitaID),
       //Por ahora solo está el ID de la parada, falta conectar lo demás
-      label: `Stop #${v.paradaID} · ${new Date(v.fecha).toLocaleDateString()}${
-        yaValorada(v.visitaID) ? " (already reviewed, will be updated)" : ""
-      }`,
+      label: ` ${nombresParadas[v.paradaID] ?? `Stop #${v.paradaID}`} · ${new Date(v.fecha).toLocaleDateString()}${yaValorada(v.visitaID) ? " (already reviewed, will be updated)" : ""
+        }`,
     })),
   ];
 
@@ -86,7 +91,7 @@ function Review({ onCancel }) {
       setEnviando(false);
     }
   };
-
+opcionesVisitas
   return (
     <div className="form-container">
       <h3>Leave a Review</h3>
