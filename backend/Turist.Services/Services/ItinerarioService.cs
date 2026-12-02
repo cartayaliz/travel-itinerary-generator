@@ -3,6 +3,7 @@ using Turist.Domain.Models;
 using Turist.Services.DTOs.Itinerario;
 using Turist.Services.Interfaces;
 using Turist.Domain.Enums;
+using Turist.Services.Mappers;
 
 namespace Turist.Services.Services;
 
@@ -229,22 +230,9 @@ public class ItinerarioService : IItinerarioService
         return itinerario;
     }   
 
-    public async Task<IEnumerable<ItinerarioResponseDto>> GetByTuristaIdAsync(int turistaId)
-{
-    var itinerarios = await _repository
-        .GetByTuristaIdWithParadasOrderedAsync(turistaId);
-
-    return itinerarios.Select(i => new ItinerarioResponseDto(
-        i.ItinerarioID,
-        i.Nombre,
-        i.Origen,
-        i.FechaCreacion,
-        i.GuiaID,
-        i.CantidadActividades,
-        i.ProporcionVisitas,
-        i.ProporcionExcursiones,
-        i.ProporcionTalleres,
-        i.CoberturaCategorias
-    ));
-}
+     public async Task<IEnumerable<MiItinerarioDto>> GetByTuristaIdAsync(int turistaId)
+    {
+        var itinerarios = await _repository.GetByTuristaIdWithParadasOrderedAsync(turistaId);
+        return itinerarios.Select(ItinerarioMapper.ToMiItinerarioDto);
+    }
 }

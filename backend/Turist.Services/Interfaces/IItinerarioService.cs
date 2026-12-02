@@ -8,7 +8,5 @@ public interface IItinerarioService : ICrudService<ItinerarioResponseDto, Itiner
     Task AsignarPaquetesAsync(int itinerarioId, List<AsignarPaqueteAItinerarioDto> paquetes);
     Task AsignarTuristasAsync(int itinerarioId, List<AsignarTuristaAItinerarioDto> turistas);
     Task AsignarParadasAsync(int itinerarioId, List<AsignarParadaAItinerarioDto> paradas);
-    
-    //nuevo consultar todos los itinerarios de un turista.
-    Task<IEnumerable<ItinerarioResponseDto>> GetByTuristaIdAsync(int turistaId);
+    Task<IEnumerable<MiItinerarioDto>> GetByTuristaIdAsync(int turistaId);
 }

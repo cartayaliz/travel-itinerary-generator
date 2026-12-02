@@ -112,7 +112,7 @@ public class ItinerariosController : ControllerBase
 
     [Authorize(Roles = "Turista")]
     [HttpGet("mis-itinerarios")]
-    public async Task<ActionResult<IEnumerable<ItinerarioResponseDto>>> GetMisItinerarios()
+   public async Task<ActionResult<IEnumerable<MiItinerarioDto>>> GetMisItinerarios()
     {
         var usuarioIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
