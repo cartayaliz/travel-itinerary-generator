@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { useNavigate} from "react-router-dom";
 import Input from "../components/Input";
 import Button from "../components/Button"; 
 import Alerts from "../components/Alerts";
@@ -8,7 +7,6 @@ import { obtenerMisItinerarios, crearItinerario } from "../services/itinerarySer
 
 function MyItinerariesTab(){
    
- const navigate = useNavigate(); 
  const[mensajeError, setMensajeError]= useState("");
  const [showForm, setShowForm] = useState(false);
  const [name, setName] = useState("");
@@ -16,12 +14,24 @@ function MyItinerariesTab(){
  const [myItineraries, setMyItineraries] = useState([]);
  const [loading, setLoading] = useState(true);
 
+ // Filtramos los itinerarios según el ID del guia actual
+ const filtrarPorGuiaActual = (lista) => {
+  const rawGuiaId = localStorage.getItem("usuarioID");
+  const guiaLogueadoId = Number(rawGuiaId);
+
+  if (!rawGuiaId || Number.isNaN(guiaLogueadoId) || guiaLogueadoId <= 0) {
+    return [];
+  }
+
+  return lista.filter((itinerary) => Number(itinerary.guiaID) === guiaLogueadoId);
+};
+
  // Cargar los itinerarios reales al entrar a la pestaña
   useEffect(() => {
     const fetchItineraries = async () => {
       try {
         const data = await obtenerMisItinerarios();
-        setMyItineraries(data);
+        setMyItineraries(filtrarPorGuiaActual(data));
       } catch (error) {
         console.error(error);
         setMensajeError("Error al cargar los itinerarios del servidor");
@@ -38,13 +48,20 @@ function MyItinerariesTab(){
       setMensajeError("Please fill all fields");
       return;
     }
+    const rawGuiaId = localStorage.getItem("usuarioID");
+    const guiaLogueadoId = Number(rawGuiaId);
+
+    if (!rawGuiaId || Number.isNaN(guiaLogueadoId) || guiaLogueadoId <= 0) {
+      setMensajeError("No se encontró el ID del guía en la sesión. Vuelve a iniciar sesión.");
+      return;
+    }
 
     try {
       // Armamos el JSON con los datos exactos que espera el DTO de C#
       const nuevoItinerarioData = {
         nombre: name,
         origenItinerario: 0, 
-        guiaID: 1, // TEMPORAL: Aquí debería poner el ID del guía logueado
+        guiaID: guiaLogueadoId, 
         cantidadActividades: parseInt(activities),
         proporcionVisitas: 30,
         proporcionExcursiones: 40,
@@ -57,7 +74,7 @@ function MyItinerariesTab(){
       
       // Volvemos a pedir la lista actualizada para que aparezca el nuevo
       const dataActualizada = await obtenerMisItinerarios();
-      setMyItineraries(dataActualizada);
+      setMyItineraries(filtrarPorGuiaActual(dataActualizada));
       
       setName("");
       setActivities("");
