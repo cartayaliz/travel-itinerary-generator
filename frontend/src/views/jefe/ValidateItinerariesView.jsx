@@ -1,0 +1,165 @@
+import { useEffect, useState, useCallback } from "react";
+import Button from "../../components/Button";
+import Alerts from "../../components/Alerts";
+import {
+  ESTADO_VALIDACION,
+  obtenerItinerariosParaValidar,
+  validarItinerarioComoJefe,
+} from "../../services/validacionesService";
+
+function ValidateItinerariesView() {
+  const jefeId = Number(localStorage.getItem("usuarioID"));
+
+  const [itinerarios, setItinerarios] = useState([]);
+  const [observacionesPorId, setObservacionesPorId] = useState({});
+  const [cargando, setCargando] = useState(true);
+  const [enviandoId, setEnviandoId] = useState(null);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [exitoMsg, setExitoMsg] = useState("");
+
+  const cargarItinerarios = useCallback(async () => {
+    setCargando(true);
+    setErrorMsg("");
+    try {
+      const lista = await obtenerItinerariosParaValidar();
+      setItinerarios(lista);
+    } catch (error) {
+      console.error("Error al cargar itinerarios para validar:", error);
+      setErrorMsg(error.message || "No se pudieron cargar los itinerarios.");
+    } finally {
+      setCargando(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    cargarItinerarios();
+  }, [cargarItinerarios]);
+
+  const handleObservacionChange = (id, valor) => {
+    setObservacionesPorId((prev) => ({ ...prev, [id]: valor }));
+  };
+
+  const handleValidation = async (id, estadoEnum, etiquetaEstado) => {
+    setErrorMsg("");
+    setExitoMsg("");
+    setEnviandoId(id);
+
+    try {
+      await validarItinerarioComoJefe(jefeId, {
+        itinerarioId: id,
+        estado: estadoEnum,
+        observaciones: observacionesPorId[id] || "",
+      });
+
+      setExitoMsg(`Itinerario #${id} marcado como "${etiquetaEstado}".`);
+      await cargarItinerarios();
+    } catch (error) {
+      console.error("Error al validar itinerario:", error);
+      setErrorMsg(error.message || "No se pudo registrar la validación.");
+    } finally {
+      setEnviandoId(null);
+    }
+  };
+
+  const obtenerClaseEstado = (status) => {
+    if (status === "Aprobado") return "approved";
+    if (status === "Rechazado") return "high";
+    return "pending";
+  };
+
+  return (
+    <>
+      <header className="main-header">
+        <h1>Itinerary Validation</h1>
+        <p>Review and approve generated itineraries</p>
+      </header>
+
+      <Alerts mensaje={errorMsg || exitoMsg} />
+
+      {cargando ? (
+        <p>Cargando itinerarios...</p>
+      ) : itinerarios.length === 0 ? (
+        <p>No hay itinerarios registrados para validar.</p>
+      ) : (
+        <div className="itinerary-list">
+          {itinerarios.map((it) => {
+            const puedeValidar = it.status === "EnRevision" || it.status === "RequiereAjustes";
+            const estaEnviando = enviandoId === it.id;
+
+            return (
+              <div
+                key={it.id}
+                className="itinerary-card"
+                style={{ flexDirection: "column", alignItems: "flex-start" }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", width: "100%" }}>
+                  <div className="itinerary-info">
+                    <h3>{it.name}</h3>
+                    <p>Guide: {it.guide}</p>
+                    {it.observaciones && (
+                      <p style={{ fontSize: "0.9rem", opacity: 0.85 }}>
+                        Última observación: {it.observaciones}
+                      </p>
+                    )}
+                  </div>
+                  <div className="itinerary-status">
+                    <span className={`status ${obtenerClaseEstado(it.status)}`}>
+                      {it.status}
+                    </span>
+                  </div>
+                </div>
+
+                {puedeValidar && (
+                  <div style={{ marginTop: "1rem", width: "100%" }}>
+                    <input
+                      type="text"
+                      placeholder="Observaciones (opcional)..."
+                      value={observacionesPorId[it.id] || ""}
+                      onChange={(e) => handleObservacionChange(it.id, e.target.value)}
+                      style={{
+                        width: "100%",
+                        padding: "0.5rem",
+                        marginBottom: "0.75rem",
+                        borderRadius: "6px",
+                        border: "1px solid #ccc",
+                      }}
+                    />
+                    <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+                      <Button
+                        texto={estaEnviando ? "Saving..." : "Approve"}
+                        disabled={estaEnviando}
+                        onClick={() =>
+                          handleValidation(it.id, ESTADO_VALIDACION.Aprobado, "Aprobado")
+                        }
+                      />
+                      <Button
+                        texto={estaEnviando ? "Saving..." : "Reject"}
+                        disabled={estaEnviando}
+                        onClick={() =>
+                          handleValidation(it.id, ESTADO_VALIDACION.Rechazado, "Rechazado")
+                        }
+                      />
+                      <Button
+                        texto={estaEnviando ? "Saving..." : "Request Changes"}
+                        disabled={estaEnviando}
+                        onClick={() =>
+                          handleValidation(
+                            it.id,
+                            ESTADO_VALIDACION.RequiereAjustes,
+                            "RequiereAjustes"
+                          )
+                        }
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+}
+
+export default ValidateItinerariesView;
