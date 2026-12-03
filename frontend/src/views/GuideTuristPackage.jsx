@@ -10,6 +10,13 @@ function OtherGuides() {
   const [itineraries, setItineraries] = useState([]);
   const [loading, setLoading] = useState(true);
   const[mensajeError, setMensajeError]= useState("");
+  const obtenerNombreGuia = (itinerario) => {
+    const nombre = itinerario?.nombreGuia?.trim();
+    if (nombre) return nombre;
+
+    const guiaId = itinerario?.guiaID ?? itinerario?.GuiaID;
+    return guiaId != null ? `Guide #${guiaId}` : "Unknown Guide";
+  };
 
   useEffect(() => {
     const cargarOtrosItinerarios = async () => {
@@ -77,9 +84,10 @@ function OtherGuides() {
                 >
                   <div className="itinerary-info">
                     <h3>{it.nombre}</h3>
-                    <p>
-                      Guide ID: <strong>{it.guiaID}</strong> — Activities: {it.cantidadActividades ?? 0}
-                    </p>
+                   <p className="text-sm text-gray-600">
+                    Guide: <strong>{obtenerNombreGuia(it)}</strong> — Activities:{" "}
+                    {it.cantidadActividades ?? 0}
+                  </p>
                   </div>
                   <div className="itinerary-status">
                     <span className="status pending">In Review</span>
