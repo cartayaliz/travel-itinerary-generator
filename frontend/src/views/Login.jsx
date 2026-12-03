@@ -36,7 +36,24 @@ function Login() {
       // Guardar credenciales de sesión
       localStorage.setItem("token", data.token);
       localStorage.setItem("usuarioID", data.usuarioID);
-      localStorage.setItem("userName", data.userName);
+      
+      if (data.nombre) 
+      {
+        localStorage.setItem("nombre", data.nombre);
+      } 
+      else 
+      {
+        localStorage.removeItem("nombre");
+      }
+
+      if (data.userName) 
+      {
+        localStorage.setItem("userName", data.userName);
+      } 
+      else 
+      {
+        localStorage.removeItem("userName");
+      }
 
       // Extraer el rol que asignó el backend en el token JWT
       const rolUsuario = obtenerRolDesdeToken(data.token);

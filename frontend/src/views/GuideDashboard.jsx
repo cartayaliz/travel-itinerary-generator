@@ -10,6 +10,7 @@ function GuideDashboard() {
  
   const [activeTab, setActiveTab] = useState("My Itineraries");
   const location = useLocation(); 
+  const guiaNombre = localStorage.getItem("nombre")
 
   useEffect(() => {
     const cambiarTab = () => {
@@ -27,7 +28,7 @@ function GuideDashboard() {
       <main className="main-content">
         <header className="main-header">
           <h1>Guide Dashboard</h1>
-          <p>Welcome back</p>
+          <p>Welcome back, {guiaNombre} </p>
         </header>
         { activeTab === "My Itineraries" && <MyItinerariesTab /> }
         { activeTab === "Create Activity" && <CreateActivityTab /> }

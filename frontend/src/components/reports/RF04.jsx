@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import BarGraph from "../BarGraph";
-import { obtenerSatisfaccionEsfuerzo } from "../../services/reporteService";
+import { obtenerSatisfaccionEsfuerzo } from "../../services/reportesService";
 import "../../views/Reports.css";
 
 /**
