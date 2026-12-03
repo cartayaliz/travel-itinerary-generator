@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Turist.Services.DTOs.Itinerario;
 using Turist.Services.Interfaces;
 using Turist.Services.Mappers;
+using Turist.Services.DTOs.Parada;
 namespace Turist.Api.Controllers;
 
 using Microsoft.AspNetCore.Authorization;
@@ -30,7 +31,23 @@ public class ItinerariosController : ControllerBase
         try { return Ok(await _service.GetByIdAsync(id)); }
         catch (Exception ex) { return NotFound(ex.Message); }
     }
-
+    
+    [HttpGet("{id:int}/paradas")]
+    public async Task<ActionResult<IEnumerable<ParadaResponseDto>>> GetParadas(int id)
+    {
+        try
+        {
+            return Ok(await _service.GetParadasAsync(id));
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, ex.Message);
+        }
+    }
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] ItinerarioCreateDto dto)
     {
@@ -127,5 +144,27 @@ public class ItinerariosController : ControllerBase
         var itinerarios = await _service.GetByTuristaIdAsync(turistaId);
 
         return Ok(itinerarios);
+        }
+/// <summary>
+/// Registra y procesa la cancelación de una parada dentro de un itinerario, sustituyéndola por una alternativa válida.
+/// </summary>
+/// <param name="dto">Información de la parada cancelada y parámetros de búsqueda de alternativas.</param>
+/// <returns>Respuesta HTTP con el itinerario actualizado o el error correspondiente.</returns>
+    [HttpPost("cancelar-parada")]
+    public async Task<IActionResult> CancelarParada([FromBody] CancelarParadaItinerarioDto dto)
+    {
+        try
+        {
+            var itinerarioActualizado = await _service.ReemplazarParadaCanceladaAsync(dto);
+            return Ok(itinerarioActualizado);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 }

@@ -54,7 +54,7 @@ public class WeightedGraph<TWeight> where TWeight :
         }
     }
 
-    public void AddNode(int node) => _adj[node] = [];
+    public void AddNode(int node) => _adj.TryAdd(node, []);
 
     public void RemoveNode(int node)
     {
@@ -67,14 +67,36 @@ public class WeightedGraph<TWeight> where TWeight :
 
     public bool ContainsNode(int node) => _adj.ContainsKey(node);
 
-    public void AddEdge(int from, int to, TWeight weight) => _adj[from].Add((to, weight));
+    public void AddEdge(int from, int to, TWeight weight)
+    {
+        _adj.TryAdd(from, []);
+        _adj.TryAdd(to, []);
 
-    public void RemoveEdge(int from, int to) => _adj[from].RemoveAll(n => n.to == to);
+        var neighbors = _adj[from];
+        for (int i = 0; i < neighbors.Count; i++)
+        {
+            if (neighbors[i].to == to)
+            {
+                // Conserva el menor peso si ya existe la arista
+                if (weight.CompareTo(neighbors[i].weight) < 0)
+                    neighbors[i] = (to, weight);
+                return;
+            }
+        }
+
+        neighbors.Add((to, weight));
+    }
+
+    public void RemoveEdge(int from, int to)
+    {
+        if (_adj.TryGetValue(from, out var neighbors))
+        neighbors.RemoveAll(n => n.to == to);
+    }
 
     public bool ContainsEdge(int from, int to) 
         => _adj.TryGetValue(from, out var neighbors) && neighbors.Any(n => n.to == to);
 
-    public IEnumerable<(int to, TWeight weight)> GetNeighbors(int from) => _adj[from];
+    public IEnumerable<(int to, TWeight weight)> GetNeighbors(int from) => _adj.TryGetValue(from, out var neighbors) ? neighbors : [];
 
     public TWeight? GetWeight(int from, int to) => _adj[from].FirstOrDefault(e => e.to == to).weight;
 

@@ -1,9 +1,12 @@
 using Turist.Domain.Interfaces.Repositories;
 using Turist.Domain.Models;
 using Turist.Services.DTOs.Itinerario;
+using Turist.Services.DTOs.Parada;
 using Turist.Services.Interfaces;
 using Turist.Domain.Enums;
 using Turist.Services.Mappers;
+using Turist.Domain.Graph;
+using Turist.Domain.Distances;
 
 namespace Turist.Services.Services;
 
@@ -12,14 +15,19 @@ public class ItinerarioService : IItinerarioService
     private readonly IItinerarioRepository _repository;
     private readonly IGuiaRepository _guiaRepository;
     private readonly IItineraryGenerationStrategy _generationStrategy;
+    private readonly IParadaRepository _paradaRepository;
+    private readonly ITransportWebService _transportWebService;
 
     public ItinerarioService(
          IItinerarioRepository repository,
-         IGuiaRepository guiaRepository, IItineraryGenerationStrategy generationStrategy)
+         IGuiaRepository guiaRepository, IItineraryGenerationStrategy generationStrategy,
+         IParadaRepository paradaRepository, ITransportWebService transportWebService)
     {
         _repository = repository;
         _guiaRepository = guiaRepository;
         _generationStrategy = generationStrategy;
+        _paradaRepository = paradaRepository;
+        _transportWebService = transportWebService;
     }
 
     public async Task<IEnumerable<ItinerarioResponseDto>> GetAllAsync()
@@ -234,5 +242,135 @@ public class ItinerarioService : IItinerarioService
     {
         var itinerarios = await _repository.GetByTuristaIdWithParadasOrderedAsync(turistaId);
         return itinerarios.Select(ItinerarioMapper.ToMiItinerarioDto);
+    }
+
+    public async Task<IEnumerable<ParadaResponseDto>> GetParadasAsync(int itinerarioId)
+    {
+        var itinerario = await _repository.GetByIdWithParadasAsync(itinerarioId);
+        if (itinerario == null)
+            throw new KeyNotFoundException($"Itinerario con ID {itinerarioId} no encontrado");
+
+        return itinerario.ItinerarioParadas
+            .OrderBy(ip => ip.Orden)
+            .Select(ip => ParadaMapper.ToDto(ip.Parada));
+    }
+    /// <summary>
+/// Reemplaza una parada cancelada dentro de un itinerario existente buscando alternativas en el grafo,
+/// conservando el orden de la ruta y recalculando las estadísticas del itinerario.
+/// </summary>
+/// <param name="dto">Datos de la cancelación, incluyendo el itinerario, la parada cancelada y los límites de búsqueda.</param>
+/// <returns>El itinerario actualizado y persistido con la parada de reemplazo.</returns>
+/// <exception cref="KeyNotFoundException">Se lanza cuando no existe el itinerario indicado.</exception>
+/// <exception cref="InvalidOperationException">Se lanza si la parada no pertenece al itinerario o no se encuentra una alternativa válida.</exception>
+    public async Task<CancelarParadaRespuestaDto> ReemplazarParadaCanceladaAsync(CancelarParadaItinerarioDto dto)
+    {
+        var itinerario = await _repository.GetByIdWithParadasAsync(dto.ItinerarioId)
+            ?? throw new KeyNotFoundException($"No se encontró el itinerario {dto.ItinerarioId}.");
+
+        var paradasOrdenadas = itinerario.ItinerarioParadas
+            .OrderBy(p => p.Orden)
+            .ToList();
+
+        int indice = paradasOrdenadas.FindIndex(p => p.ParadaID == dto.ParadaCanceladaId);
+        if (indice < 0)
+            throw new InvalidOperationException("La parada indicada no pertenece al itinerario.");
+
+        await _transportWebService.LoadAsync();
+
+        var idsEnItinerario = paradasOrdenadas.Select(p => p.ParadaID).ToHashSet();
+
+        int originId = indice > 0
+            ? paradasOrdenadas[indice - 1].ParadaID
+            : (indice + 1 < paradasOrdenadas.Count ? paradasOrdenadas[indice + 1].ParadaID : dto.ParadaCanceladaId);
+
+        int destinationId = indice + 1 < paradasOrdenadas.Count
+            ? paradasOrdenadas[indice + 1].ParadaID
+            : originId;
+
+        int? nuevaParadaId = null;
+
+        if (originId != dto.ParadaCanceladaId || destinationId != dto.ParadaCanceladaId)
+        {
+            var alternativas = _transportWebService.ProposeAlternatives(
+                maxStopsCnt: dto.MaxAlternativas,
+                originId: originId,
+                destinationId: destinationId,
+                maxWeight: new Weight(dto.MaxDistanciaKm),
+                filterStop: candidata =>
+                    candidata.ParadaID != dto.ParadaCanceladaId &&
+                    !idsEnItinerario.Contains(candidata.ParadaID));
+
+            nuevaParadaId = alternativas.LastOrDefault();
+        }
+
+        if (!nuevaParadaId.HasValue || nuevaParadaId.Value == 0)
+        {
+            var todasParadas = await _paradaRepository.GetAllAsync();
+            var referencia = _transportWebService.TryGetParada(originId, out var pOrig)
+                ? pOrig
+                : paradasOrdenadas[indice].Parada;
+
+            var candidataCercana = todasParadas
+                .Where(p => p.ParadaID != dto.ParadaCanceladaId && !idsEnItinerario.Contains(p.ParadaID))
+                .OrderBy(p => GeodesicCalculator.HaversineKm(
+                    referencia.Latitud, referencia.Longitud,
+                    p.Latitud, p.Longitud))
+                .FirstOrDefault();
+
+            if (candidataCercana == null)
+                throw new InvalidOperationException("No se encontró ninguna parada alternativa disponible para reemplazar la cancelada.");
+
+            nuevaParadaId = candidataCercana.ParadaID;
+        }
+
+        var itemAfectado = itinerario.ItinerarioParadas.First(p => p.ParadaID == dto.ParadaCanceladaId);
+        var itemNuevo = new Itinerario_Parada
+        {
+            ItinerarioID = itinerario.ItinerarioID,
+            ParadaID = nuevaParadaId.Value,
+            Orden = itemAfectado.Orden
+        };
+
+        await RecalcularMetricasItinerarioAsync(itinerario, itemAfectado.ParadaID, itemNuevo.ParadaID);
+
+        await _repository.ReemplazarParadaAsync(itinerario, itemAfectado, itemNuevo);
+
+        return new CancelarParadaRespuestaDto(
+        ParadaCanceladaId: dto.ParadaCanceladaId,
+        NuevaParadaId: itemNuevo.ParadaID,
+        Itinerario: ItinerarioMapper.ToResponseDto(itinerario));
+    }
+/// <summary>
+/// Recalcula los contadores de actividades, proporciones por tipo y cobertura de categorías
+/// a partir de las paradas actuales del itinerario.
+/// </summary>
+/// <param name="itinerario">Itinerario cuyas métricas estadísticas deben actualizarse.</param>
+
+    private async Task RecalcularMetricasItinerarioAsync(Itinerario itinerario, int paradaCanceladaId,
+        int nuevaParadaId)
+    {
+        var paradasActuales = new List<Parada>();
+
+        foreach (var ip in itinerario.ItinerarioParadas.OrderBy(x => x.Orden))
+        {
+            int paradaIdEfectiva = ip.ParadaID == paradaCanceladaId ? nuevaParadaId : ip.ParadaID;
+
+            if (_transportWebService.TryGetParada(paradaIdEfectiva, out var parada))
+            {
+                paradasActuales.Add(parada);
+            }
+            else
+            {
+                var desdeRepo = await _paradaRepository.GetByIdAsync(paradaIdEfectiva);
+                if (desdeRepo != null) paradasActuales.Add(desdeRepo);
+            }
+        }
+
+        var actividades = paradasActuales.OfType<Actividad>().ToList();
+        itinerario.CantidadActividades = actividades.Count;
+        itinerario.ProporcionVisitas = actividades.Count(a => a.Tipo == TipoActividad.Visita);
+        itinerario.ProporcionExcursiones = actividades.Count(a => a.Tipo == TipoActividad.Excursion);
+        itinerario.ProporcionTalleres = actividades.Count(a => a.Tipo == TipoActividad.Taller);
+        itinerario.CoberturaCategorias = actividades.Select(a => a.CategoriaID).Distinct().Count();
     }
 }

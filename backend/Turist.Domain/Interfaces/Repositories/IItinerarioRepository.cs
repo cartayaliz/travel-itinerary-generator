@@ -24,4 +24,8 @@ public interface IItinerarioRepository
     Task<bool> IsTuristaAssignedAsync(int itinerarioId, int turistaId);
     Task<Itinerario?> GetByIdWithValidacionesAsync(int id);
     Task<IEnumerable<Itinerario>> GetByTuristaIdWithParadasOrderedAsync(int turistaId);
+
+    Task<Itinerario?> GetByIdWithParadasAsync(int id);
+    Task ReemplazarParadaAsync(Itinerario itinerario, Itinerario_Parada itemAnterior,
+    Itinerario_Parada itemNuevo);
 }

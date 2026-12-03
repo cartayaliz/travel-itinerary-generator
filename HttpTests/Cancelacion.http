@@ -1,0 +1,11 @@
+@baseUrl = http://localhost:5064
+
+POST {{baseUrl}}/api/itinerarios/cancelar-parada
+Content-Type: application/json
+
+{
+  "itinerarioId": 22,
+  "paradaCanceladaId": 13,
+  "maxDistanciaKm": 15.0,
+  "maxAlternativas": 5
+}

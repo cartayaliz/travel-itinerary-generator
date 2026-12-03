@@ -1,5 +1,6 @@
 using Turist.Domain.Models;
 using Turist.Services.DTOs.Itinerario;
+using Turist.Services.DTOs.Parada;
 namespace Turist.Services.Interfaces;
 
 public interface IItinerarioService : ICrudService<ItinerarioResponseDto, ItinerarioCreateDto>
@@ -9,4 +10,6 @@ public interface IItinerarioService : ICrudService<ItinerarioResponseDto, Itiner
     Task AsignarTuristasAsync(int itinerarioId, List<AsignarTuristaAItinerarioDto> turistas);
     Task AsignarParadasAsync(int itinerarioId, List<AsignarParadaAItinerarioDto> paradas);
     Task<IEnumerable<MiItinerarioDto>> GetByTuristaIdAsync(int turistaId);
+    Task<IEnumerable<ParadaResponseDto>> GetParadasAsync(int itinerarioId);
+    Task<CancelarParadaRespuestaDto> ReemplazarParadaCanceladaAsync(CancelarParadaItinerarioDto dto);
 }
