@@ -5,6 +5,8 @@ using Turist.Services.Mappers;
 using Turist.Services.DTOs.Parada;
 namespace Turist.Api.Controllers;
 
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 [ApiController]
 [Route("api/[controller]")]
 public class ItinerariosController : ControllerBase
@@ -124,6 +126,25 @@ public class ItinerariosController : ControllerBase
             return BadRequest(new { mensaje = ex.Message });
         }
     }
+
+    [Authorize(Roles = "Turista")]
+    [HttpGet("mis-itinerarios")]
+   public async Task<ActionResult<IEnumerable<MiItinerarioDto>>> GetMisItinerarios()
+    {
+        var usuarioIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (!int.TryParse(usuarioIdClaim, out var turistaId))
+        {
+            return Unauthorized(new
+            {
+                mensaje = "No se pudo identificar al turista autenticado."
+            });
+        }
+
+        var itinerarios = await _service.GetByTuristaIdAsync(turistaId);
+
+        return Ok(itinerarios);
+        }
 /// <summary>
 /// Registra y procesa la cancelación de una parada dentro de un itinerario, sustituyéndola por una alternativa válida.
 /// </summary>

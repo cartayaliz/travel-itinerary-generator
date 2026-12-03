@@ -25,6 +25,24 @@ namespace Turist.Services.Mappers
                 ProporcionTalleres: itinerario.ProporcionTalleres ?? actividades.Count(a => a.Tipo == TipoActividad.Taller),
                 CoberturaCategorias: itinerario.CoberturaCategorias ?? actividades.Select(a => a.CategoriaID).Distinct().Count()
             );
+
         }
+        public static MiItinerarioDto ToMiItinerarioDto(Itinerario itinerario)
+        {
+            var paradas = (itinerario.ItinerarioParadas ?? new List<Itinerario_Parada>())
+                .Where(ip => ip.Parada != null)
+                .OrderBy(ip => ip.Orden)
+                .Select(ip => new ParadaEnItinerarioDto(ip.Orden, ip.Parada.ToDto()))
+                .ToList();
+
+            return new MiItinerarioDto(
+                itinerario.ItinerarioID,
+                itinerario.Nombre,
+                itinerario.FechaCreacion,
+                itinerario.GuiaID,
+                paradas
+            );
+        }
+
     }
 }

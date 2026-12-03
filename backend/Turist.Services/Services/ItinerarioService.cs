@@ -236,6 +236,12 @@ public class ItinerarioService : IItinerarioService
         await _repository.AddAsync(itinerario);
 
         return itinerario;
+    }   
+
+     public async Task<IEnumerable<MiItinerarioDto>> GetByTuristaIdAsync(int turistaId)
+    {
+        var itinerarios = await _repository.GetByTuristaIdWithParadasOrderedAsync(turistaId);
+        return itinerarios.Select(ItinerarioMapper.ToMiItinerarioDto);
     }
 
     public async Task<IEnumerable<ParadaResponseDto>> GetParadasAsync(int itinerarioId)

@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using Turist.Services.DTOs.Valoracion;
 using Turist.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace Turist.Api.Controllers;
 
@@ -14,7 +16,15 @@ public class ValoracionesController : ControllerBase
     {
         _service = service;
     }
+    private int ObtenerTuristaId()
+    {
+        var id = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
+        if (!int.TryParse(id, out var turistaId))
+            throw new UnauthorizedAccessException("No se pudo identificar al turista autenticado.");
+
+        return turistaId;
+    }
     [HttpGet]
     public async Task<ActionResult<IEnumerable<ValoracionResponseDto>>> GetAll()
     {
@@ -82,20 +92,46 @@ public class ValoracionesController : ControllerBase
             return NotFound(ex.Message);
         }
     }
-    //================
-    //Endpoid para que un turista deje una valoracion
-    //===============
-    [HttpPost("valorar")]
-    public async Task<ActionResult> Valorar([FromBody] ValorarDto dto)
+
+    [Authorize(Roles = "Turista")]
+    [HttpGet("mis-valoraciones")]
+    public async Task<ActionResult<IEnumerable<ValoracionResponseDto>>> GetMisValoraciones()
     {
         try
         {
-            await _service.ValorarAsync(dto);
-            return Ok(new { mensaje = "Valoración registrada exitosamente" });
+            var turistaId = ObtenerTuristaId();
+            return Ok(await _service.GetByTuristaIdAsync(turistaId));
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(new { mensaje = ex.Message });
         }
         catch (Exception ex)
         {
-            return BadRequest(ex.Message);
+            return StatusCode(500, new { mensaje = ex.Message });
+        }
+    }
+
+    //================
+    //Endpoid para que un turista deje una valoracion
+    //===============
+     [Authorize(Roles = "Turista")]
+    [HttpPost("valorar")]
+       public async Task<ActionResult> Valorar([FromBody] ValorarDto dto)
+    {
+        try
+        {
+            var turistaId = ObtenerTuristaId();
+            await _service.ValorarAsync(dto, turistaId);
+            return Ok(new { mensaje = "Valoración registrada exitosamente" });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(new { mensaje = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { mensaje = ex.Message });
         }
     }
 }

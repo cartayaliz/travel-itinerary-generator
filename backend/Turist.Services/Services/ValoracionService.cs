@@ -3,20 +3,23 @@ using Turist.Domain.Models;
 using Turist.Services.DTOs.Validacion;
 using Turist.Services.DTOs.Valoracion;
 using Turist.Services.Interfaces;
-
+using Turist.Domain.Enums;
 namespace Turist.Services.Services;
 
 public class ValoracionService : IValoracionService
 {
     private readonly IValoracionRepository _repository;
     private readonly IVisitaRepository _visitaRepository;
-
-    public ValoracionService(IValoracionRepository repository, IVisitaRepository visitaRepository)
+    private readonly IItinerarioRepository _itinerarioRepository;
+    public ValoracionService(
+        IValoracionRepository repository,
+        IVisitaRepository visitaRepository,
+        IItinerarioRepository itinerarioRepository)
     {
         _repository = repository;
         _visitaRepository = visitaRepository;
+        _itinerarioRepository = itinerarioRepository;
     }
-
     public async Task<IEnumerable<ValoracionResponseDto>> GetAllAsync()
     {
         var valoraciones = await _repository.GetAllAsync();
@@ -86,49 +89,68 @@ public class ValoracionService : IValoracionService
         await _repository.DeleteAsync(valoracion);
     }
     //=========
-    //Para que un turista haga una valoracion exclusivamente a una visita o a un itinerario
+    //Un turista valora una visita suya o un itinerario al que está asignado
     //=========
-    public async Task ValorarAsync(ValorarDto dto)
+    public async Task ValorarAsync(ValorarDto dto, int turistaId)
     {
-        // 1. Validar Arco Exclusivo y Puntuación (Lo que ya teníamos)
+        //Arco exclusivo y puntuación
         if (dto.ItinerarioID.HasValue == dto.VisitaID.HasValue)
             throw new Exception("La valoración debe estar asociada a un Itinerario o a una Visita.");
         if (dto.Puntuacion < 1 || dto.Puntuacion > 5)
             throw new Exception("La puntuación debe estar entre 1 y 5.");
 
-        // 2. Verificar si ya existe una valoración de este turista
+        //Comprobar que lo que se valora es del turista y buscar si ya lo valoró
         Valoracion? valoracionExistente = null;
 
-        if (dto.VisitaID.HasValue)
+        if (dto.VisitaID is int visitaId)
         {
-            valoracionExistente = await _repository.GetByVisitaAndTuristaAsync(dto.TuristaID, dto.VisitaID.Value);
+            var visita = await _visitaRepository.GetByIdAsync(visitaId);
+            if (visita == null)
+                throw new Exception("Visita no encontrada.");
+            if (visita.TuristaID != turistaId)
+                throw new Exception("No puedes valorar una visita que no es tuya.");
+            if (visita.Estado != EstadoVisita.Completada)
+                throw new Exception("Solo puedes valorar visitas completadas.");
+            valoracionExistente = await _repository.GetByVisitaAndTuristaAsync(turistaId, visitaId);
         }
-        else if (dto.ItinerarioID.HasValue)
+        else if (dto.ItinerarioID is int itinerarioId)
         {
-            valoracionExistente = await _repository.GetByItinerarioAndTuristaAsync(dto.TuristaID, dto.ItinerarioID.Value);
+            var asignado = await _itinerarioRepository.IsTuristaAssignedAsync(itinerarioId, turistaId);
+            if (!asignado)
+                throw new Exception("No estás asignado a este itinerario.");
+
+            valoracionExistente = await _repository.GetByItinerarioAndTuristaAsync(turistaId, itinerarioId);
         }
 
-        // 3. Si existe, la actualizamos (Edición)
+        //Si existe se actualiza 
         if (valoracionExistente != null)
         {
             valoracionExistente.Puntuacion = dto.Puntuacion;
             valoracionExistente.Comentario = dto.Comentario;
-            valoracionExistente.Fecha = DateTime.UtcNow; // Actualizamos la fecha de edición
+            valoracionExistente.Fecha = DateTime.UtcNow;
             await _repository.UpdateAsync(valoracionExistente);
             return;
         }
 
-        // 4. Si no existe, la creamos
+        //Si no existe se crea
         var nuevaValoracion = new Valoracion
         {
             Comentario = dto.Comentario,
             Fecha = DateTime.UtcNow,
             Puntuacion = dto.Puntuacion,
-            TuristaID = dto.TuristaID,
+            TuristaID = turistaId,
             ItinerarioID = dto.ItinerarioID,
             VisitaID = dto.VisitaID
         };
 
         await _repository.AddAsync(nuevaValoracion);
+    }
+
+    public async Task<IEnumerable<ValoracionResponseDto>> GetByTuristaIdAsync(int turistaId)
+    {
+        var valoraciones = await _repository.GetByTuristaIdAsync(turistaId);
+        return valoraciones.Select(v => new ValoracionResponseDto(
+            v.ValoracionID, v.Comentario, v.Fecha, v.Puntuacion, v.TuristaID, v.ItinerarioID, v.VisitaID
+        ));
     }
 }
