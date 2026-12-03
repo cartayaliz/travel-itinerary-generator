@@ -7,7 +7,7 @@ namespace Turist.Api.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    public class AuthController: ControllerBase
+    public class AuthController : ControllerBase
     {
         private readonly TuristDbContext _context;
         private readonly ITokenService _tokenService;
@@ -33,11 +33,13 @@ namespace Turist.Api.Controllers
             // Generamos el token JWT (el servicio deducirá automáticamente si es Guía, Jefe o Turista por herencia)
             var token = _tokenService.GenerateToken(usuario);
 
-            return Ok(new 
-            { 
-                token, 
+            return Ok(new
+            {
+                token,
                 usuarioID = usuario.UsuarioID,
-                mensaje = "Autenticación exitosa" 
+                nombre = usuario.Nombre,
+                userName = usuario.UserName,
+                mensaje = "Autenticación exitosa"
             });
         }
     }
