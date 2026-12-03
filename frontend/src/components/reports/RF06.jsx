@@ -4,7 +4,7 @@ import {
   obtenerComparacionModificaciones,
   obtenerAbandonoActividades,
   obtenerCorrelacionEsfuerzoValoracion,
-} from '../../services/reporteService';
+} from '../../services/reportesService';
 import "../../views/Reports.css";
 
 /**

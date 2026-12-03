@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import RadarGraph from "../RadarGraph";
-import { obtenerComparacionPaquetes } from "../../services/reporteService";
+import { obtenerComparacionPaquetes } from "../../services/reportesService";
 import "../../views/Reports.css";
 
 /**
