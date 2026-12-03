@@ -115,6 +115,8 @@ public class ValoracionesController : ControllerBase
     //================
     //Endpoid para que un turista deje una valoracion
     //===============
+     [Authorize(Roles = "Turista")]
+    [HttpPost("valorar")]
        public async Task<ActionResult> Valorar([FromBody] ValorarDto dto)
     {
         try

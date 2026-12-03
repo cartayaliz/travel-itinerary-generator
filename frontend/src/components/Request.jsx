@@ -11,6 +11,9 @@ function Request({ onCancel }) {
     const [itinerarioID, setItinerarioID] = useState("");
     const [loading, setLoading] = useState(true);
     const [enviando, setEnviando] = useState(false);
+    const [reason, setReason] = useState("");
+    const [mensajeError, setMensajeError] = useState("");
+    const [successMessage, setSuccessMessage] = useState("");
     const cargarDatos = async () => {
         try {
             const [misItinerarios, misSolicitudes] = await Promise.all([
@@ -71,13 +74,15 @@ function Request({ onCancel }) {
             ) : (
                 <form onSubmit={handleSubmit}>
                     <Select
-                        label="Which activity do you want to change?"
-                        value={activity}
-                        onChange={(e) => setActivity(e.target.value)}
+                        label="Which itinerary do you want to change?"
+                        value={itinerarioID}
+                        onChange={(e) => setItinerarioID(e.target.value)}
                         options={[
-                            { value: "Malecon Walk", label: "09:00 - Walk along the Malecón" },
-                            { value: "Museum Visit", label: "11:00 - Museum Visit" },
-                            { value: "Lunch", label: "13:00 - Lunch at Old Havana" }
+                            { value: "", label: "-- Select an itinerary --" },
+                            ...itinerarios.map((it) => ({
+                                value: String(it.itinerarioID),
+                                label: it.nombre,
+                            })),
                         ]}
                     />
                     <Input
