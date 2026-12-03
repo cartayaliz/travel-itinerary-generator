@@ -1,3 +1,4 @@
+
 import BarGraph from "../BarGraph";
 import "../../views/Reports.css";
 

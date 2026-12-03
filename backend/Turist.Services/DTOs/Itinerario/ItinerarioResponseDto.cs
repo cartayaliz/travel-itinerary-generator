@@ -8,6 +8,7 @@ public record ItinerarioResponseDto(
     OrigenItinerario Origen,
     DateTime FechaCreacion,
     int GuiaID,
+    string? NombreGuia,
     int? CantidadActividades,
     int? ProporcionVisitas,
     int? ProporcionExcursiones,

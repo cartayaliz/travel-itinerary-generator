@@ -29,31 +29,37 @@ public class ItinerarioService : IItinerarioService
         _paradaRepository = paradaRepository;
         _transportWebService = transportWebService;
     }
-
     public async Task<IEnumerable<ItinerarioResponseDto>> GetAllAsync()
     {
         var itinerarios = await _repository.GetAllAsync();
+        var guias = await _guiaRepository.GetAllAsync();
+
+        var nombresGuias = guias
+            .GroupBy(g => g.UsuarioID)
+            .ToDictionary(g => g.Key, g => g.First().Nombre);
+
         return itinerarios.Select(i => new ItinerarioResponseDto(
             i.ItinerarioID, i.Nombre, i.Origen, i.FechaCreacion, i.GuiaID,
+            nombresGuias.TryGetValue(i.GuiaID, out var nombreGuia) ? nombreGuia : null,
             i.CantidadActividades, i.ProporcionVisitas, i.ProporcionExcursiones,
             i.ProporcionTalleres, i.CoberturaCategorias
         ));
     }
-
     public async Task<ItinerarioResponseDto> GetByIdAsync(int id)
     {
         var itinerario = await _repository.GetByIdAsync(id);
         if (itinerario == null) throw new Exception("Itinerario no encontrado.");
 
+        var guia = await _guiaRepository.GetByIdAsync(itinerario.GuiaID);
+
         return new ItinerarioResponseDto(
             itinerario.ItinerarioID, itinerario.Nombre, itinerario.Origen,
-            itinerario.FechaCreacion, itinerario.GuiaID,
+            itinerario.FechaCreacion, itinerario.GuiaID, guia?.Nombre,
             itinerario.CantidadActividades, itinerario.ProporcionVisitas,
             itinerario.ProporcionExcursiones, itinerario.ProporcionTalleres,
             itinerario.CoberturaCategorias
         );
     }
-
     public async Task CreateAsync(ItinerarioCreateDto dto)
     {
         var itinerario = new Itinerario
@@ -100,7 +106,6 @@ public class ItinerarioService : IItinerarioService
     // ==========================================
     // ASIGNACIONES N:M
     // ==========================================
-
     public async Task AsignarParadasAsync(int itinerarioId, List<AsignarParadaAItinerarioDto> paradas)
     {
         var itinerario = await _repository.GetByIdAsync(itinerarioId);
@@ -255,13 +260,13 @@ public class ItinerarioService : IItinerarioService
             .Select(ip => ParadaMapper.ToDto(ip.Parada));
     }
     /// <summary>
-/// Reemplaza una parada cancelada dentro de un itinerario existente buscando alternativas en el grafo,
-/// conservando el orden de la ruta y recalculando las estadísticas del itinerario.
-/// </summary>
-/// <param name="dto">Datos de la cancelación, incluyendo el itinerario, la parada cancelada y los límites de búsqueda.</param>
-/// <returns>El itinerario actualizado y persistido con la parada de reemplazo.</returns>
-/// <exception cref="KeyNotFoundException">Se lanza cuando no existe el itinerario indicado.</exception>
-/// <exception cref="InvalidOperationException">Se lanza si la parada no pertenece al itinerario o no se encuentra una alternativa válida.</exception>
+    /// Reemplaza una parada cancelada dentro de un itinerario existente buscando alternativas en el grafo,
+    /// conservando el orden de la ruta y recalculando las estadísticas del itinerario.
+    /// </summary>
+    /// <param name="dto">Datos de la cancelación, incluyendo el itinerario, la parada cancelada y los límites de búsqueda.</param>
+    /// <returns>El itinerario actualizado y persistido con la parada de reemplazo.</returns>
+    /// <exception cref="KeyNotFoundException">Se lanza cuando no existe el itinerario indicado.</exception>
+    /// <exception cref="InvalidOperationException">Se lanza si la parada no pertenece al itinerario o no se encuentra una alternativa válida.</exception>
     public async Task<CancelarParadaRespuestaDto> ReemplazarParadaCanceladaAsync(CancelarParadaItinerarioDto dto)
     {
         var itinerario = await _repository.GetByIdWithParadasAsync(dto.ItinerarioId)
@@ -335,16 +340,19 @@ public class ItinerarioService : IItinerarioService
 
         await _repository.ReemplazarParadaAsync(itinerario, itemAfectado, itemNuevo);
 
+        var guia = await _guiaRepository.GetByIdAsync(itinerario.GuiaID);
+
         return new CancelarParadaRespuestaDto(
-        ParadaCanceladaId: dto.ParadaCanceladaId,
-        NuevaParadaId: itemNuevo.ParadaID,
-        Itinerario: ItinerarioMapper.ToResponseDto(itinerario));
+            ParadaCanceladaId: dto.ParadaCanceladaId,
+            NuevaParadaId: itemNuevo.ParadaID,
+            Itinerario: ItinerarioMapper.ToResponseDto(itinerario, guia?.Nombre));
     }
-/// <summary>
-/// Recalcula los contadores de actividades, proporciones por tipo y cobertura de categorías
-/// a partir de las paradas actuales del itinerario.
-/// </summary>
-/// <param name="itinerario">Itinerario cuyas métricas estadísticas deben actualizarse.</param>
+
+    /// <summary>
+    /// Recalcula los contadores de actividades, proporciones por tipo y cobertura de categorías
+    /// a partir de las paradas actuales del itinerario.
+    /// </summary>
+    /// <param name="itinerario">Itinerario cuyas métricas estadísticas deben actualizarse.</param>
 
     private async Task RecalcularMetricasItinerarioAsync(Itinerario itinerario, int paradaCanceladaId,
         int nuevaParadaId)
