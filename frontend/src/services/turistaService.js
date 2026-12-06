@@ -1,115 +1,121 @@
-const API_URL = "http://localhost:5064/api";
+
+import { apiFetch } from "./api";
 
 /**
- * Cabeceras con el token JWT guardado en el login (localStorage "token")
- * El backend saca el TuristaID del token, por eso nunca lo enviamos nosotros
- * @returns {Record<string, string>}
- */
-function crearCabeceras() {
-  const token = localStorage.getItem("token");
-  return {
-    "Content-Type": "application/json",
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
-}
-
-/**
- * Hace la petición y devuelve el JSON. Si falla, lanza un Error con el mensaje
- * del backend o uno genérico.
- * @param {string} ruta - p. ej. "/Visitas/mis-visitas"
- * @param {RequestInit} [opciones]
+ * Ejecuta una petición del área de turistas y conserva el mensaje
+ * específico para errores de autenticación o permisos.
+ *
+ * @param {string} ruta - Endpoint relativo del backend.
+ * @param {Object} opciones - Opciones de la petición HTTP.
+ * @returns {Promise<*>} Datos devueltos por el backend.
+ * @throws {Error} Si falla la petición o la sesión no tiene permisos.
  */
 async function peticion(ruta, opciones = {}) {
-  const response = await fetch(`${API_URL}${ruta}`, {
-    ...opciones,
-    headers: crearCabeceras(),
-  });
-
-  if (response.status === 401 || response.status === 403) {
-    throw new Error("Tu sesión ha expirado o no tienes permiso. Vuelve a iniciar sesión.");
-  }
-
-  const texto = await response.text();
-  let data = null;
-  if (texto) {
-    try {
-      data = JSON.parse(texto);
-    } catch {
-      data = texto;
+  try {
+    return await apiFetch(ruta, opciones);
+  } catch (error) {
+    if (error.status === 401 || error.status === 403) {
+      error.message =
+        "Tu sesión ha expirado o no tienes permiso. Vuelve a iniciar sesión.";
     }
-  }
 
-  if (!response.ok) {
-    const mensaje =
-      (data && typeof data === "object" && data.mensaje) ||
-      (typeof data === "string" && data) ||
-      `Error ${response.status}`;
-    throw new Error(mensaje);
+    throw error;
   }
-
-  return data;
 }
 
 /**
- * Estado de visita: el backend envía el enum como número (Completada = 1)
- * salvo que se configure como texto aceptamos las dos formas.
- * @param {{ estado: number | string }} visita
+ * Comprueba si una visita está completada.
+ * Acepta el enum numérico del backend y su representación textual.
+ *
+ * @param {{ estado: number|string }} visita - Visita que se desea comprobar.
+ * @returns {boolean} true si su estado es Completada.
  */
 export function esVisitaCompletada(visita) {
-  return visita.estado === 1 || String(visita.estado).toLowerCase() === "completada";
+  return (
+    visita.estado === 1 ||
+    String(visita.estado).toLowerCase() === "completada"
+  );
 }
 
 /**
- * y aqui itinerarios asignados al turista autenticado (sin paradas por ahora pq me queda implemetar)
- * @returns {Promise<Array<{ itinerarioID: number, nombre: string, fechaCreacion: string, guiaID: number }>>}
+ * Obtiene los itinerarios asignados al turista autenticado.
+ *
+ * @returns {Promise<Array>} Itinerarios del turista; array vacío si no hay datos.
  */
 export async function obtenerMisItinerarios() {
   return (await peticion("/Itinerarios/mis-itinerarios")) ?? [];
 }
 
 /**
- * las visitas del turista autenticado
- * @returns {Promise<Array<{ visitaID: number, fecha: string, estado: number | string, itinerarioID: number, paradaID: number }>>}
+ * Obtiene las visitas del turista autenticado.
+ *
+ * @returns {Promise<Array>} Visitas del turista; array vacío si no hay datos.
  */
 export async function obtenerMisVisitas() {
   return (await peticion("/Visitas/mis-visitas")) ?? [];
 }
 
 /**
- * las valoraciones del turista autenticado
- * @returns {Promise<Array<{ valoracionID: number, comentario: string, fecha: string, puntuacion: number, itinerarioID: number | null, visitaID: number | null }>>}
+ * Obtiene las valoraciones realizadas por el turista autenticado.
+ *
+ * @returns {Promise<Array>} Valoraciones del turista; array vacío si no hay datos.
  */
 export async function obtenerMisValoraciones() {
   return (await peticion("/Valoraciones/mis-valoraciones")) ?? [];
 }
 
 /**
- * Crea o actualiza la valoración de una visita
- * @param {{ visitaID: number, puntuacion: number, comentario: string }} datos
+ * Crea o actualiza la valoración de una visita.
+ *
+ * @param {Object} datos - Información de la valoración.
+ * @param {number} datos.visitaID - Identificador de la visita.
+ * @param {number} datos.puntuacion - Puntuación asignada.
+ * @param {string} datos.comentario - Comentario del turista.
+ * @returns {Promise<*>} Respuesta del backend.
  */
-export async function valorarVisita({ visitaID, puntuacion, comentario }) {
+export async function valorarVisita({
+  visitaID,
+  puntuacion,
+  comentario,
+}) {
   return peticion("/Valoraciones/valorar", {
     method: "POST",
-    body: JSON.stringify({ visitaID, itinerarioID: null, puntuacion, comentario }),
+    body: {
+      visitaID,
+      itinerarioID: null,
+      puntuacion,
+      comentario,
+    },
   });
 }
 
 /**
- * Solicitudes de modificación del turista autenticado
- * @returns {Promise<Array<{ modificacionID: number, fechaSolicitud: string, fechaRespuesta: string | null, estado: number | string, resultado: string | null, itinerarioID: number, guiaID: number | null }>>}
+ * Obtiene las solicitudes de modificación del turista autenticado.
+ *
+ * @returns {Promise<Array>} Solicitudes del turista; array vacío si no hay datos.
  */
 export async function obtenerMisSolicitudes() {
   return (await peticion("/Modificaciones/mis-solicitudes")) ?? [];
 }
 
 /**
- * Envía una solicitud de modificación de un itinerario
-
- * @param {{ itinerarioID: number, motivo: string }} datos
+ * Envía una solicitud para modificar un itinerario.
+ *
+ * @param {Object} datos - Información de la solicitud.
+ * @param {number} datos.itinerarioID - Itinerario que se desea modificar.
+ * @param {string} datos.motivo - Motivo de la solicitud.
+ * @returns {Promise<*>} Respuesta del backend.
  */
-export async function solicitarModificacion({ itinerarioID, motivo }) {
+export async function solicitarModificacion({
+  itinerarioID,
+  motivo,
+}) {
   return peticion("/Modificaciones/solicitar", {
     method: "POST",
-    body: JSON.stringify({ itinerarioID, motivo, guiaID: null }),
+    body: {
+      itinerarioID,
+      motivo,
+      guiaID: null,
+    },
   });
 }

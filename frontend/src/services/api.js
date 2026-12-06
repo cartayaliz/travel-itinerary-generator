@@ -1,46 +1,64 @@
+
 /**
- * URL base del backend. Cambiar aquí afecta a todos los services.
+ * URL base del backend.
+ *
  * @constant {string}
  */
 const BASE = "http://localhost:5064/api";
 
 /**
- * Realiza una petición HTTP al backend.
- * Añade Content-Type JSON, serializa el body, maneja 204 y errores con status.
+ * Realiza una petición HTTP al backend y centraliza la gestión de respuestas.
  *
- * @param {string} path - Ruta relativa del endpoint, empezando por `/`. Ej: `/Itinerarios/1`
+ * Serializa automáticamente los cuerpos JSON, devuelve null para respuestas
+ * sin contenido y conserva los mensajes de error enviados por el backend.
+ *
+ * @param {string} path - Ruta relativa del endpoint.
  * @param {Object} [opciones] - Opciones de la petición.
- * @param {"GET"|"POST"|"PUT"|"DELETE"} [opciones.method="GET"] - Método HTTP.
- * @param {Object} [opciones.body] - Datos a enviar. Se serializan a JSON automáticamente.
- *
- * @returns {Promise<any>} El JSON de la respuesta, o `null` si fue 204.
- * @throws {Error} Con `error.status` (404, 400, 500...) si la respuesta no es 2xx.
- *
- * @example
- * const itinerarios = await apiFetch("/Itinerarios");
- * const creado = await apiFetch("/Itinerarios", { method: "POST", body: dto });
+ * @param {"GET"|"POST"|"PUT"|"DELETE"} [opciones.method="GET"]
+ * @param {Object|Array|null} [opciones.body] - Datos que se enviarán como JSON.
+ * @returns {Promise<any>} Respuesta JSON, texto plano o null.
+ * @throws {Error} Error HTTP con la propiedad status.
  */
 export async function apiFetch(path, { method = "GET", body } = {}) {
-    const res = await fetch(`${BASE}${path}`, {
+    const headers = {};
+
+    if (body !== undefined) {
+        headers["Content-Type"] = "application/json";
+    }
+
+    const response = await fetch(`${BASE}${path}`, {
         method,
-        headers: { "Content-Type": "application/json" },
-        body: body ? JSON.stringify(body) : undefined,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
     });
 
-    if (res.status === 204) return null;
+    if (response.status === 204) {
+        return null;
+    }
 
-    if (!res.ok) {
-        let mensaje;
+    // Leer el cuerpo una sola vez para admitir tanto JSON como texto plano.
+    const texto = await response.text();
+
+    let data = null;
+
+    if (texto) {
         try {
-            const data = await res.json();
-            mensaje = data.message || data.mensaje || "";
+            data = JSON.parse(texto);
         } catch {
-            mensaje = await res.text().catch(() => "");
+            data = texto;
         }
-        const error = new Error(mensaje || `Error HTTP ${res.status}`);
-        error.status = res.status;
+    }
+
+    if (!response.ok) {
+        const mensaje = typeof data === "string"
+            ? data
+            : data?.message || data?.mensaje || data?.title || "";
+
+        const error = new Error(mensaje || `Error HTTP ${response.status}`);
+        error.status = response.status;
+
         throw error;
     }
 
-    return await res.json();
+    return data;
 }

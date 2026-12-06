@@ -8,13 +8,13 @@ import { apiFetch } from "./api";
  * @property {number} longitud
  * @property {number} categoriaID
  * @property {number} guiaID
- * @property {number} tipoParada          - Enum TipoParada (Atraccion=1, Actividad=2, ...)
- * @property {string|null} horarioApertura - "HH:mm:ss" o null (solo Atracción)
- * @property {string|null} horarioCierre   - "HH:mm:ss" o null (solo Atracción)
- * @property {string|null} tipoActividad   - Solo Actividad
- * @property {string|null} nivelEsfuerzo   - Solo Actividad
- * @property {string|null} horaInicio      - "HH:mm:ss" o null (solo Actividad)
- * @property {number|null} duracionMinutos - Solo Actividad
+ * @property {number} tipoParada
+ * @property {string|null} horarioApertura
+ * @property {string|null} horarioCierre
+ * @property {string|null} tipoActividad
+ * @property {string|null} nivelEsfuerzo
+ * @property {string|null} horaInicio
+ * @property {number|null} duracionMinutos
  */
 
 /**
@@ -25,57 +25,47 @@ import { apiFetch } from "./api";
  * @property {number} CategoriaID
  * @property {number} GuiaID
  * @property {number} TipoParada
- * @property {string|null} [HorarioApertura]  - "HH:mm:ss"
- * @property {string|null} [HorarioCierre]    - "HH:mm:ss"
+ * @property {string|null} [HorarioApertura]
+ * @property {string|null} [HorarioCierre]
  * @property {string|null} [TipoActividad]
  * @property {string|null} [NivelEsfuerzo]
- * @property {string|null} [HoraInicio]       - "HH:mm:ss"
+ * @property {string|null} [HoraInicio]
  * @property {number|null} [DuracionMinutos]
  */
 
-// ============================================
-// CRUD
-// ============================================
-
 /**
- * Obtiene todas las paradas (atracciones y actividades).
- * @returns {Promise<ParadaResponse[]>}
+ * Obtiene todas las paradas registradas.
+ *
+ * Se utiliza para cargar las actividades del guía.
+ *
+ * @returns {Promise<ParadaResponse[]>} Lista de paradas.
  */
 export const getParadas = () =>
     apiFetch("/Paradas");
 
 /**
- * Obtiene una parada por su ID.
- * @param {number} id
- * @returns {Promise<ParadaResponse>}
- * @throws {Error} 404 si no existe.
- */
-export const getParada = (id) =>
-    apiFetch(`/Paradas/${id}`);
-
-/**
- * Crea una parada (atracción o actividad).
- * El backend devuelve `{ mensaje }`, NO la parada creada.
- * Para obtener el recién creado, recarga con `getParadas()`.
- * @param {ParadaCreate} dto
- * @returns {Promise<{mensaje: string}>}
+ * Registra una nueva parada turística.
+ *
+ * Actualmente se utiliza para crear actividades desde el panel del guía.
+ *
+ * @param {ParadaCreate} dto - Datos de la parada.
+ * @returns {Promise<{mensaje: string}>} Confirmación del backend.
  */
 export const crearParada = (dto) =>
-    apiFetch("/Paradas", { method: "POST", body: dto });
+    apiFetch("/Paradas", {
+        method: "POST",
+        body: dto,
+    });
 
 /**
- * Actualiza una parada existente.
- * @param {number} id
- * @param {ParadaCreate} dto
- * @returns {Promise<null>} 204 No Content.
- */
-export const actualizarParada = (id, dto) =>
-    apiFetch(`/Paradas/${id}`, { method: "PUT", body: dto });
-
-/**
- * Elimina una parada.
- * @param {number} id
- * @returns {Promise<null>} 204 No Content.
+ * Elimina una parada mediante su identificador.
+ *
+ * Actualmente se utiliza para eliminar actividades desde el panel del guía.
+ *
+ * @param {number} id - Identificador de la parada.
+ * @returns {Promise<null>} Respuesta vacía del backend (204).
  */
 export const eliminarParada = (id) =>
-    apiFetch(`/Paradas/${id}`, { method: "DELETE" });
+    apiFetch(`/Paradas/${id}`, {
+        method: "DELETE",
+    });

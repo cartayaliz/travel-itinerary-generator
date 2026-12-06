@@ -1,61 +1,37 @@
-const API_URL = "http://localhost:5064/api";
 
-/*
- * Obtiene todos los itinerarios del backend.
- * @returns {Promise<Array>} Lista de itinerarios
+import { apiFetch } from "./api";
+
+/**
+ * Obtiene la lista de itinerarios disponibles desde el backend.
+ *
+ * @returns {Promise<Array<Object>>} Lista de itinerarios.
+ * @throws {Error} Si falla la petición HTTP.
  */
 export async function obtenerMisItinerarios() {
-  const response = await fetch(`${API_URL}/Itinerarios`, {
-    method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  });
-
-  if (!response.ok) {
-    throw new Error(`Error al obtener itinerarios: ${response.status}`);
-  }
-
-  return await response.json();
+  return apiFetch("/Itinerarios");
 }
 
-/*
+/**
  * Crea un nuevo itinerario en el backend.
- * @param {Object} data - Datos del itinerario según el DTO
- * @returns {Promise<Object>} Respuesta del servidor
+ *
+ * @param {Object} data - Datos del itinerario según el DTO del backend.
+ * @returns {Promise<Object>} Respuesta del servidor.
+ * @throws {Error} Si falla la petición HTTP.
  */
 export async function crearItinerario(data) {
-  const response = await fetch(`${API_URL}/Itinerarios`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(data),
+  return apiFetch("/Itinerarios", {
+    method: "POST",
+    body: data,
   });
-
-  if (!response.ok) {
-    throw new Error(`Error al crear itinerario: ${response.status}`);
-  }
-
-  return await response.json();
 }
 
-/*
- * Obtiene un itinerario por su ID (útil para la vista de detalles).
- * @param {number} id - ID del itinerario
- * @returns {Promise<Object>} Datos del itinerario
+/**
+ * Obtiene los detalles de un itinerario específico mediante su identificador.
+ *
+ * @param {number} id - Identificador del itinerario.
+ * @returns {Promise<Object>} Datos del itinerario solicitado.
+ * @throws {Error} Si el itinerario no existe o falla la petición HTTP.
  */
 export async function obtenerItinerarioPorId(id) {
-  const response = await fetch(`${API_URL}/Itinerarios/${id}`, {
-    method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  });
-
-  if (!response.ok) {
-    throw new Error(`Error al obtener el itinerario: ${response.status}`);
-  }
-
-  return await response.json();
+  return apiFetch(`/Itinerarios/${id}`);
 }
