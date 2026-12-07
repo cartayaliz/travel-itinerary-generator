@@ -1,5 +1,5 @@
 
-import "./DashboardLayout.css";
+import "../../styles/DashboardLayout.css";
 
 /**
  * Proporciona la estructura visual compartida por los dashboards.

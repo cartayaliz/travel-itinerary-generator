@@ -1,4 +1,4 @@
-import "./Alerts.css";
+import "../../styles/Alerts.css";
 
 function Alerts({ mensaje , tipo = "error" }) {
   if (!mensaje) return null; // Si no hay mensaje, no dibuja nada
