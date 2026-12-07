@@ -1,15 +1,11 @@
 
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-
+import { cerrarSesion } from "../../services/sessionService";
 import DashboardLayout from "../../components/dashboard/DashboardLayout";
 import TouristSidebar from "../../components/dashboard/TouristSidebar";
-
 import TouristItineraryTab from "../../components/tourist/TouristItineraryTab";
 import Review from "../../components/Review";
 import Request from "../../components/Request";
-
-import { cerrarSesion } from "../../services/authService";
 import "./TouristDashboard.css";
 
 /**
@@ -17,14 +13,11 @@ import "./TouristDashboard.css";
  */
 function TouristDashboard() {
   const [activeTab, setActiveTab] = useState("itinerary");
-  const navigate = useNavigate();
-
   /**
-   * Cierra la sesión del turista.
-   */
+  * Cierra la sesión del turista.
+  */
   function handleLogout() {
     cerrarSesion();
-    navigate("/login", { replace: true });
   }
 
   return (

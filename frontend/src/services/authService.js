@@ -7,7 +7,8 @@ const ROLE_CLAIM =
 
 /**
  * Decodifica el payload de un JWT.
- * Esto permite consultar sus claims, pero no verifica su firma.
+ *
+ * Permite consultar sus claims, pero no verifica su firma.
  */
 function decodificarToken(token) {
   const segmento = token?.split(".")[1];
@@ -22,6 +23,7 @@ function decodificarToken(token) {
     .padEnd(Math.ceil(segmento.length / 4) * 4, "=");
 
   const binary = atob(base64);
+
   const bytes = Uint8Array.from(
     binary,
     (character) => character.charCodeAt(0)
@@ -31,59 +33,62 @@ function decodificarToken(token) {
 }
 
 /**
- * Obtiene el rol del usuario a partir de su token JWT.
+ * Extrae el rol del payload del JWT.
+ */
+function extraerRol(payload) {
+  const claim = payload.role ?? payload[ROLE_CLAIM];
+  const role = Array.isArray(claim) ? claim[0] : claim;
+
+  return typeof role === "string" ? role.toLowerCase() : null;
+}
+
+/**
+ * Obtiene el rol de un token JWT.
  *
  * @param {string} token Token recibido del backend.
  * @returns {string|null} Rol normalizado o null si no es válido.
  */
 export function obtenerRolDesdeToken(token) {
   try {
-    const payload = decodificarToken(token);
-    const claim = payload.role ?? payload[ROLE_CLAIM];
-    const role = Array.isArray(claim) ? claim[0] : claim;
-
-    return typeof role === "string" ? role.toLowerCase() : null;
+    return extraerRol(decodificarToken(token));
   } catch {
     return null;
   }
 }
 
 /**
- * Recupera la sesión almacenada y comprueba su expiración.
+ * Construye los datos de sesión a partir de un JWT.
  *
- * La validación definitiva del token corresponde al backend.
+ * Comprueba su formato, rol y fecha de expiración.
+ * La verificación de autenticidad del token corresponde al backend.
  *
- * @returns {{token: string, role: string}|null} Sesión vigente.
+ * @param {string|null} token Token almacenado.
+ * @returns {{token: string, role: string, expiresAt: number}|null}
  */
-export function obtenerSesionActual() {
-  const token = localStorage.getItem("token");
-
+export function obtenerSesionDesdeToken(token) {
   if (!token) return null;
 
   try {
     const payload = decodificarToken(token);
-    const role = obtenerRolDesdeToken(token);
-    const exp = Number(payload.exp);
+    const role = extraerRol(payload);
+    const expiresAt = Number(payload.exp) * 1000;
 
-    if (!role || !Number.isFinite(exp) || exp <= Date.now() / 1000) {
-      cerrarSesion();
+    if (
+      !role
+      || !Number.isFinite(expiresAt)
+      || expiresAt <= Date.now()
+    ) {
       return null;
     }
 
-    return { token, role };
+    return {
+      token,
+      role,
+      expiresAt,
+    };
   } catch {
-    cerrarSesion();
     return null;
   }
-}
-
-/**
- * Elimina todos los datos locales de la sesión.
- */
-export function cerrarSesion() {
-  ["token", "usuarioID", "nombre", "userName"].forEach((key) => {
-    localStorage.removeItem(key);
-  });
 }
 
 /**

@@ -1,7 +1,5 @@
 
 import { Routes, Route, useNavigate } from "react-router-dom";
-
-import Home from "../views/Home";
 import Login from "../views/Login";
 import Register from "../views/Register";
 import GuideDashboard from "../views/guide/GuideDashboard";
@@ -10,7 +8,7 @@ import JefeDashboard from "../views/jefe/JefeDashboard";
 import Reports from "../views/Reports";
 import ItineraryDetail from "../views/guide/ItineraryDetail";
 import OtherGuidesView from "../views/guide/OtherGuidesView";
-
+import Home from "../views/Home";
 import Review from "../components/Review";
 import ProtectedRoute from "../components/ProtectedRoute";
 

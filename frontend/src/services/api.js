@@ -1,4 +1,6 @@
 
+import { cerrarSesion } from "./sessionService";
+
 /**
  * URL base del backend.
  * Puede configurarse mediante VITE_API_URL.
@@ -8,8 +10,7 @@ const BASE = (
 ).replace(/\/+$/, "");
 
 /**
- * Realiza peticiones HTTP y centraliza la autenticación y el tratamiento
- * de las respuestas del backend.
+ * Realiza peticiones HTTP y centraliza autenticación y respuestas.
  *
  * @param {string} path Ruta del endpoint.
  * @param {Object} opciones Opciones de la petición.
@@ -46,6 +47,12 @@ export async function apiFetch(
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
     });
+
+    // Un 401 indica que la autenticación no es válida.
+    // Un 403 no cierra la sesión: indica falta de permisos.
+    if (response.status === 401 && auth) {
+        cerrarSesion();
+    }
 
     if (response.status === 204) {
         return null;

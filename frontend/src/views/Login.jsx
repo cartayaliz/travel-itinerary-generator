@@ -1,27 +1,44 @@
+
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+
 import Button from "../components/Button";
 import Input from "../components/Input";
 import Layout from "../components/Layout";
 import Alerts from "../components/Alerts";
+
+import {
+  loginUsuario,
+  obtenerSesionDesdeToken,
+} from "../services/authService";
+
+import { guardarSesion } from "../services/sessionService";
+
 import "./Login.css";
-import { loginUsuario, obtenerRolDesdeToken } from "../services/authService";
 
+const ROUTES_BY_ROLE = {
+  guiaturistico: "/guia/dashboard",
+  turista: "/turista/dashboard",
+  jefeoperaciones: "/jefe/dashboard",
+};
 
+/**
+ * Permite iniciar sesión y redirige al usuario según su rol.
+ */
 function Login() {
-    const [mensajeError, setMensajeError] = useState("");
-    const [usuario, setUsuario] = useState("");
-    const [password, setPassword] = useState("");
-    const [cargando, setCargando] = useState(false);
+  const [mensajeError, setMensajeError] = useState("");
+  const [usuario, setUsuario] = useState("");
+  const [password, setPassword] = useState("");
+  const [cargando, setCargando] = useState(false);
 
-    const navigate = useNavigate();  
+  const navigate = useNavigate();
 
-    const handleSubmit = async(e) => { 
-      e.preventDefault();
-      setMensajeError(""); 
-
-    
-    // Validar que tenga todos los campos
+  /**
+   * Autentica al usuario y establece su sesión.
+   */
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setMensajeError("");
 
     if (!usuario || !password) {
       setMensajeError("Por favor, llena todos los campos");
@@ -30,87 +47,69 @@ function Login() {
 
     setCargando(true);
 
-  try {
+    try {
       const data = await loginUsuario(usuario, password);
+      const session = obtenerSesionDesdeToken(data.token);
+      const destination = session
+        ? ROUTES_BY_ROLE[session.role]
+        : null;
 
-      // Guardar credenciales de sesión
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("usuarioID", data.usuarioID);
-      
-      if (data.nombre) 
-      {
-        localStorage.setItem("nombre", data.nombre);
-      } 
-      else 
-      {
-        localStorage.removeItem("nombre");
+      if (!destination) {
+        setMensajeError(
+          "No se pudo determinar un rol válido para el usuario."
+        );
+        return;
       }
 
-      if (data.userName) 
-      {
-        localStorage.setItem("userName", data.userName);
-      } 
-      else 
-      {
-        localStorage.removeItem("userName");
-      }
-
-      // Extraer el rol que asignó el backend en el token JWT
-      const rolUsuario = obtenerRolDesdeToken(data.token);
-
-      if (rolUsuario?.includes("guia")) {
-        navigate("/guia/dashboard");
-      } else if (rolUsuario?.includes("turista")) {
-        navigate("/turista/dashboard");
-      } else if (rolUsuario?.includes("jefe")) {
-        navigate("/jefe/dashboard");
-      } else {
-        setMensajeError("No se pudo determinar el rol del usuario en el token.");
-      }
+      guardarSesion(data);
+      navigate(destination, { replace: true });
     } catch (error) {
       console.error("Error de autenticación:", error);
-      setMensajeError(error.message || "No se pudo conectar con el servidor.");
+      setMensajeError(
+        error.message || "No se pudo conectar con el servidor."
+      );
     } finally {
       setCargando(false);
     }
-};
+  }
 
   return (
     <Layout>
       <div className="login-container">
-          <form className="login-form" onSubmit={handleSubmit}>
-              <h2>Iniciar sesión</h2>    
-              <Alerts mensaje={mensajeError} />      
-              <Input 
-              label="Usuario"
-              placeholder="Escribe tu usuario" 
-              value={usuario} 
-               onChange={(e) => {setUsuario(e.target.value);
-                setMensajeError(""); // Limpia el error al escribir
-              
-              } }
-               /> 
-              
-              <Input 
-              label="Contraseña"
-              type="password"
-              placeholder="Ingresa tu contraseña"
-              value={password}                 
-               onChange={(e) => 
-                {setPassword(e.target.value);
-                setMensajeError(""); // Limpia el error al escribir
-              
-              } }
-               />
+        <form className="login-form" onSubmit={handleSubmit}>
+          <h2>Iniciar sesión</h2>
 
-              <Button type="submit" 
-              texto={cargando ? "Entrando..." : "Entrar"} 
-              disabled={cargando} 
-              />
-        
+          <Alerts mensaje={mensajeError} />
+
+          <Input
+            label="Usuario"
+            placeholder="Escribe tu usuario"
+            value={usuario}
+            onChange={(event) => {
+              setUsuario(event.target.value);
+              setMensajeError("");
+            }}
+          />
+
+          <Input
+            label="Contraseña"
+            type="password"
+            placeholder="Ingresa tu contraseña"
+            value={password}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              setMensajeError("");
+            }}
+          />
+
+          <Button
+            type="submit"
+            texto={cargando ? "Entrando..." : "Entrar"}
+            disabled={cargando}
+          />
         </form>
-      </div>  
-   </Layout> 
+      </div>
+    </Layout>
   );
 }
 
