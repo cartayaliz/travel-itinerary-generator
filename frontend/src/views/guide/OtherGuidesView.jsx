@@ -1,6 +1,6 @@
 
 import { useNavigate } from "react-router-dom";
-
+import { cerrarSesion } from "../../services/sessionService";
 import DashboardLayout from "../../components/dashboard/DashboardLayout";
 import GuideSidebar from "../../components/dashboard/GuideSidebar";
 import ExportButton from "../../components/ExportButton";
@@ -19,9 +19,12 @@ function OtherGuidesView() {
 
   const { itineraries, loading, error } =
     useOtherGuidesItineraries();
+  function handleLogout() {
+    cerrarSesion();
+  }
 
   return (
-    <DashboardLayout sidebar={<GuideSidebar />}>
+    <DashboardLayout sidebar={<GuideSidebar onLogout={handleLogout}/>}>
       <div id="itineraries-list">
         <header
           className="main-header"

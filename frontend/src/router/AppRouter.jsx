@@ -10,7 +10,7 @@ import ItineraryDetail from "../views/guide/ItineraryDetailView";
 import OtherGuidesView from "../views/guide/OtherGuidesView";
 import Home from "../views/public/HomeView";
 import Review from "../components/tourist/TouristReview";
-import ProtectedRoute from "../components/ProtectedRoute";
+import ProtectedRoute from "./ProtectedRoute";
 
 /**
  * Define las rutas públicas y privadas de la aplicación.

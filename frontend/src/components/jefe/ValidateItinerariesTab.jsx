@@ -1,13 +1,13 @@
 import { useEffect, useState, useCallback } from "react";
-import Button from "../../components/ui/Button";
-import Alerts from "../../components/ui/Alerts";
+import Button from "../ui/Button";
+import Alerts from "../ui/Alerts";
 import {
   ESTADO_VALIDACION,
   obtenerItinerariosParaValidar,
   validarItinerarioComoJefe,
 } from "../../services/validacionesService";
 
-function ValidateItinerariesView() {
+function ValidateItinerariesTab() {
   const jefeId = Number(localStorage.getItem("usuarioID"));
 
   const [itinerarios, setItinerarios] = useState([]);
@@ -162,4 +162,4 @@ function ValidateItinerariesView() {
   );
 }
 
-export default ValidateItinerariesView;
+export default ValidateItinerariesTab;

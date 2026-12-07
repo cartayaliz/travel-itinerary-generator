@@ -5,7 +5,7 @@ import { cerrarSesion } from "../../services/sessionService";
 import DashboardLayout from "../../components/dashboard/DashboardLayout";
 import JefeSidebar from "../../components/dashboard/JefeSidebar";
 
-import ValidateItinerariesView from "./ValidateItinerariesView";
+import ValidateItinerariesTab from "../../components/jefe/ValidateItinerariesTab";
 
 
 /**
@@ -31,7 +31,7 @@ function JefeDashboard() {
         />
       }
     >
-      {activeTab === "validate" && <ValidateItinerariesView />}
+      {activeTab === "validate" && <ValidateItinerariesTab />}
     </DashboardLayout>
   );
 }

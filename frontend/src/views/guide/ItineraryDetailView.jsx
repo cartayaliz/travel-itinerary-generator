@@ -1,6 +1,6 @@
 
 import { useNavigate, useParams } from "react-router-dom";
-
+import { cerrarSesion } from "../../services/sessionService";
 import DashboardLayout from "../../components/dashboard/DashboardLayout";
 import GuideSidebar from "../../components/dashboard/GuideSidebar";
 import Button from "../../components/ui/Button";
@@ -61,9 +61,12 @@ function ItineraryDetail() {
 
   const guideName = itinerary?.nombreGuia
     || `Guide #${itinerary?.guiaID}`;
+  function handleLogout() {
+    cerrarSesion();
+  }
 
   return (
-    <DashboardLayout sidebar={<GuideSidebar />}>
+    <DashboardLayout sidebar={<GuideSidebar onLogout={handleLogout}/>}>
       <header className="main-header">
         <h1>{itinerary?.nombre || "Itinerary Details"}</h1>
 
