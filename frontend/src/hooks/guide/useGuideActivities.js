@@ -1,13 +1,11 @@
 
 import { useEffect, useState } from "react";
-
+import { useActivityCategories } from "./useActivityCategories";
 import {
     crearParada,
     eliminarParada,
     getParadas,
 } from "../../services/paradasService";
-import { obtenerCategorias } from "../../services/categoriasService";
-
 const TIPO_ACTIVIDAD = 2;
 
 /**
@@ -44,15 +42,18 @@ async function consultarActividades() {
  */
 export function useGuideActivities() {
     const [activities, setActivities] = useState([]);
-    const [categories, setCategories] = useState([]);
+    const {
+        categories,
+        loading: categoriesLoading,
+        error: categoriesError,
+    } = useActivityCategories();
 
     const [loading, setLoading] = useState(true);
-    const [categoriesLoading, setCategoriesLoading] = useState(true);
+
     const [saving, setSaving] = useState(false);
     const [deletingId, setDeletingId] = useState(null);
 
     const [error, setError] = useState("");
-    const [categoriesError, setCategoriesError] = useState("");
     const [success, setSuccess] = useState("");
 
     useEffect(() => {
@@ -67,21 +68,6 @@ export function useGuideActivities() {
             })
             .finally(() => {
                 if (active) setLoading(false);
-            });
-
-        obtenerCategorias()
-            .then((data) => {
-                if (active) setCategories(data);
-            })
-            .catch((err) => {
-                if (active) {
-                    setCategoriesError(
-                        err.message || "Could not load categories."
-                    );
-                }
-            })
-            .finally(() => {
-                if (active) setCategoriesLoading(false);
             });
 
         return () => {

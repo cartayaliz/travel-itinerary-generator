@@ -6,6 +6,7 @@ import Button from "../Button";
 import Alerts from "../Alerts";
 import ExportButton from "../ExportButton";
 import ItineraryForm from "./itineraries/ItineraryForm";
+import GuideItineraryList from "./itineraries/GuideItineraryList";
 
 import { useGuideItineraries } from "../../hooks/guide/useGuideItineraries";
 
@@ -31,13 +32,7 @@ function MyItinerariesTab() {
         <div className="section-header">
           <h2>My Itineraries</h2>
 
-          <div
-            style={{
-              display: "flex",
-              alignItems: "flex-start",
-              gap: "8px",
-            }}
-          >
+          <div style={{ display: "flex", gap: "8px" }}>
             <Button
               texto={showForm ? "Cancel" : "+ Generate New Itinerary"}
               onClick={() => setShowForm((current) => !current)}
@@ -63,36 +58,14 @@ function MyItinerariesTab() {
           />
         )}
 
-        <div className="itinerary-list">
-          {loading ? (
-            <p>Loading itineraries...</p>
-          ) : itineraries.length === 0 ? (
-            <p>No itineraries found. Create one!</p>
-          ) : (
-            itineraries.map((itinerary) => (
-              <article
-                key={itinerary.itinerarioID}
-                className="itinerary-card"
-              >
-                <div className="itinerary-info">
-                  <h3>{itinerary.nombre}</h3>
-
-                  <p>
-                    Activities:{" "}
-                    {itinerary.cantidadActividades ?? 0}
-                  </p>
-                </div>
-
-                <Button
-                  texto="View details"
-                  onClick={() => navigate(
-                    `/guia/itinerary/${itinerary.itinerarioID}`
-                  )}
-                />
-              </article>
-            ))
-          )}
-        </div>
+        <GuideItineraryList
+          itineraries={itineraries}
+          loading={loading}
+          emptyMessage="No itineraries found. Create one!"
+          onViewDetails={(id) =>
+            navigate(`/guia/itinerary/${id}`)
+          }
+        />
       </div>
     </section>
   );

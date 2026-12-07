@@ -5,6 +5,7 @@ import DashboardLayout from "../../components/dashboard/DashboardLayout";
 import GuideSidebar from "../../components/dashboard/GuideSidebar";
 import ExportButton from "../../components/ExportButton";
 import Alerts from "../../components/Alerts";
+import GuideItineraryList from "../../components/guide/itineraries/GuideItineraryList";
 
 import { useOtherGuidesItineraries } from "../../hooks/guide/useOtherGuidesItineraries";
 
@@ -15,20 +16,9 @@ import "./GuideDashboard.css";
  */
 function OtherGuidesView() {
   const navigate = useNavigate();
-  const { itineraries, loading, error } = useOtherGuidesItineraries();
 
-  /**
-   * Obtiene el nombre del guía o una identificación alternativa.
-   */
-  function getGuideName(itinerary) {
-    const name = (
-      itinerary.nombreGuia ?? itinerary.NombreGuia ?? ""
-    ).trim();
-
-    const guideId = itinerary.guiaID ?? itinerary.GuiaID;
-
-    return name || (guideId != null ? `Guide #${guideId}` : "Unknown Guide");
-  }
+  const { itineraries, loading, error } =
+    useOtherGuidesItineraries();
 
   return (
     <DashboardLayout sidebar={<GuideSidebar />}>
@@ -41,9 +31,7 @@ function OtherGuidesView() {
             alignItems: "flex-start",
           }}
         >
-          <div>
-            <h1>Other Guides' Itineraries</h1>
-          </div>
+          <h1>Other Guides' Itineraries</h1>
 
           <ExportButton
             elementId="itineraries-list"
@@ -53,34 +41,17 @@ function OtherGuidesView() {
 
         <Alerts mensaje={error} />
 
-        <div className="itinerary-list">
-          {loading ? (
-            <p>Loading itineraries...</p>
-          ) : error ? null : itineraries.length === 0 ? (
-            <p>No itineraries from other guides found.</p>
-          ) : (
-            itineraries.map((itinerary) => (
-              <article
-                key={itinerary.itinerarioID}
-                className="itinerary-card"
-                onClick={() => navigate(
-                  `/guia/itinerary/${itinerary.itinerarioID}`
-                )}
-                style={{ cursor: "pointer" }}
-              >
-                <div className="itinerary-info">
-                  <h3>{itinerary.nombre}</h3>
-
-                  <p>
-                    Guide: <strong>{getGuideName(itinerary)}</strong>
-                    {" — Activities: "}
-                    {itinerary.cantidadActividades ?? 0}
-                  </p>
-                </div>
-              </article>
-            ))
-          )}
-        </div>
+        {!error && (
+          <GuideItineraryList
+            itineraries={itineraries}
+            loading={loading}
+            showGuide
+            emptyMessage="No itineraries from other guides found."
+            onViewDetails={(id) =>
+              navigate(`/guia/itinerary/${id}`)
+            }
+          />
+        )}
       </div>
     </DashboardLayout>
   );
