@@ -1,0 +1,64 @@
+
+import { useNavigate, useLocation } from "react-router-dom";
+import DashboardSidebar from "./DashboardSidebar";
+import Button from "../ui/Button";
+
+/**
+ * Define la navegación y el cierre de sesión del guía.
+ */
+function GuideSidebar({ onLogout }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const isDashboard = location.pathname === "/guia/dashboard";
+  const currentTab = location.state?.tab || "My Itineraries";
+
+  const isOtherGuidesSection =
+    location.pathname === "/guia/other-guides" ||
+    location.pathname.startsWith("/guia/itinerary/");
+
+  const items = [
+    {
+      id: "my-itineraries",
+      label: "My Itineraries",
+      active: isDashboard && currentTab === "My Itineraries",
+      onClick: () => navigate("/guia/dashboard", {
+        state: { tab: "My Itineraries" },
+      }),
+    },
+    {
+      id: "create-activity",
+      label: "Create Activity",
+      active: isDashboard && currentTab === "Create Activity",
+      onClick: () => navigate("/guia/dashboard", {
+        state: { tab: "Create Activity" },
+      }),
+    },
+    {
+      id: "profile",
+      label: "Profile",
+      active: isDashboard && currentTab === "Profile",
+      onClick: () => navigate("/guia/dashboard", {
+        state: { tab: "Profile" },
+      }),
+    },
+    {
+      id: "other-guides",
+      label: "Other Guides' Itineraries",
+      active: isOtherGuidesSection,
+      onClick: () => navigate("/guia/other-guides"),
+    },
+  ];
+
+  return (
+    <DashboardSidebar
+      title="Guide Menu"
+      items={items}
+      footer={
+        <Button texto="Logout" onClick={onLogout} />
+      }
+    />
+  );
+}
+
+export default GuideSidebar;

@@ -1,46 +1,93 @@
-/**
- * URL base del backend. Cambiar aquí afecta a todos los services.
- * @constant {string}
- */
-const BASE = "http://localhost:5064/api";
+import {
+    cerrarSesion,
+    obtenerTokenActual,
+} from "./sessionService";
 
 /**
- * Realiza una petición HTTP al backend.
- * Añade Content-Type JSON, serializa el body, maneja 204 y errores con status.
- *
- * @param {string} path - Ruta relativa del endpoint, empezando por `/`. Ej: `/Itinerarios/1`
- * @param {Object} [opciones] - Opciones de la petición.
- * @param {"GET"|"POST"|"PUT"|"DELETE"} [opciones.method="GET"] - Método HTTP.
- * @param {Object} [opciones.body] - Datos a enviar. Se serializan a JSON automáticamente.
- *
- * @returns {Promise<any>} El JSON de la respuesta, o `null` si fue 204.
- * @throws {Error} Con `error.status` (404, 400, 500...) si la respuesta no es 2xx.
- *
- * @example
- * const itinerarios = await apiFetch("/Itinerarios");
- * const creado = await apiFetch("/Itinerarios", { method: "POST", body: dto });
+ * URL base del backend.
+ * Puede configurarse mediante VITE_API_URL.
  */
-export async function apiFetch(path, { method = "GET", body } = {}) {
-    const res = await fetch(`${BASE}${path}`, {
+const BASE = (
+    import.meta.env.VITE_API_URL || "http://localhost:5064/api"
+).replace(/\/+$/, "");
+
+/**
+ * Realiza peticiones HTTP y centraliza la autenticación.
+ *
+ * @param {string} path Ruta del endpoint.
+ * @param {Object} opciones Opciones de la petición.
+ * @param {string} [opciones.method="GET"] Método HTTP.
+ * @param {Object|Array|null} [opciones.body] Datos enviados al backend.
+ * @param {boolean} [opciones.auth=true] Indica si debe enviar el JWT.
+ * @returns {Promise<any>} Respuesta del backend.
+ * @throws {Error} Error HTTP con su código de estado.
+ */
+export async function apiFetch(
+    path,
+    { method = "GET", body, auth = true } = {}
+) {
+    const headers = {
+        Accept: "application/json",
+    };
+
+    if (body !== undefined) {
+        headers["Content-Type"] = "application/json";
+    }
+
+    if (auth) {
+        const token = obtenerTokenActual();
+
+        if (token) {
+            headers.Authorization = `Bearer ${token}`;
+        }
+    }
+
+    const endpoint = path.startsWith("/") ? path : `/${path}`;
+
+    const response = await fetch(`${BASE}${endpoint}`, {
         method,
-        headers: { "Content-Type": "application/json" },
-        body: body ? JSON.stringify(body) : undefined,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
     });
 
-    if (res.status === 204) return null;
+    // 401 significa que la autenticación no es válida.
+    // 403 significa que el usuario no tiene permisos.
+    if (response.status === 401 && auth) {
+        cerrarSesion();
+    }
 
-    if (!res.ok) {
-        let mensaje;
+    if (response.status === 204) {
+        return null;
+    }
+
+    const texto = await response.text();
+    let data = null;
+
+    if (texto) {
         try {
-            const data = await res.json();
-            mensaje = data.message || data.mensaje || "";
+            data = JSON.parse(texto);
         } catch {
-            mensaje = await res.text().catch(() => "");
+            data = texto;
         }
-        const error = new Error(mensaje || `Error HTTP ${res.status}`);
-        error.status = res.status;
+    }
+
+    if (!response.ok) {
+        const mensaje = typeof data === "string"
+            ? data
+            : data?.message
+            || data?.mensaje
+            || data?.detail
+            || data?.title
+            || "";
+
+        const error = new Error(
+            mensaje || `Error HTTP ${response.status}`
+        );
+
+        error.status = response.status;
+
         throw error;
     }
 
-    return await res.json();
+    return data;
 }

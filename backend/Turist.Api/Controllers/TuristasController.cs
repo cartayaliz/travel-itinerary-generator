@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Turist.Services.DTOs.Usuario.Turista;
 using Turist.Services.Interfaces;
-
+using Microsoft.AspNetCore.Authorization;
 namespace Turist.Api.Controllers;
 
 [ApiController]
@@ -11,7 +11,7 @@ public class TuristasController : ControllerBase
     private readonly ITuristaService _service;
 
     public TuristasController(ITuristaService service) => _service = service;
-
+    [AllowAnonymous]
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] TuristaCreateDto dto)
     {

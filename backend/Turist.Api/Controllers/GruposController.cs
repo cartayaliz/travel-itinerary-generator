@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Turist.Services.DTOs.Grupo;
 using Turist.Services.Interfaces;
@@ -6,6 +7,7 @@ namespace Turist.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class GruposController : ControllerBase
 {
     private readonly IGrupoService _service;
@@ -41,6 +43,7 @@ public class GruposController : ControllerBase
         }
     }
 
+    [Authorize(Roles = "JefeOperaciones")]
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] GrupoCreateDto dto)
     {
@@ -55,6 +58,7 @@ public class GruposController : ControllerBase
         }
     }
 
+    [Authorize(Roles = "JefeOperaciones")]
     [HttpPut("{id:int}")]
     public async Task<ActionResult> Update(int id, [FromBody] GrupoCreateDto dto)
     {
@@ -69,6 +73,7 @@ public class GruposController : ControllerBase
         }
     }
 
+    [Authorize(Roles = "JefeOperaciones")]
     [HttpDelete("{id:int}")]
     public async Task<ActionResult> Delete(int id)
     {

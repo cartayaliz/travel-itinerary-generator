@@ -1,0 +1,42 @@
+import { useNavigate } from "react-router-dom";
+
+import DashboardSidebar from "./DashboardSidebar";
+import Button from "../ui/Button";
+
+/**
+ * Define la navegación y las acciones del panel del jefe.
+ * La representación visual del menú se delega en DashboardSidebar.
+ */
+function JefeSidebar({ activeTab, onTabChange, onLogout }) {
+    const navigate = useNavigate();
+
+    const items = [
+        {
+            id: "validate",
+            label: "Validate Itineraries",
+            active: activeTab === "validate",
+            onClick: () => onTabChange("validate"),
+        },
+        {
+            id: "reports",
+            label: "Reports",
+            active: false,
+            onClick: () => navigate("/reports"),
+        },
+    ];
+
+    return (
+        <DashboardSidebar
+            title="Chief Operations"
+            items={items}
+            footer={
+                <Button
+                    texto="Logout"
+                    onClick={onLogout}
+                />
+            }
+        />
+    );
+}
+
+export default JefeSidebar;

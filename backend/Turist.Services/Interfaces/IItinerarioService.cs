@@ -12,4 +12,5 @@ public interface IItinerarioService : ICrudService<ItinerarioResponseDto, Itiner
     Task<IEnumerable<MiItinerarioDto>> GetByTuristaIdAsync(int turistaId);
     Task<IEnumerable<ParadaResponseDto>> GetParadasAsync(int itinerarioId);
     Task<CancelarParadaRespuestaDto> ReemplazarParadaCanceladaAsync(CancelarParadaItinerarioDto dto);
+    Task<IEnumerable<ItinerarioResponseDto>> GetByGuiaIdAsync(int guiaId);
 }

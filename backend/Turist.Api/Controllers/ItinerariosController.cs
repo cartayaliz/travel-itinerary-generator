@@ -3,12 +3,14 @@ using Turist.Services.DTOs.Itinerario;
 using Turist.Services.Interfaces;
 using Turist.Services.Mappers;
 using Turist.Services.DTOs.Parada;
+using Microsoft.AspNetCore.Authorization;
 namespace Turist.Api.Controllers;
 
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 [ApiController]
 [Route("api/[controller]")]
+
 public class ItinerariosController : ControllerBase
 {
     private readonly IItinerarioService _service;
@@ -17,7 +19,7 @@ public class ItinerariosController : ControllerBase
     {
         _service = service;
     }
-
+    [Authorize(Roles = "JefeOperaciones,GuiaTuristico")]
     [HttpGet]
     public async Task<ActionResult<IEnumerable<ItinerarioResponseDto>>> GetAll()
     {
@@ -31,7 +33,7 @@ public class ItinerariosController : ControllerBase
         try { return Ok(await _service.GetByIdAsync(id)); }
         catch (Exception ex) { return NotFound(ex.Message); }
     }
-    
+
     [HttpGet("{id:int}/paradas")]
     public async Task<ActionResult<IEnumerable<ParadaResponseDto>>> GetParadas(int id)
     {
@@ -129,7 +131,7 @@ public class ItinerariosController : ControllerBase
 
     [Authorize(Roles = "Turista")]
     [HttpGet("mis-itinerarios")]
-   public async Task<ActionResult<IEnumerable<MiItinerarioDto>>> GetMisItinerarios()
+    public async Task<ActionResult<IEnumerable<MiItinerarioDto>>> GetMisItinerarios()
     {
         var usuarioIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
@@ -144,12 +146,12 @@ public class ItinerariosController : ControllerBase
         var itinerarios = await _service.GetByTuristaIdAsync(turistaId);
 
         return Ok(itinerarios);
-        }
-/// <summary>
-/// Registra y procesa la cancelación de una parada dentro de un itinerario, sustituyéndola por una alternativa válida.
-/// </summary>
-/// <param name="dto">Información de la parada cancelada y parámetros de búsqueda de alternativas.</param>
-/// <returns>Respuesta HTTP con el itinerario actualizado o el error correspondiente.</returns>
+    }
+    /// <summary>
+    /// Registra y procesa la cancelación de una parada dentro de un itinerario, sustituyéndola por una alternativa válida.
+    /// </summary>
+    /// <param name="dto">Información de la parada cancelada y parámetros de búsqueda de alternativas.</param>
+    /// <returns>Respuesta HTTP con el itinerario actualizado o el error correspondiente.</returns>
     [HttpPost("cancelar-parada")]
     public async Task<IActionResult> CancelarParada([FromBody] CancelarParadaItinerarioDto dto)
     {
@@ -166,5 +168,28 @@ public class ItinerariosController : ControllerBase
         {
             return BadRequest(new { message = ex.Message });
         }
+    }
+
+    /**
+ * Devuelve únicamente los itinerarios del guía autenticado.
+ * El identificador se obtiene del JWT, nunca de la petición.
+ */
+    [Authorize(Roles = "GuiaTuristico")]
+    [HttpGet("mis-itinerarios-guia")]
+    public async Task<ActionResult<IEnumerable<ItinerarioResponseDto>>> GetMisItinerariosGuia()
+    {
+        var usuarioIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (!int.TryParse(usuarioIdClaim, out var guiaId))
+        {
+            return Unauthorized(new
+            {
+                mensaje = "No se pudo identificar al guía autenticado."
+            });
+        }
+
+        var itinerarios = await _service.GetByGuiaIdAsync(guiaId);
+
+        return Ok(itinerarios);
     }
 }

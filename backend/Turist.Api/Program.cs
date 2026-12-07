@@ -1,19 +1,25 @@
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+
 using Turist.Data;
 using Turist.Data.Repositories;
 using Turist.Domain.Interfaces.Repositories;
-using Turist.Services.Security;
-using System.Text;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.IdentityModel.Tokens;
 using Turist.Services.Interfaces;
+using Turist.Services.Security;
 using Turist.Services.Services;
 
-var builder = WebApplication.CreateBuilder(args);
-// 1. Cargar el archivo .env
+// Carga las variables del archivo .env antes de configurar la aplicación.
 DotNetEnv.Env.Load("../../.env");
 
-var redisConnection = Environment.GetEnvironmentVariable("REDIS_CONNECTION") ?? "localhost:6379,abortConnect=false,connectTimeout=5000";
+var builder = WebApplication.CreateBuilder(args);
+
+// 1. Configuración de Redis
+var redisConnection =
+    Environment.GetEnvironmentVariable("REDIS_CONNECTION")
+    ?? "localhost:6379,abortConnect=false,connectTimeout=5000";
 
 builder.Services.AddStackExchangeRedisCache(options =>
 {
@@ -21,32 +27,85 @@ builder.Services.AddStackExchangeRedisCache(options =>
     options.InstanceName = "turist:";
 });
 
-// 2. Configurar la Base de Datos
-var connectionString = Environment.GetEnvironmentVariable("POSTGRES_CONNECTION")
-                       ?? $"Host={Environment.GetEnvironmentVariable("DB_HOST")};Port={Environment.GetEnvironmentVariable("DB_PORT")};Database={Environment.GetEnvironmentVariable("DB_NAME")};Username={Environment.GetEnvironmentVariable("DB_USER")};Password={Environment.GetEnvironmentVariable("DB_PASSWORD")}";
+// 2. Configuración de la base de datos
+var connectionString =
+    Environment.GetEnvironmentVariable("POSTGRES_CONNECTION")
+    ?? $"Host={Environment.GetEnvironmentVariable("DB_HOST")};" +
+       $"Port={Environment.GetEnvironmentVariable("DB_PORT")};" +
+       $"Database={Environment.GetEnvironmentVariable("DB_NAME")};" +
+       $"Username={Environment.GetEnvironmentVariable("DB_USER")};" +
+       $"Password={Environment.GetEnvironmentVariable("DB_PASSWORD")}";
 
 builder.Services.AddDbContext<TuristDbContext>(options =>
     options.UseNpgsql(connectionString));
 
-// 3. Configurar la Autenticación JWT
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+// 3. Configuración JWT
+var jwtKey =
+    builder.Configuration["Jwt:Key"]
+    ?? Environment.GetEnvironmentVariable("JWT_KEY");
+
+var jwtIssuer =
+    builder.Configuration["Jwt:Issuer"]
+    ?? Environment.GetEnvironmentVariable("JWT_ISSUER");
+
+var jwtAudience =
+    builder.Configuration["Jwt:Audience"]
+    ?? Environment.GetEnvironmentVariable("JWT_AUDIENCE");
+
+// La aplicación no debe arrancar con una configuración JWT incompleta.
+if (string.IsNullOrWhiteSpace(jwtKey)
+    || string.IsNullOrWhiteSpace(jwtIssuer)
+    || string.IsNullOrWhiteSpace(jwtAudience))
+{
+    throw new InvalidOperationException(
+        "La configuración JWT está incompleta. " +
+        "Verifica Jwt:Key, Jwt:Issuer y Jwt:Audience."
+    );
+}
+
+// HS256 requiere una clave de al menos 256 bits.
+if (Encoding.UTF8.GetByteCount(jwtKey) < 32)
+{
+    throw new InvalidOperationException(
+        "La clave JWT debe contener al menos 32 bytes."
+    );
+}
+
+var signingKey = new SymmetricSecurityKey(
+    Encoding.UTF8.GetBytes(jwtKey)
+);
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
+            ValidIssuer = jwtIssuer,
+
             ValidateAudience = true,
+            ValidAudience = jwtAudience,
+
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
-            ValidIssuer = builder.Configuration["Jwt:Issuer"] ?? Environment.GetEnvironmentVariable("JWT_ISSUER"),
-            ValidAudience = builder.Configuration["Jwt:Audience"] ?? Environment.GetEnvironmentVariable("JWT_AUDIENCE"),
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"] ?? Environment.GetEnvironmentVariable("JWT_KEY")!))
+            IssuerSigningKey = signingKey,
+
+            RoleClaimType = System.Security.Claims.ClaimTypes.Role
         };
     });
 
-builder.Services.AddAuthorization();
+// 4. Política de autorización predeterminada.
+// Toda ruta requiere un usuario autenticado,
+// salvo que el endpoint declare [AllowAnonymous].
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
 
-// 4. Registrar Repositorios (Necesarios para que los Servicios)
+// 5. Registro de repositorios
 builder.Services.AddScoped<IParadaRepository, ParadaRepository>();
 builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
 builder.Services.AddScoped<IPaqueteTuristicoRepository, PaqueteTuristicoRepository>();
@@ -61,7 +120,7 @@ builder.Services.AddScoped<ITuristaRepository, TuristaRepository>();
 builder.Services.AddScoped<IGuiaRepository, GuiaRepository>();
 builder.Services.AddScoped<IReporteRepository, ReporteRepository>();
 
-// 5. Registrar Servicios
+// 6. Registro de servicios
 builder.Services.AddScoped<IParadaService, ParadaService>();
 builder.Services.AddScoped<ICategoriaService, CategoriaService>();
 builder.Services.AddScoped<IGrupoService, GrupoService>();
@@ -78,43 +137,55 @@ builder.Services.AddScoped<IValoracionService, ValoracionService>();
 builder.Services.AddScoped<IItineraryGenerationStrategy, CriteriosItineraryGenerationStrategy>();
 builder.Services.AddScoped<IReporteService, ReporteService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
+
 builder.Services.AddScoped<ITransportWebService>(sp =>
 {
     var itinerarioRepo = sp.GetRequiredService<IItinerarioRepository>();
     var paradaRepo = sp.GetRequiredService<IParadaRepository>();
     var configuration = sp.GetRequiredService<IConfiguration>();
-    double closeRadiusKm = configuration.GetValue<double?>("TransportGraph:CloseRadiusKm") ?? 5.0;
 
-    return new TransportWebService(itinerarioRepo, paradaRepo, closeRadiusKm);
+    double closeRadiusKm =
+        configuration.GetValue<double?>("TransportGraph:CloseRadiusKm")
+        ?? 5.0;
+
+    return new TransportWebService(
+        itinerarioRepo,
+        paradaRepo,
+        closeRadiusKm
+    );
 });
 
-// 6. Configurar CORS para permitir peticiones desde React (Vite)
+// 7. CORS para el frontend
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
     {
-        policy.WithOrigins("http://localhost:5173")
-              .AllowAnyHeader()
-              .AllowAnyMethod();
+        policy
+            .WithOrigins("http://localhost:5173")
+            .AllowAnyHeader()
+            .AllowAnyMethod();
     });
 });
 
-// 7. Configurar Controladores y OpenAPI
+// 8. Controladores y OpenAPI
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
-// 8. Pipeline de peticiones HTTP
+// 9. Pipeline HTTP
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    // La documentación puede consultarse sin iniciar sesión en desarrollo.
+    app.MapOpenApi().AllowAnonymous();
 }
 
-//app.UseHttpsRedirection();
 app.UseCors("AllowFrontend");
+
+// La autenticación debe ejecutarse antes de la autorización.
 app.UseAuthentication();
 app.UseAuthorization();
+
 app.MapControllers();
 
 app.Run();

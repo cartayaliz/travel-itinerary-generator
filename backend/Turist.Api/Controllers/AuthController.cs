@@ -3,6 +3,7 @@ using Turist.Data;
 using Turist.Domain.Models;
 using Turist.Services.Security;
 using Turist.Services.DTOs.Auth;
+using Microsoft.AspNetCore.Authorization;
 namespace Turist.Api.Controllers
 {
     [ApiController]
@@ -17,7 +18,7 @@ namespace Turist.Api.Controllers
             _context = context;
             _tokenService = tokenService;
         }
-
+        [AllowAnonymous]
         [HttpPost("login")]
         public IActionResult Login([FromBody] LoginDto dto)
         {

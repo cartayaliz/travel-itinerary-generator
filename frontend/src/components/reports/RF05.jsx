@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
-import RadarGraph from "../RadarGraph";
+import RadarGraph from "../charts/RadarGraph";
 import { obtenerComparacionPaquetes } from "../../services/reportesService";
-import "../../views/Reports.css";
+import "./Reports.css";
 
 /**
  * @typedef {Object} ReporteComparacionPaquetes

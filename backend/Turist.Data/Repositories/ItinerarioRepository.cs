@@ -160,7 +160,7 @@ public class ItinerarioRepository : IItinerarioRepository
         }
 
         return itinerarios;
-        }
+    }
     //========
     //Obtiene el itinerario con sus paradas
     //=========
@@ -179,6 +179,7 @@ public class ItinerarioRepository : IItinerarioRepository
 
         return itinerario;
     }
+
     public async Task ReemplazarParadaAsync(Itinerario itinerario, Itinerario_Parada itemAnterior,
     Itinerario_Parada itemNuevo)
     {
@@ -189,6 +190,32 @@ public class ItinerarioRepository : IItinerarioRepository
 
         _context.Itinerarios.Update(itinerario);
         await _context.SaveChangesAsync();
+    }
+
+    //======
+    // Obtiene exclusivamente los itinerarios pertenecientes a un guía.
+    //=========
+    public async Task<IEnumerable<Itinerario>> GetByGuiaIdAsync(int guiaId)
+    {
+        return await _context.Itinerarios
+            .Where(itinerario => itinerario.GuiaID == guiaId)
+            .ToListAsync();
+    }
+
+    /**
+ * Obtiene los itinerarios junto con su guía y su última validación.
+ * La consulta evita cargar el historial completo de validaciones.
+ */
+    public async Task<IEnumerable<Itinerario>> GetAllWithUltimaValidacionAsync()
+    {
+        return await _context.Itinerarios
+            .AsNoTracking()
+            .Include(i => i.Guia)
+            .Include(i => i.Validaciones
+                .OrderByDescending(v => v.FechaValidacion)
+                .ThenByDescending(v => v.ValidacionID)
+                .Take(1))
+            .ToListAsync();
     }
 }
 
