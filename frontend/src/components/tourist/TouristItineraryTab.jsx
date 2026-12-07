@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
-import { obtenerMisItinerarios, obtenerMisVisitas, esVisitaCompletada } from "../services/turistaService";
+import { obtenerMisItinerarios, obtenerMisVisitas, esVisitaCompletada } from "../../services/turistaService";
+
 function TouristItineraryTab() {
   const [itinerarios, setItinerarios] = useState([]);
   const [loading, setLoading] = useState(true);

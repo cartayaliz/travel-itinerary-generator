@@ -11,8 +11,7 @@ import GuideSidebar from "../../components/dashboard/GuideSidebar";
 import Alerts from "../../components/Alerts";
 import Button from "../../components/Button";
 import Input from "../../components/Input";
-
-import "../GuideDashboard.css";
+import "./GuideDashboard.css";
 
 /**
  * Muestra el detalle de un itinerario y permite añadir actividades

@@ -1,4 +1,79 @@
-/* Encabezado de las secciones del dashboard */
+/* Estructura general compartida por los dashboards */
+.dashboard-layout {
+    display: flex;
+    min-height: 100vh;
+    background-color: #f3f4f6;
+}
+
+/* Menú lateral */
+.dashboard-sidebar {
+    flex: 0 0 250px;
+    width: 250px;
+    min-height: 100vh;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    background-color: #1f2937;
+    color: white;
+}
+
+.dashboard-sidebar__title {
+    margin-bottom: 1.5rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #374151;
+    font-size: 1.2rem;
+}
+
+.dashboard-sidebar__list {
+    flex-grow: 1;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.dashboard-sidebar__list li {
+    margin-bottom: 0.5rem;
+}
+
+/* Opciones de navegación */
+.dashboard-sidebar__item {
+    display: block;
+    width: 100%;
+    padding: 0.8rem 1rem;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: white;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+}
+
+.dashboard-sidebar__item:hover {
+    background-color: #374151;
+}
+
+.dashboard-sidebar__item.is-active {
+    background-color: #764ba2;
+    font-weight: bold;
+}
+
+.dashboard-sidebar__footer {
+    margin-top: auto;
+}
+
+.dashboard-sidebar__footer button {
+    width: 100%;
+}
+
+/* Área principal */
+.dashboard-main {
+    flex: 1;
+    min-width: 0;
+    padding: 2rem;
+}
+
+/* Encabezado compartido */
 .main-header {
     margin-bottom: 2rem;
 }
@@ -13,59 +88,19 @@
     color: #6b7280;
 }
 
-/* Listados de itinerarios */
-.itinerary-list {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-}
+/* Adaptación a pantallas pequeñas */
+@media (max-width: 768px) {
+    .dashboard-layout {
+        flex-direction: column;
+    }
 
-.itinerary-card {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 1.5rem;
-    border-radius: 8px;
-    background: white;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-}
+    .dashboard-sidebar {
+        flex: none;
+        width: 100%;
+        min-height: auto;
+    }
 
-.itinerary-info h3 {
-    margin: 0 0 0.5rem;
-    font-size: 1.1rem;
-    color: #111827;
-}
-
-.itinerary-info p {
-    margin: 0;
-    color: #6b7280;
-    font-size: 0.9rem;
-}
-
-/* Estados compartidos */
-.status {
-    padding: 0.3rem 0.8rem;
-    border-radius: 12px;
-    font-size: 0.85rem;
-    font-weight: bold;
-}
-
-.status.approved {
-    background-color: #d1fae5;
-    color: #065f46;
-}
-
-.status.pending {
-    background-color: #fef3c7;
-    color: #92400e;
-}
-
-.status.high {
-    background-color: #fee2e2;
-    color: #991b1b;
-}
-
-/* Acciones del menú */
-.dashboard-sidebar__footer button {
-    width: 100%;
+    .dashboard-main {
+        padding: 1.25rem;
+    }
 }

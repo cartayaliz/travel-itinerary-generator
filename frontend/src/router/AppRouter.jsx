@@ -4,8 +4,8 @@ import Home from "../views/Home";
 import Login from "../views/Login";
 import Register from "../views/Register";
 import GuideDashboard from "../views/guide/GuideDashboard";
-import TuristDashboard from "../views/TuristDashboard";
-import JefeDashboard from "../views/JefeDashboard";
+import TouristDashboard from "../views/tourist/TouristDashboard";
+import JefeDashboard from "../views/jefe/JefeDashboard";
 import Reports from "../views/Reports";
 import ItineraryDetail from "../views/guide/ItineraryDetail";
 import OtherGuidesView from "../views/guide/OtherGuidesView";
@@ -30,7 +30,7 @@ function AppRouter() {
 
       {/* Dashboards */}
       <Route path="/guia/dashboard" element={<GuideDashboard />} />
-      <Route path="/turista/dashboard" element={<TuristDashboard />} />
+      <Route path="/turista/dashboard" element={<TouristDashboard />} />
       <Route path="/jefe/dashboard" element={<JefeDashboard />} />
 
       <Route
