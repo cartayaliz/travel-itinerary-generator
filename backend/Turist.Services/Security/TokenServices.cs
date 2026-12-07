@@ -4,14 +4,10 @@ using System.Text;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using Turist.Domain.Models;
+using Turist.Services.Interfaces;
 
 namespace Turist.Services.Security
 {
-    public interface ITokenService
-    {
-        string GenerateToken(Usuario usuario);
-    }
-
     public class TokenService : ITokenService
     {
         private readonly IConfiguration _configuration;
@@ -22,10 +18,46 @@ namespace Turist.Services.Security
         }
 
         /**
-         * Genera un JWT firmado con la configuración compartida
-         * por los procesos de emisión y validación.
+         * Genera un JWT firmado para un usuario persistido en la base de datos.
          */
         public string GenerateToken(Usuario usuario)
+        {
+            string rol = usuario switch
+            {
+                GuiaTuristico => "GuiaTuristico",
+                JefeOperaciones => "JefeOperaciones",
+                Turista => "Turista",
+                _ => "Usuario"
+            };
+
+            var claims = new[]
+            {
+                new Claim(ClaimTypes.Name, usuario.Nombre),
+                new Claim(JwtRegisteredClaimNames.Sub, usuario.UsuarioID.ToString()),
+                new Claim(ClaimTypes.NameIdentifier, usuario.UsuarioID.ToString()),
+                new Claim(ClaimTypes.Role, rol)
+            };
+
+            return CreateJwtToken(claims, TimeSpan.FromHours(8));
+        }
+
+        /**
+         * Genera un JWT firmado para la cuenta especial de provisión configurada en entorno.
+         */
+        public string GenerateProvisioningToken(string userName, string role)
+        {
+            var claims = new[]
+            {
+                new Claim(ClaimTypes.Name, userName),
+                new Claim(JwtRegisteredClaimNames.Sub, "0"),
+                new Claim(ClaimTypes.NameIdentifier, "0"),
+                new Claim(ClaimTypes.Role, role)
+            };
+
+            return CreateJwtToken(claims, TimeSpan.FromHours(4));
+        }
+
+        private string CreateJwtToken(IEnumerable<Claim> claims, TimeSpan lifetime)
         {
             var jwtKey =
                 _configuration["Jwt:Key"]
@@ -55,28 +87,6 @@ namespace Turist.Services.Security
                 );
             }
 
-            string rol = usuario switch
-            {
-                GuiaTuristico => "GuiaTuristico",
-                JefeOperaciones => "JefeOperaciones",
-                Turista => "Turista",
-                _ => "Usuario"
-            };
-
-            var claims = new[]
-            {
-                new Claim(ClaimTypes.Name, usuario.Nombre),
-                new Claim(
-                    JwtRegisteredClaimNames.Sub,
-                    usuario.UsuarioID.ToString()
-                ),
-                new Claim(
-                    ClaimTypes.NameIdentifier,
-                    usuario.UsuarioID.ToString()
-                ),
-                new Claim(ClaimTypes.Role, rol)
-            };
-
             var key = new SymmetricSecurityKey(
                 Encoding.UTF8.GetBytes(jwtKey)
             );
@@ -90,7 +100,7 @@ namespace Turist.Services.Security
                 issuer: issuer,
                 audience: audience,
                 claims: claims,
-                expires: DateTime.UtcNow.AddHours(8),
+                expires: DateTime.UtcNow.Add(lifetime),
                 signingCredentials: credentials
             );
 

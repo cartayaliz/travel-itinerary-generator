@@ -40,7 +40,7 @@ public class GuiaService : IGuiaService
         {
             Nombre = dto.Nombre,
             UserName = dto.UserName,
-            PasswordHash = PasswordHelper.HashPasswordCompleto(dto.Password),
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
             Especialidad = dto.Especialidad
         };
         await _repository.AddAsync(guia);
@@ -55,7 +55,7 @@ public class GuiaService : IGuiaService
         guia.UserName = dto.UserName;
         guia.Nombre = dto.Nombre;
         if (!string.IsNullOrWhiteSpace(dto.Password))
-            guia.PasswordHash = PasswordHelper.HashPasswordCompleto(dto.Password);
+            guia.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password);
         guia.Especialidad = dto.Especialidad;
 
         await _repository.UpdateAsync(guia);
