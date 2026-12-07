@@ -1,10 +1,10 @@
 
-import Select from "./Select";
-import Button from "./Button";
-import Input from "./Input";
-import Alerts from "./Alerts";
+import Select from "../ui/Select";
+import Button from "../ui/Button";
+import Input from "../ui/Input";
+import Alerts from "../ui/Alerts";
 
-import { useModificationRequest } from "../hooks/tourist/useModificationRequest";
+import { useModificationRequest } from "../../hooks/tourist/useModificationRequest";
 
 /**
  * Presenta el formulario y el historial de solicitudes del turista.

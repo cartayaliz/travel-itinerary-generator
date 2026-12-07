@@ -4,12 +4,12 @@ import { useNavigate } from "react-router-dom";
 import DashboardLayout from "../../components/dashboard/DashboardLayout";
 import GuideSidebar from "../../components/dashboard/GuideSidebar";
 import ExportButton from "../../components/ExportButton";
-import Alerts from "../../components/Alerts";
+import Alerts from "../../components/ui/Alerts";
 import GuideItineraryList from "../../components/guide/itineraries/GuideItineraryList";
 
 import { useOtherGuidesItineraries } from "../../hooks/guide/useOtherGuidesItineraries";
 
-import "./GuideDashboard.css";
+import "../../styles/guide.css";
 
 /**
  * Presenta los itinerarios pertenecientes a otros guías.

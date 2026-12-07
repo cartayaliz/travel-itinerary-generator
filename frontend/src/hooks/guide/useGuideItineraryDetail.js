@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import {
     obtenerItinerarioPorId,
     obtenerParadasDeItinerario,
-} from "../../services/itineraryService";
+} from "../../services/itinerarioService";
 
 /**
  * Gestiona la consulta de los detalles y las paradas de un itinerario.

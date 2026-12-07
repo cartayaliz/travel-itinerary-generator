@@ -1,9 +1,12 @@
 
 import { useEffect, useState } from "react";
+
 import {
     crearItinerario,
     obtenerMisItinerarios,
-} from "../../services/itineraryService";
+} from "../../services/itinerarioService";
+
+const ORIGEN_ITINERARIO_MANUAL = 1;
 
 /**
  * Obtiene los itinerarios del guía autenticado.
@@ -62,6 +65,9 @@ export function useGuideItineraries() {
 
     /**
      * Crea un itinerario manual para el guía actual.
+     *
+     * Las estadísticas de generación automática no se inventan
+     * para itinerarios creados manualmente.
      */
     async function createItinerary(itinerary) {
         setError("");
@@ -77,17 +83,23 @@ export function useGuideItineraries() {
 
             await crearItinerario({
                 nombre: itinerary.nombre,
-                origen: 1,
+                origen: ORIGEN_ITINERARIO_MANUAL,
                 guiaID: guideId,
                 cantidadActividades: itinerary.cantidadActividades,
-                proporcionVisitas: 30,
-                proporcionExcursiones: 40,
-                proporcionTalleres: 30,
-                coberturaCategorias: 100,
+                proporcionVisitas: null,
+                proporcionExcursiones: null,
+                proporcionTalleres: null,
+                coberturaCategorias: null,
             });
 
             const updated = await refresh();
-            setSuccess(updated ? "Itinerary created successfully!" : "Itinerary created, but the list could not be refreshed.");
+
+            setSuccess(
+                updated
+                    ? "Itinerary created successfully!"
+                    : "Itinerary created, but the list could not be refreshed."
+            );
+
             return true;
         } catch (err) {
             setError(err.message || "No se pudo guardar el itinerario.");
@@ -97,14 +109,6 @@ export function useGuideItineraries() {
         }
     }
 
-    /**
-     * Limpia los mensajes de la pestaña.
-     */
-    function clearMessages() {
-        setError("");
-        setSuccess("");
-    }
-
     return {
         itineraries,
         loading,
@@ -112,6 +116,5 @@ export function useGuideItineraries() {
         error,
         success,
         createItinerary,
-        clearMessages,
     };
 }

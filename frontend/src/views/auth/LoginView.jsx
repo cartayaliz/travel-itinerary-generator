@@ -2,19 +2,19 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import Button from "../components/Button";
-import Input from "../components/Input";
-import Layout from "../components/Layout";
-import Alerts from "../components/Alerts";
+import Button from "../../components/ui/Button";
+import Input from "../../components/ui/Input";
+import Layout from "../../components/layout/Layout";
+import Alerts from "../../components/ui/Alerts";
 
 import {
   loginUsuario,
   obtenerSesionDesdeToken,
-} from "../services/authService";
+} from "../../services/authService";
 
-import { guardarSesion } from "../services/sessionService";
+import { guardarSesion } from "../../services/sessionService";
 
-import "./Login.css";
+import "./LoginView.css";
 
 const ROUTES_BY_ROLE = {
   guiaturistico: "/guia/dashboard",

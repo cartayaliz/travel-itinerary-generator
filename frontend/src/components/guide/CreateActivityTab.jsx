@@ -1,8 +1,8 @@
 
 import { useState } from "react";
 
-import Alerts from "../Alerts";
-import Button from "../Button";
+import Alerts from "../ui/Alerts";
+import Button from "../ui/Button";
 import ActivityForm from "./activities/ActivityForm";
 import ActivityList from "./activities/ActivityList";
 import { useGuideActivities } from "../../hooks/guide/useGuideActivities";

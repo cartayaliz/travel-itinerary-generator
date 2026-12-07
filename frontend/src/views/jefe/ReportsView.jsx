@@ -1,10 +1,10 @@
-import RF01 from "../components/reports/RF01";
-import RF02 from "../components/reports/RF02";
-import RF03 from "../components/reports/RF03";
-import RF04 from "../components/reports/RF04";
-import RF05 from "../components/reports/RF05";
-import RF06 from "../components/reports/RF06";
-import "./Reports.css";
+import RF01 from "../../components/reports/RF01";
+import RF02 from "../../components/reports/RF02";
+import RF03 from "../../components/reports/RF03";
+import RF04 from "../../components/reports/RF04";
+import RF05 from "../../components/reports/RF05";
+import RF06 from "../../components/reports/RF06";
+import "../../components/reports/Reports.css";
 
 {/* ejemplos temp */}
 function Reports() {

@@ -1,6 +1,6 @@
 
 import DashboardSidebar from "./DashboardSidebar";
-import Button from "../Button";
+import Button from "../ui/Button";
 
 /**
  * Define la navegación y el cierre de sesión del turista.

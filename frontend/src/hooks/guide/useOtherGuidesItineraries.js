@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
 
-import { obtenerTodosLosItinerarios } from "../../services/itineraryService";
+import { obtenerTodosLosItinerarios } from "../../services/itinerarioService";
 
 /**
  * Obtiene todos los itinerarios y excluye los pertenecientes al guía actual.

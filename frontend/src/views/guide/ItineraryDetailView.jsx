@@ -3,12 +3,12 @@ import { useNavigate, useParams } from "react-router-dom";
 
 import DashboardLayout from "../../components/dashboard/DashboardLayout";
 import GuideSidebar from "../../components/dashboard/GuideSidebar";
-import Button from "../../components/Button";
-import Alerts from "../../components/Alerts";
+import Button from "../../components/ui/Button";
+import Alerts from "../../components/ui/Alerts";
 
 import { useGuideItineraryDetail } from "../../hooks/guide/useGuideItineraryDetail";
 
-import "./GuideDashboard.css";
+import "../../styles/guide.css";
 
 /**
  * Formatea una fecha para mostrarla en la pantalla.

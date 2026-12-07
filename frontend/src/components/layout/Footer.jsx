@@ -1,4 +1,4 @@
-import logo from "../assets/bugSlayer.png"
+import logo from "../../assets/bugSlayer.png"
 
 function Footer()
 {

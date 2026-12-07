@@ -1,9 +1,9 @@
 
 import { useState } from "react";
 
-import Input from "../../Input";
-import Button from "../../Button";
-import Alerts from "../../Alerts";
+import Input from "../../ui/Input";
+import Button from "../../ui/Button";
+import Alerts from "../../ui/Alerts";
 
 const EMPTY_FORM = {
     nombre: "",

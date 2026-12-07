@@ -1,5 +1,5 @@
 
-import Alerts from "../Alerts";
+import Alerts from "../ui/Alerts";
 import { useTouristItinerary } from "../../hooks/tourist/useTouristItinerary";
 
 const EFFORT_CLASSES = {

@@ -1,5 +1,5 @@
 
-import Button from "../../Button";
+import Button from "../../ui/Button";
 
 /**
  * Presenta una lista de itinerarios del área del guía.

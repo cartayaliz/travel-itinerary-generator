@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
-import Button from "../../components/Button";
-import Alerts from "../../components/Alerts";
+import Button from "../../components/ui/Button";
+import Alerts from "../../components/ui/Alerts";
 import {
   ESTADO_VALIDACION,
   obtenerItinerariosParaValidar,

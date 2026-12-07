@@ -2,8 +2,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import Button from "../Button";
-import Alerts from "../Alerts";
+import Button from "../ui/Button";
+import Alerts from "../ui/Alerts";
 import ExportButton from "../ExportButton";
 import ItineraryForm from "./itineraries/ItineraryForm";
 import GuideItineraryList from "./itineraries/GuideItineraryList";

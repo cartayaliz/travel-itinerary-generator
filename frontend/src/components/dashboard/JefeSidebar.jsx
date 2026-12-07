@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 
 import DashboardSidebar from "./DashboardSidebar";
-import Button from "../Button";
+import Button from "../ui/Button";
 
 /**
  * Define la navegación y las acciones del panel del jefe.

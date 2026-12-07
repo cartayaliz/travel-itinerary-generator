@@ -1,8 +1,8 @@
 import { useState, useEffect, useMemo } from "react";
-import BarGraph from "../BarGraph";
-import Alerts from "../Alerts";
+import BarGraph from "../charts/BarGraph";
+import Alerts from "../ui/Alerts";
 import { obtenerItinerariosAutomaticosPorPaquete } from "../../services/reportesService";
-import "../../views/Reports.css";
+import "./Reports.css";
 
 function formatearFecha(fecha) {
     if (!fecha) return "—";

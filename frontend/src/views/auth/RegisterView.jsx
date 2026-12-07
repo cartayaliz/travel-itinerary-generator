@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import Button from "../components/Button";
-import Input from "../components/Input";
-import Layout from "../components/Layout";
-import Alerts from "../components/Alerts";
-import { registrarTurista } from "../services/authService";
-import "./Register.css";
+import Button from "../../components/ui/Button";
+import Input from "../../components/ui/Input";
+import Layout from "../../components/layout/Layout";
+import Alerts from "../../components/ui/Alerts";
+import { registrarTurista } from "../../services/authService";
+import "./RegisterView.css";
 
 function Register() {
   const [mensajeError, setMensajeError] = useState("");

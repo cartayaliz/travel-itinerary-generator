@@ -1,7 +1,7 @@
 
 import { useNavigate, useLocation } from "react-router-dom";
 import DashboardSidebar from "./DashboardSidebar";
-import Button from "../Button";
+import Button from "../ui/Button";
 
 /**
  * Define la navegación y el cierre de sesión del guía.

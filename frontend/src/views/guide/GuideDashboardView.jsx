@@ -8,7 +8,7 @@ import MyItinerariesTab from "../../components/guide/MyItinerariesTab";
 import CreateActivityTab from "../../components/guide/CreateActivityTab";
 import ProfileTab from "../../components/guide/ProfileTab";
 
-import "./GuideDashboard.css";
+import "../../styles/guide.css";
 
 /**
  * Compone el panel principal del guía.

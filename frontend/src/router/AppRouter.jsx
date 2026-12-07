@@ -1,15 +1,15 @@
 
 import { Routes, Route, useNavigate } from "react-router-dom";
-import Login from "../views/Login";
-import Register from "../views/Register";
-import GuideDashboard from "../views/guide/GuideDashboard";
-import TouristDashboard from "../views/tourist/TouristDashboard";
-import JefeDashboard from "../views/jefe/JefeDashboard";
-import Reports from "../views/Reports";
-import ItineraryDetail from "../views/guide/ItineraryDetail";
+import Login from "../views/auth/LoginView";
+import Register from "../views/auth/RegisterView";
+import GuideDashboard from "../views/guide/GuideDashboardView";
+import TouristDashboard from "../views/tourist/TouristDashboardView";
+import JefeDashboard from "../views/jefe/JefeDashboardView";
+import Reports from "../views/jefe/ReportsView";
+import ItineraryDetail from "../views/guide/ItineraryDetailView";
 import OtherGuidesView from "../views/guide/OtherGuidesView";
-import Home from "../views/Home";
-import Review from "../components/Review";
+import Home from "../views/public/HomeView";
+import Review from "../components/tourist/TouristReview";
 import ProtectedRoute from "../components/ProtectedRoute";
 
 /**

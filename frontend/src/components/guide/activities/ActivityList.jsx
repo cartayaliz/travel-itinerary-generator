@@ -1,5 +1,5 @@
 
-import Button from "../../Button";
+import Button from "../../ui/Button";
 
 /**
  * Muestra las actividades registradas y permite eliminarlas.
