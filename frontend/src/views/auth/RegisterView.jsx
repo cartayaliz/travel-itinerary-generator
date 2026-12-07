@@ -5,7 +5,7 @@ import Input from "../../components/ui/Input";
 import Layout from "../../components/layout/Layout";
 import Alerts from "../../components/ui/Alerts";
 import { registrarTurista } from "../../services/authService";
-import "./RegisterView.css";
+import "../../styles/auth.css";
 
 function Register() {
   const [mensajeError, setMensajeError] = useState("");

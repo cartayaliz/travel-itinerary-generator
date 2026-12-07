@@ -14,7 +14,7 @@ import {
 
 import { guardarSesion } from "../../services/sessionService";
 
-import "./LoginView.css";
+import "../../styles/auth.css";
 
 const ROUTES_BY_ROLE = {
   guiaturistico: "/guia/dashboard",
