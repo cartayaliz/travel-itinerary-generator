@@ -2,37 +2,92 @@
 import { apiFetch } from "./api";
 import { hashearPasswordSHA256 } from "../utils/crypto";
 
+const ROLE_CLAIM =
+  "http://schemas.microsoft.com/ws/2008/06/identity/claims/role";
+
 /**
- * Obtiene el rol del usuario a partir de las propiedades del token JWT.
+ * Decodifica el payload de un JWT.
+ * Esto permite consultar sus claims, pero no verifica su firma.
+ */
+function decodificarToken(token) {
+  const segmento = token?.split(".")[1];
+
+  if (!segmento) {
+    throw new Error("Invalid token.");
+  }
+
+  const base64 = segmento
+    .replace(/-/g, "+")
+    .replace(/_/g, "/")
+    .padEnd(Math.ceil(segmento.length / 4) * 4, "=");
+
+  const binary = atob(base64);
+  const bytes = Uint8Array.from(
+    binary,
+    (character) => character.charCodeAt(0)
+  );
+
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+/**
+ * Obtiene el rol del usuario a partir de su token JWT.
  *
- * @param {string} token - Token JWT recibido durante el inicio de sesión.
- * @returns {string|null} Rol normalizado en minúsculas, o null si no se encuentra.
+ * @param {string} token Token recibido del backend.
+ * @returns {string|null} Rol normalizado o null si no es válido.
  */
 export function obtenerRolDesdeToken(token) {
   try {
-    const payloadBase64 = token.split(".")[1];
-    const payloadJson = JSON.parse(atob(payloadBase64));
+    const payload = decodificarToken(token);
+    const claim = payload.role ?? payload[ROLE_CLAIM];
+    const role = Array.isArray(claim) ? claim[0] : claim;
 
-    const rol =
-      payloadJson.role ||
-      payloadJson[
-      "http://schemas.microsoft.com/ws/2008/06/identity/claims/role"
-      ];
-
-    return rol ? rol.toLowerCase() : null;
-  } catch (error) {
-    console.error("No se pudo decodificar el token:", error);
+    return typeof role === "string" ? role.toLowerCase() : null;
+  } catch {
     return null;
   }
 }
 
 /**
- * Autentica un usuario en el backend utilizando su contraseña cifrada.
+ * Recupera la sesión almacenada y comprueba su expiración.
  *
- * @param {string} userName - Nombre de usuario.
- * @param {string} password - Contraseña sin cifrar.
- * @returns {Promise<Object>} Datos de autenticación, incluyendo el token JWT.
- * @throws {Error} Si las credenciales son incorrectas o falla la petición.
+ * La validación definitiva del token corresponde al backend.
+ *
+ * @returns {{token: string, role: string}|null} Sesión vigente.
+ */
+export function obtenerSesionActual() {
+  const token = localStorage.getItem("token");
+
+  if (!token) return null;
+
+  try {
+    const payload = decodificarToken(token);
+    const role = obtenerRolDesdeToken(token);
+    const exp = Number(payload.exp);
+
+    if (!role || !Number.isFinite(exp) || exp <= Date.now() / 1000) {
+      cerrarSesion();
+      return null;
+    }
+
+    return { token, role };
+  } catch {
+    cerrarSesion();
+    return null;
+  }
+}
+
+/**
+ * Elimina todos los datos locales de la sesión.
+ */
+export function cerrarSesion() {
+  ["token", "usuarioID", "nombre", "userName"].forEach((key) => {
+    localStorage.removeItem(key);
+  });
+}
+
+/**
+ * Autentica un usuario en el backend.
  */
 export async function loginUsuario(userName, password) {
   const passwordCifrada = await hashearPasswordSHA256(password);
@@ -49,14 +104,6 @@ export async function loginUsuario(userName, password) {
 
 /**
  * Registra un nuevo turista en el sistema.
- *
- * @param {Object} datos - Información necesaria para registrar al turista.
- * @param {string} datos.userName - Nombre de usuario.
- * @param {string} datos.nombre - Nombre completo del turista.
- * @param {number|string} datos.edad - Edad del turista.
- * @param {string} datos.password - Contraseña sin cifrar.
- * @returns {Promise<Object>} Respuesta del backend tras el registro.
- * @throws {Error} Si falla el cifrado o la petición de registro.
  */
 export async function registrarTurista({
   userName,

@@ -1,32 +1,47 @@
 
 /**
  * URL base del backend.
- *
- * @constant {string}
+ * Puede configurarse mediante VITE_API_URL.
  */
-const BASE = "http://localhost:5064/api";
+const BASE = (
+    import.meta.env.VITE_API_URL || "http://localhost:5064/api"
+).replace(/\/+$/, "");
 
 /**
- * Realiza una petición HTTP al backend y centraliza la gestión de respuestas.
+ * Realiza peticiones HTTP y centraliza la autenticación y el tratamiento
+ * de las respuestas del backend.
  *
- * Serializa automáticamente los cuerpos JSON, devuelve null para respuestas
- * sin contenido y conserva los mensajes de error enviados por el backend.
- *
- * @param {string} path - Ruta relativa del endpoint.
- * @param {Object} [opciones] - Opciones de la petición.
- * @param {"GET"|"POST"|"PUT"|"DELETE"} [opciones.method="GET"]
- * @param {Object|Array|null} [opciones.body] - Datos que se enviarán como JSON.
- * @returns {Promise<any>} Respuesta JSON, texto plano o null.
- * @throws {Error} Error HTTP con la propiedad status.
+ * @param {string} path Ruta del endpoint.
+ * @param {Object} opciones Opciones de la petición.
+ * @param {string} [opciones.method="GET"] Método HTTP.
+ * @param {Object|Array|null} [opciones.body] Datos enviados al backend.
+ * @param {boolean} [opciones.auth=true] Indica si debe enviar el JWT.
+ * @returns {Promise<any>} Respuesta del backend.
+ * @throws {Error} Error HTTP con su código de estado.
  */
-export async function apiFetch(path, { method = "GET", body } = {}) {
-    const headers = {};
+export async function apiFetch(
+    path,
+    { method = "GET", body, auth = true } = {}
+) {
+    const headers = {
+        Accept: "application/json",
+    };
 
     if (body !== undefined) {
         headers["Content-Type"] = "application/json";
     }
 
-    const response = await fetch(`${BASE}${path}`, {
+    if (auth) {
+        const token = localStorage.getItem("token");
+
+        if (token) {
+            headers.Authorization = `Bearer ${token}`;
+        }
+    }
+
+    const endpoint = path.startsWith("/") ? path : `/${path}`;
+
+    const response = await fetch(`${BASE}${endpoint}`, {
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
@@ -36,9 +51,7 @@ export async function apiFetch(path, { method = "GET", body } = {}) {
         return null;
     }
 
-    // Leer el cuerpo una sola vez para admitir tanto JSON como texto plano.
     const texto = await response.text();
-
     let data = null;
 
     if (texto) {
@@ -52,9 +65,16 @@ export async function apiFetch(path, { method = "GET", body } = {}) {
     if (!response.ok) {
         const mensaje = typeof data === "string"
             ? data
-            : data?.message || data?.mensaje || data?.title || "";
+            : data?.message
+            || data?.mensaje
+            || data?.detail
+            || data?.title
+            || "";
 
-        const error = new Error(mensaje || `Error HTTP ${response.status}`);
+        const error = new Error(
+            mensaje || `Error HTTP ${response.status}`
+        );
+
         error.status = response.status;
 
         throw error;

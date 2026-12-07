@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -5,25 +6,22 @@ import DashboardLayout from "../../components/dashboard/DashboardLayout";
 import JefeSidebar from "../../components/dashboard/JefeSidebar";
 
 import ValidateItinerariesView from "./ValidateItinerariesView";
+import { cerrarSesion } from "../../services/authService";
 
 /**
  * Compone el panel del jefe de operaciones.
- * Controla la sección activa y las acciones propias de su sesión.
  */
 function JefeDashboard() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("validate");
 
   /**
-   * Cierra la sesión y regresa al formulario de acceso.
+   * Cierra la sesión del jefe de operaciones.
    */
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("usuarioID");
-    localStorage.removeItem("userName");
-
-    navigate("/login");
-  };
+  function handleLogout() {
+    cerrarSesion();
+    navigate("/login", { replace: true });
+  }
 
   return (
     <DashboardLayout

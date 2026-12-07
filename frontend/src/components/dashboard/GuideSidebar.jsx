@@ -1,16 +1,18 @@
+
 import { useNavigate, useLocation } from "react-router-dom";
 import DashboardSidebar from "./DashboardSidebar";
+import Button from "../Button";
 
 /**
- * Define la navegación del dashboard del guía.
- * Delega la representación visual del menú en DashboardSidebar.
+ * Define la navegación y el cierre de sesión del guía.
  */
-function GuideSidebar() {
+function GuideSidebar({ onLogout }) {
   const navigate = useNavigate();
   const location = useLocation();
 
   const isDashboard = location.pathname === "/guia/dashboard";
   const currentTab = location.state?.tab || "My Itineraries";
+
   const isOtherGuidesSection =
     location.pathname === "/guia/other-guides" ||
     location.pathname.startsWith("/guia/itinerary/");
@@ -20,28 +22,25 @@ function GuideSidebar() {
       id: "my-itineraries",
       label: "My Itineraries",
       active: isDashboard && currentTab === "My Itineraries",
-      onClick: () =>
-        navigate("/guia/dashboard", {
-          state: { tab: "My Itineraries" },
-        }),
+      onClick: () => navigate("/guia/dashboard", {
+        state: { tab: "My Itineraries" },
+      }),
     },
     {
       id: "create-activity",
       label: "Create Activity",
       active: isDashboard && currentTab === "Create Activity",
-      onClick: () =>
-        navigate("/guia/dashboard", {
-          state: { tab: "Create Activity" },
-        }),
+      onClick: () => navigate("/guia/dashboard", {
+        state: { tab: "Create Activity" },
+      }),
     },
     {
       id: "profile",
       label: "Profile",
       active: isDashboard && currentTab === "Profile",
-      onClick: () =>
-        navigate("/guia/dashboard", {
-          state: { tab: "Profile" },
-        }),
+      onClick: () => navigate("/guia/dashboard", {
+        state: { tab: "Profile" },
+      }),
     },
     {
       id: "other-guides",
@@ -55,6 +54,9 @@ function GuideSidebar() {
     <DashboardSidebar
       title="Guide Menu"
       items={items}
+      footer={
+        <Button texto="Logout" onClick={onLogout} />
+      }
     />
   );
 }

@@ -1,10 +1,11 @@
+
 import DashboardSidebar from "./DashboardSidebar";
+import Button from "../Button";
 
 /**
- * Define las opciones de navegación disponibles para el turista.
- * Delega la representación del menú en DashboardSidebar.
+ * Define la navegación y el cierre de sesión del turista.
  */
-function TouristSidebar({ activeTab, onTabChange }) {
+function TouristSidebar({ activeTab, onTabChange, onLogout }) {
     const items = [
         {
             id: "itinerary",
@@ -30,6 +31,9 @@ function TouristSidebar({ activeTab, onTabChange }) {
         <DashboardSidebar
             title="Tourist Menu"
             items={items}
+            footer={
+                <Button texto="Logout" onClick={onLogout} />
+            }
         />
     );
 }
