@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
-import Input from "../components/Input";
-import Button from "../components/Button"; 
-import Alerts from "../components/Alerts";
-import ExportButton from "./ExportButton";
-import { obtenerMisItinerarios, crearItinerario } from "../services/itineraryService";
+import Input from "../Input";
+import Button from "../Button"; 
+import Alerts from "../Alerts";
+import ExportButton from "../ExportButton";
+import { obtenerMisItinerarios, crearItinerario } from "../../services/itineraryService";
 
 function MyItinerariesTab(){
    

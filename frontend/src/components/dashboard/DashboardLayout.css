@@ -1,0 +1,71 @@
+/* Encabezado de las secciones del dashboard */
+.main-header {
+    margin-bottom: 2rem;
+}
+
+.main-header h1 {
+    margin: 0;
+    color: #111827;
+}
+
+.main-header p {
+    margin-top: 0.5rem;
+    color: #6b7280;
+}
+
+/* Listados de itinerarios */
+.itinerary-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.itinerary-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.5rem;
+    border-radius: 8px;
+    background: white;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.itinerary-info h3 {
+    margin: 0 0 0.5rem;
+    font-size: 1.1rem;
+    color: #111827;
+}
+
+.itinerary-info p {
+    margin: 0;
+    color: #6b7280;
+    font-size: 0.9rem;
+}
+
+/* Estados compartidos */
+.status {
+    padding: 0.3rem 0.8rem;
+    border-radius: 12px;
+    font-size: 0.85rem;
+    font-weight: bold;
+}
+
+.status.approved {
+    background-color: #d1fae5;
+    color: #065f46;
+}
+
+.status.pending {
+    background-color: #fef3c7;
+    color: #92400e;
+}
+
+.status.high {
+    background-color: #fee2e2;
+    color: #991b1b;
+}
+
+/* Acciones del menú */
+.dashboard-sidebar__footer button {
+    width: 100%;
+}

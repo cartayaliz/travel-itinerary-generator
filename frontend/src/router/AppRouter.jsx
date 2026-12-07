@@ -1,36 +1,57 @@
-import { Routes, Route } from "react-router-dom"
+import { Routes, Route, useNavigate } from "react-router-dom";
+
 import Home from "../views/Home";
 import Login from "../views/Login";
-import TuristDashboard from '../views/TuristDashboard';
-import Reports from "../views/Reports";
-import GuideDashboard from "../views/GuideDashboard";
-import ItineraryDetail from "../views/ItineraryDetail";
 import Register from "../views/Register";
-import OtherGuides from "../views/GuideTuristPackage";
+import GuideDashboard from "../views/guide/GuideDashboard";
+import TuristDashboard from "../views/TuristDashboard";
 import JefeDashboard from "../views/JefeDashboard";
+import Reports from "../views/Reports";
+import ItineraryDetail from "../views/guide/ItineraryDetail";
+import OtherGuidesView from "../views/guide/OtherGuidesView";
+
 import Review from "../components/Review";
 
+/**
+ * Define las rutas principales de la aplicación.
+ *
+ * Mantiene la navegación centralizada y conecta las vistas
+ * con sus respectivas rutas.
+ */
 function AppRouter() {
-  return (
-    <Routes> 
-      {/* Si la ruta es /, redirige automáticamente a Home */}
-     <Route path="/" element={<Home/>} />
+  const navigate = useNavigate();
 
-     
-     <Route path="/login" element={<Login />} />
-      
-     <Route path="/register" element={<Register/>} />
-     
-     <Route path="/guia/dashboard" element={<GuideDashboard />} />
-     <Route path="/turista/dashboard" element={<TuristDashboard />} />
-     <Route path="/admin/dashboard" element={<h1>Bienvenido al Panel de Administrador (En construcción)</h1> }/>
-     <Route path="/jefe/dashboard" element={<JefeDashboard /> }/>
-     <Route path="/reports" element={<Reports />} />
-     <Route path="/guia/itinerary/:id" element={<ItineraryDetail />} />
-     <Route path="guia/other-guides" element={<OtherGuides />} />
-     
-     <Route path="/guia/itinerary/:id" element={<ItineraryDetail />} />
-     <Route path="/Review" element= {<Review />}/>
+  return (
+    <Routes>
+      <Route path="/" element={<Home />} />
+
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+
+      {/* Dashboards */}
+      <Route path="/guia/dashboard" element={<GuideDashboard />} />
+      <Route path="/turista/dashboard" element={<TuristDashboard />} />
+      <Route path="/jefe/dashboard" element={<JefeDashboard />} />
+
+      <Route
+        path="/admin/dashboard"
+        element={<h1>Bienvenido al Panel de Administrador (En construcción)</h1>}
+      />
+
+      {/* Itinerarios */}
+      <Route path="/guia/itinerary/:id" element={<ItineraryDetail />} />
+      <Route path="/guia/other-guides" element={<OtherGuidesView />} />
+
+      {/* Reportes */}
+      <Route path="/reports" element={<Reports />} />
+
+      {/* Valoraciones */}
+      <Route
+        path="/Review"
+        element={
+          <Review onCancel={() => navigate("/turista/dashboard")} />
+        }
+      />
     </Routes>
   );
 }

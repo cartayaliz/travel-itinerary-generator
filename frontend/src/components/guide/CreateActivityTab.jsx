@@ -1,8 +1,8 @@
 import { useState, useEffect} from "react";
-import Input from "../components/Input";
-import Button from "../components/Button"; 
-import Alerts from "../components/Alerts";
-import { crearParada, getParadas, eliminarParada } from "../services/paradasService";
+import Input from "../Input";
+import Button from "../Button"; 
+import Alerts from "../Alerts";
+import { crearParada, getParadas, eliminarParada } from "../../services/paradasService";
 
 const TIPO_PARADA_ACTIVIDAD = 2; // Atraccion=1, Actividad=2
 
