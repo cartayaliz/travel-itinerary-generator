@@ -1,195 +1,54 @@
 
-import { useState } from "react";
-import Input from "../../Input";
 import Button from "../../Button";
-import Alerts from "../../Alerts";
 
 /**
- * Formulario para registrar una nueva actividad.
+ * Muestra las actividades registradas y permite eliminarlas.
  *
- * @param {Object} props Propiedades del formulario.
- * @param {Function} props.onCreate Acción de creación.
- * @param {boolean} props.saving Indica si se está guardando.
+ * @param {Object} props Datos y acciones de la lista.
+ * @param {Array} props.activities Actividades registradas.
+ * @param {boolean} props.loading Indica si se están cargando.
+ * @param {number|null} props.deletingId ID de la actividad que se elimina.
+ * @param {Function} props.onDelete Acción para eliminar una actividad.
  */
-function ActivityForm({ onCreate, saving }) {
-    const [form, setForm] = useState({
-        nombre: "",
-        latitud: "",
-        longitud: "",
-        horaInicio: "",
-        horaFin: "",
-        categoriaId: "1",
-    });
-
-    const [error, setError] = useState("");
-
-    /**
-     * Actualiza un campo del formulario.
-     *
-     * @param {string} field Campo que se desea modificar.
-     * @param {string} value Nuevo valor.
-     */
-    function handleChange(field, value) {
-        setForm((current) => ({ ...current, [field]: value }));
-        setError("");
+function ActivityList({ activities = [], loading, deletingId, onDelete }) {
+    if (loading) {
+        return <p>Loading activities...</p>;
     }
 
-    /**
-     * Valida el formulario y envía los datos de la actividad.
-     *
-     * @param {Event} event Evento de envío.
-     */
-    async function handleSubmit(event) {
-        event.preventDefault();
-        setError("");
-
-        const {
-            nombre,
-            latitud,
-            longitud,
-            horaInicio,
-            horaFin,
-            categoriaId,
-        } = form;
-
-        if (
-            !nombre.trim()
-            || !latitud.trim()
-            || !longitud.trim()
-            || !horaInicio
-            || !horaFin
-        ) {
-            setError("Please fill all fields.");
-            return;
-        }
-
-        const latitude = Number(latitud);
-        const longitude = Number(longitud);
-        const category = Number(categoriaId);
-
-        if (
-            !Number.isFinite(latitude)
-            || latitude < -90
-            || latitude > 90
-            || !Number.isFinite(longitude)
-            || longitude < -180
-            || longitude > 180
-        ) {
-            setError("Please enter valid geographic coordinates.");
-            return;
-        }
-
-        if (!Number.isInteger(category) || category <= 0) {
-            setError("Please select a valid category.");
-            return;
-        }
-
-        const [startHour, startMinute] = horaInicio.split(":").map(Number);
-        const [endHour, endMinute] = horaFin.split(":").map(Number);
-
-        const duration = (
-            endHour * 60 + endMinute
-            - (startHour * 60 + startMinute)
-        );
-
-        if (duration <= 0) {
-            setError("End time must be later than start time.");
-            return;
-        }
-
-        const created = await onCreate({
-            nombre: nombre.trim(),
-            latitud: latitude,
-            longitud: longitude,
-            horaInicio,
-            categoriaId: category,
-            duracionMinutos: duration,
-        });
-
-        if (created) {
-            setForm({
-                nombre: "",
-                latitud: "",
-                longitud: "",
-                horaInicio: "",
-                horaFin: "",
-                categoriaId: "1",
-            });
-        }
+    if (activities.length === 0) {
+        return <p>No activities registered yet.</p>;
     }
 
     return (
-        <div className="form-container">
-            <h3>Create New Activity</h3>
+        <div className="itinerary-list">
+            {activities.map((activity) => {
+                const isDeleting = deletingId === activity.paradaID;
 
-            <Alerts mensaje={error} />
-
-            <form onSubmit={handleSubmit}>
-                <Input
-                    label="Activity Name"
-                    placeholder="Museum Visit"
-                    value={form.nombre}
-                    onChange={(event) => handleChange("nombre", event.target.value)}
-                    required
-                />
-
-                <Input
-                    label="Start Time"
-                    type="time"
-                    value={form.horaInicio}
-                    onChange={(event) => handleChange("horaInicio", event.target.value)}
-                    required
-                />
-
-                <Input
-                    label="End Time"
-                    type="time"
-                    value={form.horaFin}
-                    onChange={(event) => handleChange("horaFin", event.target.value)}
-                    required
-                />
-
-                <Input
-                    label="Latitude"
-                    type="number"
-                    placeholder="18.4861"
-                    value={form.latitud}
-                    onChange={(event) => handleChange("latitud", event.target.value)}
-                    required
-                />
-
-                <Input
-                    label="Longitude"
-                    type="number"
-                    placeholder="-69.9312"
-                    value={form.longitud}
-                    onChange={(event) => handleChange("longitud", event.target.value)}
-                    required
-                />
-
-                <div className="form-group" style={{ marginTop: "0.75rem" }}>
-                    <label htmlFor="activity-category">Category</label>
-
-                    <select
-                        id="activity-category"
-                        value={form.categoriaId}
-                        onChange={(event) => handleChange("categoriaId", event.target.value)}
+                return (
+                    <article
+                        key={activity.paradaID}
+                        className="itinerary-card"
                     >
-                        <option value="1">1 - Cultural</option>
-                        <option value="2">2 - Adventure</option>
-                        <option value="3">3 - Gastronomy</option>
-                    </select>
-                </div>
+                        <div className="itinerary-info">
+                            <h3>{activity.nombre}</h3>
+                            <p>
+                                Start: {activity.horaInicio?.slice(0, 5) || "—"}
+                                {" · "}
+                                Duration: {activity.duracionMinutos ?? "—"} min
+                            </p>
+                        </div>
 
-                <div style={{ marginTop: "1rem", display: "flex", gap: "1rem" }}>
-                    <Button
-                        texto={saving ? "Saving..." : "Save"}
-                        type="submit"
-                    />
-                </div>
-            </form>
+                        <Button
+                            texto={isDeleting ? "Deleting..." : "Delete"}
+                            className="btn-delete"
+                            disabled={isDeleting}
+                            onClick={() => onDelete(activity.paradaID)}
+                        />
+                    </article>
+                );
+            })}
         </div>
     );
 }
 
-export default ActivityForm;
+export default ActivityList;

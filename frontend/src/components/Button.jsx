@@ -1,15 +1,27 @@
-function Button({texto, onClick, type= "button", className = "btn-primary", title, children})
-{
-    return(
-    <button type={type} className={className} onClick={onClick} title={title}> 
-    
-    {/*type = "button" significa que si no se le pasa un tipo, por defecto será "button" 
-    y no enviará formularios por accidente */}
 
-    {/* Si le pasamos un ´children´(como icono) lo dibuja. Si no, dibuja el texto*/}
-
-    {children ? children : texto}
-    </button>
+/**
+ * Botón compartido para formularios y acciones de la aplicación.
+ */
+function Button({
+    texto,
+    onClick,
+    type = "button",
+    className = "btn-primary",
+    title,
+    children,
+    disabled = false,
+}) {
+    return (
+        <button
+            type={type}
+            className={className}
+            onClick={onClick}
+            title={title}
+            disabled={disabled}
+        >
+            {children ?? texto}
+        </button>
     );
 }
+
 export default Button;

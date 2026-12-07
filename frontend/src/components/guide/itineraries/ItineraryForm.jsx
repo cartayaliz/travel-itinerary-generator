@@ -23,8 +23,8 @@ function ItineraryForm({ onCreate, onCancel, saving }) {
      * @param {Event} event Evento de envío.
      */
     async function handleSubmit(event) {
-        if (saving) return;
         event.preventDefault();
+        if (saving) return;
         setError("");
 
         const count = Number(activitiesCount);

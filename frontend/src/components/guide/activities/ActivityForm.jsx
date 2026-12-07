@@ -1,8 +1,18 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Input from "../../Input";
 import Button from "../../Button";
 import Alerts from "../../Alerts";
+import { obtenerCategorias } from "../../../services/categoriasService";
+
+const EMPTY_FORM = {
+    nombre: "",
+    latitud: "",
+    longitud: "",
+    horaInicio: "",
+    horaFin: "",
+    categoriaId: "",
+};
 
 /**
  * Formulario para registrar una nueva actividad.
@@ -12,22 +22,40 @@ import Alerts from "../../Alerts";
  * @param {boolean} props.saving Indica si se está guardando.
  */
 function ActivityForm({ onCreate, saving }) {
-    const [form, setForm] = useState({
-        nombre: "",
-        latitud: "",
-        longitud: "",
-        horaInicio: "",
-        horaFin: "",
-        categoriaId: "1",
-    });
-
+    const [form, setForm] = useState(EMPTY_FORM);
+    const [categories, setCategories] = useState([]);
+    const [categoriesLoading, setCategoriesLoading] = useState(true);
+    const [categoriesError, setCategoriesError] = useState("");
     const [error, setError] = useState("");
 
     /**
+     * Carga las categorías disponibles desde el backend.
+     */
+    useEffect(() => {
+        let active = true;
+
+        obtenerCategorias()
+            .then((data) => {
+                if (active) setCategories(data);
+            })
+            .catch((err) => {
+                if (active) {
+                    setCategoriesError(
+                        err.message || "Could not load categories."
+                    );
+                }
+            })
+            .finally(() => {
+                if (active) setCategoriesLoading(false);
+            });
+
+        return () => {
+            active = false;
+        };
+    }, []);
+
+    /**
      * Actualiza un campo del formulario.
-     *
-     * @param {string} field Campo que se desea modificar.
-     * @param {string} value Nuevo valor.
      */
     function handleChange(field, value) {
         setForm((current) => ({ ...current, [field]: value }));
@@ -35,13 +63,13 @@ function ActivityForm({ onCreate, saving }) {
     }
 
     /**
-     * Valida el formulario y envía los datos de la actividad.
-     *
-     * @param {Event} event Evento de envío.
+     * Valida y envía los datos de la actividad.
      */
     async function handleSubmit(event) {
-        if (saving) return;
         event.preventDefault();
+
+        if (saving) return;
+
         setError("");
 
         const {
@@ -53,14 +81,8 @@ function ActivityForm({ onCreate, saving }) {
             categoriaId,
         } = form;
 
-        if (
-            !nombre.trim()
-            || !latitud.trim()
-            || !longitud.trim()
-            || !horaInicio
-            || !horaFin
-        ) {
-            setError("Please fill all fields.");
+        if (!nombre.trim()) {
+            setError("Please enter an activity name.");
             return;
         }
 
@@ -80,7 +102,7 @@ function ActivityForm({ onCreate, saving }) {
             return;
         }
 
-        if (!Number.isInteger(category) || category <= 0) {
+        if (!categories.some((item) => item.categoriaID === category)) {
             setError("Please select a valid category.");
             return;
         }
@@ -107,23 +129,14 @@ function ActivityForm({ onCreate, saving }) {
             duracionMinutos: duration,
         });
 
-        if (created) {
-            setForm({
-                nombre: "",
-                latitud: "",
-                longitud: "",
-                horaInicio: "",
-                horaFin: "",
-                categoriaId: "1",
-            });
-        }
+        if (created) setForm(EMPTY_FORM);
     }
 
     return (
         <div className="form-container">
             <h3>Create New Activity</h3>
 
-            <Alerts mensaje={error} />
+            <Alerts mensaje={categoriesError || error} />
 
             <form onSubmit={handleSubmit}>
                 <Input
@@ -153,6 +166,7 @@ function ActivityForm({ onCreate, saving }) {
                 <Input
                     label="Latitude"
                     type="number"
+                    step="any"
                     placeholder="18.4861"
                     value={form.latitud}
                     onChange={(event) => handleChange("latitud", event.target.value)}
@@ -162,6 +176,7 @@ function ActivityForm({ onCreate, saving }) {
                 <Input
                     label="Longitude"
                     type="number"
+                    step="any"
                     placeholder="-69.9312"
                     value={form.longitud}
                     onChange={(event) => handleChange("longitud", event.target.value)}
@@ -175,10 +190,23 @@ function ActivityForm({ onCreate, saving }) {
                         id="activity-category"
                         value={form.categoriaId}
                         onChange={(event) => handleChange("categoriaId", event.target.value)}
+                        disabled={categoriesLoading || categories.length === 0}
+                        required
                     >
-                        <option value="1">1 - Cultural</option>
-                        <option value="2">2 - Adventure</option>
-                        <option value="3">3 - Gastronomy</option>
+                        <option value="">
+                            {categoriesLoading
+                                ? "Loading categories..."
+                                : "Select a category"}
+                        </option>
+
+                        {categories.map((category) => (
+                            <option
+                                key={category.categoriaID}
+                                value={category.categoriaID}
+                            >
+                                {category.nombre}
+                            </option>
+                        ))}
                     </select>
                 </div>
 
