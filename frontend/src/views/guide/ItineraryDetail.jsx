@@ -1,111 +1,78 @@
-import { useState } from "react";
-import {
-  useParams,
-  useNavigate,
-  useLocation,
-} from "react-router-dom";
+
+import { useNavigate, useParams } from "react-router-dom";
 
 import DashboardLayout from "../../components/dashboard/DashboardLayout";
 import GuideSidebar from "../../components/dashboard/GuideSidebar";
-
-import Alerts from "../../components/Alerts";
 import Button from "../../components/Button";
-import Input from "../../components/Input";
+import Alerts from "../../components/Alerts";
+
+import { useGuideItineraryDetail } from "../../hooks/guide/useGuideItineraryDetail";
+
 import "./GuideDashboard.css";
 
 /**
- * Muestra el detalle de un itinerario y permite añadir actividades
- * temporalmente a su lista durante la sesión.
+ * Formatea una fecha para mostrarla en la pantalla.
  */
-function ItineraryDetail() {
-  const [mensajeError, setMensajeError] = useState("");
-  const [showActivity, setShowActivity] = useState(false);
-  const [activityName, setActivityName] = useState("");
-  const [activityHour, setActivityHour] = useState("");
-  const [newActivities, setNewActivities] = useState([]);
+function formatDate(date) {
+  if (!date) return "—";
 
-  const { id } = useParams();
-  const navigate = useNavigate();
-  const location = useLocation();
+  const parsedDate = new Date(date);
 
-  const incomingItinerary = location.state?.newItinerary;
+  return Number.isNaN(parsedDate.getTime())
+    ? "—"
+    : parsedDate.toLocaleDateString();
+}
 
-  // Datos provisionales mientras se conecta la obtención del detalle al backend.
-  const mockItineraries = [
-    {
-      id: 1,
-      name: "Havana Colonial",
-      status: "Approved",
-      activities: [
-        { id: 101, name: "Malecón Walk", hour: "09:00" },
-        { id: 102, name: "Museum Visit", hour: "11:00" },
-      ],
-    },
-  ];
+/**
+ * Formatea una hora recibida desde el backend.
+ */
+function formatTime(time) {
+  return time ? String(time).slice(0, 5) : "—";
+}
 
-  const itinerary =
-    incomingItinerary ||
-    mockItineraries.find((item) => item.id === Number(id));
-
-  /**
-   * Valida los campos y agrega una actividad a la lista local.
-   */
-  const handleAddActivity = () => {
-    setMensajeError("");
-
-    if (activityName.trim() === "" || activityHour === "") {
-      setMensajeError("Please fill all fields");
-      return;
-    }
-
-    const newActivity = {
-      id: Date.now(),
-      name: activityName,
-      hour: activityHour,
-    };
-
-    setNewActivities((previous) => [...previous, newActivity]);
-
-    setActivityName("");
-    setActivityHour("");
-    setShowActivity(false);
-  };
-
-  /**
-   * Limpia los campos y cierra el formulario de actividad.
-   */
-  const handleCancelActivity = () => {
-    setShowActivity(false);
-    setActivityName("");
-    setActivityHour("");
-    setMensajeError("");
-  };
-
-  if (!itinerary) {
-    return (
-      <DashboardLayout sidebar={<GuideSidebar />}>
-        <section>
-          <h2>Itinerary not found.</h2>
-
-          <Button
-            texto="Back to Dashboard"
-            onClick={() => navigate("/guia/dashboard")}
-          />
-        </section>
-      </DashboardLayout>
-    );
+/**
+ * Obtiene el horario correspondiente a una parada.
+ */
+function getStopSchedule(stop) {
+  if (stop.horaInicio) {
+    return `Start: ${formatTime(stop.horaInicio)}`;
   }
 
-  const activities = [
-    ...(itinerary.activities || []),
-    ...newActivities,
-  ];
+  if (stop.horarioApertura || stop.horarioCierre) {
+    return `Hours: ${formatTime(stop.horarioApertura)} - ${formatTime(stop.horarioCierre)}`;
+  }
+
+  return "Schedule not available";
+}
+
+/**
+ * Presenta los detalles reales de un itinerario y sus paradas.
+ */
+function ItineraryDetail() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+
+  const {
+    itinerary,
+    stops,
+    loading,
+    error,
+  } = useGuideItineraryDetail(id);
+
+  const guideName = itinerary?.nombreGuia
+    || `Guide #${itinerary?.guiaID}`;
 
   return (
     <DashboardLayout sidebar={<GuideSidebar />}>
       <header className="main-header">
-        <h1>{itinerary.name}</h1>
-        <p>Status: {itinerary.status}</p>
+        <h1>{itinerary?.nombre || "Itinerary Details"}</h1>
+
+        {itinerary && (
+          <>
+            <p>Guide: {guideName}</p>
+            <p>Created: {formatDate(itinerary.fechaCreacion)}</p>
+          </>
+        )}
 
         <Button
           texto="← Back"
@@ -114,78 +81,61 @@ function ItineraryDetail() {
       </header>
 
       <section className="guide-section">
-        <div className="section-header">
-          <h2>Itinerary Activities</h2>
+        <h2>Itinerary Activities</h2>
 
-          <Button
-            texto="+ Add Activity"
-            onClick={() => setShowActivity(true)}
-          />
-        </div>
+        {loading ? (
+          <p>Loading itinerary details...</p>
+        ) : error ? (
+          <>
+            <Alerts mensaje={error} />
 
-        {showActivity && (
-          <div className="form-container">
-            <h3>Create New Activity</h3>
-
-            <Alerts mensaje={mensajeError} />
-
-            <Input
-              label="Activity Name"
-              placeholder="Museum Visit"
-              value={activityName}
-              onChange={(e) => {
-                setActivityName(e.target.value);
-                setMensajeError("");
-              }}
+            <Button
+              texto="Back to Dashboard"
+              onClick={() => navigate("/guia/dashboard")}
             />
+          </>
+        ) : (
+          <>
+            <p>
+              Total activities:{" "}
+              {itinerary.cantidadActividades ?? 0}
+            </p>
 
-            <Input
-              label="Hour"
-              type="time"
-              value={activityHour}
-              onChange={(e) => {
-                setActivityHour(e.target.value);
-                setMensajeError("");
-              }}
-            />
+            {stops.length === 0 ? (
+              <p>This itinerary has no assigned stops yet.</p>
+            ) : (
+              <div className="itinerary-list">
+                {stops.map((stop, index) => (
+                  <article
+                    key={stop.paradaID}
+                    className="itinerary-card"
+                  >
+                    <div className="itinerary-info">
+                      <span>Stop {index + 1}</span>
 
-            <div
-              style={{
-                marginTop: "1rem",
-                display: "flex",
-                gap: "1rem",
-              }}
-            >
-              <Button
-                texto="Save"
-                onClick={handleAddActivity}
-              />
+                      <h3>{stop.nombre}</h3>
 
-              <Button
-                texto="Cancel"
-                onClick={handleCancelActivity}
-              />
-            </div>
-          </div>
-        )}
+                      <p>{getStopSchedule(stop)}</p>
 
-        <div className="itinerary-list">
-          {activities.length === 0 ? (
-            <p>No activities yet. Add one!</p>
-          ) : (
-            activities.map((activity) => (
-              <div
-                key={activity.id}
-                className="itinerary-card"
-              >
-                <div className="itinerary-info">
-                  <h3>{activity.name}</h3>
-                  <p>Time: {activity.hour}</p>
-                </div>
+                      {stop.tipoActividad && (
+                        <small>
+                          Type: {stop.tipoActividad}
+                        </small>
+                      )}
+
+                      {stop.nivelEsfuerzo && (
+                        <small>
+                          {" · "}
+                          Effort: {stop.nivelEsfuerzo}
+                        </small>
+                      )}
+                    </div>
+                  </article>
+                ))}
               </div>
-            ))
-          )}
-        </div>
+            )}
+          </>
+        )}
       </section>
     </DashboardLayout>
   );

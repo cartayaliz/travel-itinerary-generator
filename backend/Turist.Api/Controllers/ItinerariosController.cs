@@ -19,7 +19,7 @@ public class ItinerariosController : ControllerBase
     {
         _service = service;
     }
-    [Authorize(Roles = "JefeOperaciones")]
+    [Authorize(Roles = "JefeOperaciones,GuiaTuristico")]
     [HttpGet]
     public async Task<ActionResult<IEnumerable<ItinerarioResponseDto>>> GetAll()
     {

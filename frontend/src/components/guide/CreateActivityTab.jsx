@@ -1,10 +1,12 @@
 
 import { useState } from "react";
+
 import Alerts from "../Alerts";
+import Button from "../Button";
 import ActivityForm from "./activities/ActivityForm";
 import ActivityList from "./activities/ActivityList";
 import { useGuideActivities } from "../../hooks/guide/useGuideActivities";
-import Button from "../Button";
+
 /**
  * Coordina el formulario y el listado de actividades del guía.
  */
@@ -13,10 +15,13 @@ function CreateActivityTab() {
 
   const {
     activities,
+    categories,
     loading,
+    categoriesLoading,
     saving,
     deletingId,
     error,
+    categoriesError,
     success,
     createActivity,
     deleteActivity,
@@ -40,6 +45,9 @@ function CreateActivityTab() {
 
       {showForm && (
         <ActivityForm
+          categories={categories}
+          categoriesLoading={categoriesLoading}
+          categoriesError={categoriesError}
           onCreate={createActivity}
           saving={saving}
         />

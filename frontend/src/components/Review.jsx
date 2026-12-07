@@ -1,167 +1,116 @@
-import { useEffect, useState } from "react";
+
 import Select from "./Select";
 import Button from "./Button";
 import Input from "./Input";
 import Alerts from "./Alerts";
-import {
-  obtenerMisVisitas,
-  obtenerMisValoraciones,
-  valorarVisita,
-  esVisitaCompletada,
-  obtenerMisItinerarios
-} from "../services/turistaService";
 
-function Review({ onCancel }) {
-  const [visitas, setVisitas] = useState([]);
-  const [valoraciones, setValoraciones] = useState([]);
-  const [visitaID, setVisitaID] = useState("");
-  const [rating, setRating] = useState("5");
-  const [comment, setComment] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
-  const [mensajeError, setMensajeError] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [enviando, setEnviando] = useState(false);
-  const [nombresParadas, setNombresParadas] = useState({});
-  const cargarDatos = async () => {
-    try {
-      const [misVisitas, misValoraciones, misItinerarios] = await Promise.all([
-        obtenerMisVisitas(),
-        obtenerMisValoraciones(),
-        obtenerMisItinerarios(),
-      ]);
-  //solo se pueden valorar visitas completadas (el backend también lo valida)
-  setVisitas(misVisitas.filter(esVisitaCompletada));
-  setValoraciones(misValoraciones);
-  const nombres = {};
-  misItinerarios.forEach((it) =>
-    it.paradas.forEach(({ parada }) => { nombres[parada.paradaID] = parada.nombre; })
-  );
-  setNombresParadas(nombres);
-} catch (err) {
-  setMensajeError(err.message);
-} finally {
-  setLoading(false);
-}
-  };
+import { useTouristReviews } from "../hooks/tourist/useTouristReviews";
 
-useEffect(() => {
-  cargarDatos();
-}, []);
-
-const yaValorada = (id) => valoraciones.some((v) => v.visitaID === id);
-
-const opcionesVisitas = [
-  { value: "", label: "-- Select a visit --" },
-  ...visitas.map((v) => ({
-    value: String(v.visitaID),
-    label: `${nombresParadas[v.paradaID] ?? `Stop #${v.paradaID}`} · ${new Date(v.fecha).toLocaleDateString()}${yaValorada(v.visitaID) ? " (already reviewed, will be updated)" : ""
-      }`,
-  })),
+const RATING_OPTIONS = [
+  { value: "5", label: "⭐⭐⭐⭐⭐ (Excellent)" },
+  { value: "4", label: "⭐⭐⭐⭐ (Very Good)" },
+  { value: "3", label: "⭐⭐⭐ (Good)" },
+  { value: "2", label: "⭐⭐ (Fair)" },
+  { value: "1", label: "⭐ (Poor)" },
 ];
 
-const handleSubmit = async (e) => {
-  e.preventDefault();
-  setSuccessMessage("");
-  setMensajeError("");
+/**
+ * Presenta el formulario y el historial de valoraciones del turista.
+ */
+function Review({ onCancel }) {
+  const {
+    visits,
+    reviews,
+    visitOptions,
+    visitID,
+    rating,
+    comment,
+    loading,
+    submitting,
+    error,
+    success,
+    changeVisit,
+    changeRating,
+    changeComment,
+    submitReview,
+  } = useTouristReviews();
 
-  if (visitaID === "") {
-    setMensajeError("Please select the visit you want to review.");
-    return;
-  }
-  if (comment.trim() === "") {
-    setMensajeError("Please write a comment before submitting.");
-    return;
-  }
+  return (
+    <div className="form-container">
+      <h3>Leave a Review</h3>
 
-  setEnviando(true);
-  try {
-    await valorarVisita({
-      visitaID: Number(visitaID),
-      puntuacion: Number(rating),
-      comentario: comment.trim(),
-    });
-    setSuccessMessage("Thank you! Your review has been submitted.");
-    setComment("");
-    setRating("5");
-    setVisitaID("");
-    await cargarDatos(); // refresca "ya valorada"
-  } catch (err) {
-    setMensajeError(err.message);
-  } finally {
-    setEnviando(false);
-  }
-};
-return (
-  <div className="form-container">
-    <h3>Leave a Review</h3>
+      <Alerts mensaje={error} />
+      <Alerts mensaje={success} tipo="exito" />
 
-    {mensajeError && <Alerts mensaje={mensajeError} />}
-    {successMessage && <Alerts mensaje={successMessage} tipo="exito" />}
-
-    {loading ? (
-      <p>Loading your visits...</p>
-    ) : visitas.length === 0 ? (
-      <p>You have no completed visits to review yet.</p>
-    ) : (
-      <form onSubmit={handleSubmit}>
-        <div className="form-group">
-          <label> Visit: </label>
+      {loading ? (
+        <p>Loading your visits...</p>
+      ) : visits.length === 0 ? (
+        <p>You have no completed visits to review yet.</p>
+      ) : (
+        <form onSubmit={(event) => {
+          event.preventDefault();
+          submitReview();
+        }}>
           <Select
-            value={visitaID}
-            onChange={(e) => {
-              setVisitaID(e.target.value);
-              setMensajeError("");
-            }}
-            options={opcionesVisitas}
+            label="Visit"
+            value={visitID}
+            onChange={(event) => changeVisit(event.target.value)}
+            options={visitOptions}
+            required
           />
-        </div>
 
-        <div className="form-group">
-          <label> Rating (1-5 Stars): </label>
           <Select
+            label="Rating (1-5 Stars)"
             value={rating}
-            onChange={(e) => setRating(e.target.value)}
-            options={[
-              { value: "5", label: "⭐⭐⭐⭐⭐ (Excellent)" },
-              { value: "4", label: "⭐⭐⭐⭐ (Very Good)" },
-              { value: "3", label: "⭐⭐⭐ (Good)" },
-              { value: "2", label: "⭐⭐ (Fair)" },
-              { value: "1", label: "⭐ (Poor)" },
-            ]}
+            onChange={(event) => changeRating(event.target.value)}
+            options={RATING_OPTIONS}
+            required
           />
-        </div>
 
-        <Input
-          label="Your Comment"
-          placeholder="Tell us about your experience..."
-          value={comment}
-          onChange={(e) => {
-            setComment(e.target.value);
-            setMensajeError("");
-          }}
-        />
-        <div style={{ marginTop: "1rem", display: "flex", gap: "1rem" }}>
-          <Button type="submit" texto={enviando ? "Sending..." : "Submit Review"} />
-          <Button texto="Cancel" onClick={onCancel} />
-        </div>
-      </form>
-    )}
+          <Input
+            label="Your Comment"
+            placeholder="Tell us about your experience..."
+            value={comment}
+            onChange={(event) => changeComment(event.target.value)}
+            required
+          />
 
-    {valoraciones.length > 0 && (
-      <div style={{ marginTop: "2rem" }}>
-        <h4>My reviews</h4>
-        <ul>
-          {valoraciones.map((v) => (
-            <li key={v.valoracionID}>
-              {"⭐".repeat(v.puntuacion)} — {v.comentario}{" "}
-              <small>({new Date(v.fecha).toLocaleDateString()})</small>
-            </li>
-          ))}
-        </ul>
-      </div>
-    )}
-  </div>
-);
+          <div style={{ marginTop: "1rem", display: "flex", gap: "1rem" }}>
+            <Button
+              type="submit"
+              texto={submitting ? "Sending..." : "Submit Review"}
+              disabled={submitting}
+            />
+
+            <Button
+              texto="Cancel"
+              onClick={onCancel}
+            />
+          </div>
+        </form>
+      )}
+
+      {reviews.length > 0 && (
+        <div style={{ marginTop: "2rem" }}>
+          <h4>My reviews</h4>
+
+          <ul>
+            {reviews.map((review) => (
+              <li key={review.valoracionID}>
+                {"⭐".repeat(review.puntuacion)}
+                {" — "}
+                {review.comentario}
+                {" "}
+                <small>
+                  ({new Date(review.fecha).toLocaleDateString()})
+                </small>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default Review;

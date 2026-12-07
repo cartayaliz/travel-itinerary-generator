@@ -35,3 +35,21 @@ export async function crearItinerario(data) {
 export async function obtenerItinerarioPorId(id) {
   return apiFetch(`/Itinerarios/${id}`);
 }
+
+/**
+ * Obtiene todos los itinerarios visibles para el usuario autenticado.
+ *
+ * @returns {Promise<Array<Object>>} Lista de itinerarios.
+ */
+export async function obtenerTodosLosItinerarios() {
+  return apiFetch("/Itinerarios");
+}
+/**
+ * Obtiene las paradas de un itinerario, respetando su orden.
+ *
+ * @param {number} id - Identificador del itinerario.
+ * @returns {Promise<Array<Object>>} Lista de paradas.
+ */
+export async function obtenerParadasDeItinerario(id) {
+  return apiFetch(`/Itinerarios/${id}/paradas`);
+}

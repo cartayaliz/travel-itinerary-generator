@@ -1,80 +1,101 @@
-import { useEffect, useState } from "react";
 
-import { obtenerMisItinerarios, obtenerMisVisitas, esVisitaCompletada } from "../../services/turistaService";
+import Alerts from "../Alerts";
+import { useTouristItinerary } from "../../hooks/tourist/useTouristItinerary";
 
+const EFFORT_CLASSES = {
+  Bajo: "low",
+  Medio: "mid",
+  Alto: "high",
+};
+
+const EFFORT_LABELS = {
+  Bajo: "Low",
+  Medio: "Medium",
+  Alto: "High",
+};
+
+/**
+ * Formatea una hora para mostrarla sin los segundos.
+ */
+function formatTime(time) {
+  return time ? time.slice(0, 5) : "";
+}
+
+/**
+ * Presenta los itinerarios y las actividades asignadas al turista.
+ */
 function TouristItineraryTab() {
-  const [itinerarios, setItinerarios] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const CLASE_ESFUERZO = { Bajo: "low", Medio: "mid", Alto: "high" };
-  const TEXTO_ESFUERZO = { Bajo: "Low", Medio: "Medium", Alto: "High" };
-  const hora = (t) => (t ? t.slice(0, 5) : "");
-  const [visitas, setVisitas] = useState([]);
-  useEffect(() => {
-    const cargar = async () => {
-      try {
-        const [misItinerarios, misVisitas] = await Promise.all([
-          obtenerMisItinerarios(),
-          obtenerMisVisitas(),
-        ]);
-        setItinerarios(Array.isArray(misItinerarios) ? misItinerarios : []);
-        setVisitas(Array.isArray(misVisitas) ? misVisitas : []);
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    };
-    cargar();
-  }, []);
+  const { itineraries, loading, error, getVisitStatus } =
+    useTouristItinerary();
 
-  const estadoVisita = (itinerarioID, paradaID) => {
-    const v = visitas.find((x) => x.itinerarioID === itinerarioID && x.paradaID === paradaID);
-    if (!v) return null;
-    return esVisitaCompletada(v) ? "Completed" : "Abandoned";
-  };
+  if (loading) return <p>Loading your itinerary...</p>;
 
   return (
     <section className="itinerary-section">
       <h2>Today's Activities</h2>
-      {!loading && !error && itinerarios.length === 0 && <p>You have no itineraries assigned yet.</p>}
-      {!loading && !error && itinerarios.map((it) => (
-        <div key={it.itinerarioID}>
-          <h3>{it.nombre} <small>({new Date(it.fechaCreacion).toLocaleDateString()})</small></h3>
+
+      <Alerts mensaje={error} />
+
+      {!error && itineraries.length === 0 && (
+        <p>You have no itineraries assigned yet.</p>
+      )}
+
+      {!error && itineraries.map((itinerary) => (
+        <div key={itinerary.itinerarioID}>
+          <h3>
+            {itinerary.nombre}{" "}
+            <small>
+              ({itinerary.fechaCreacion
+                ? new Date(itinerary.fechaCreacion).toLocaleDateString()
+                : "—"})
+            </small>
+          </h3>
+
           <div className="list-activities">
-            {it.paradas.length === 0 ? (
+            {!itinerary.paradas?.length ? (
               <p>This itinerary has no stops yet.</p>
-            ) : (
-              it.paradas.map(({ orden, parada }) => {
-                const esActividad = parada.nivelEsfuerzo != null;
-                const estado = estadoVisita(it.itinerarioID, parada.paradaID);
-                return (
-                  <div className="activity-card" key={orden}>
-                    <div className="hour">
-                      {esActividad
-                        ? hora(parada.horaInicio)
-                        : parada.horarioApertura
-                          ? `${hora(parada.horarioApertura)}–${hora(parada.horarioCierre)}`
-                          : `#${orden}`}
-                    </div>
-                    <div className="details">
-                      <h3>{parada.nombre}</h3>
-                      {esActividad && (
-                        <span className={`effort ${CLASE_ESFUERZO[parada.nivelEsfuerzo] ?? "low"}`}>
-                          Effort: {TEXTO_ESFUERZO[parada.nivelEsfuerzo] ?? parada.nivelEsfuerzo}
-                        </span>
-                      )}
-                      {estado && <small style={{ marginLeft: "0.5rem" }}>{estado}</small>}
-                    </div>
+            ) : itinerary.paradas.map(({ orden, parada }) => {
+              if (!parada) return null;
+
+              const isActivity = parada.nivelEsfuerzo != null;
+              const status = getVisitStatus(
+                itinerary.itinerarioID,
+                parada.paradaID
+              );
+
+              const schedule = isActivity
+                ? formatTime(parada.horaInicio)
+                : parada.horarioApertura
+                  ? `${formatTime(parada.horarioApertura)}–${formatTime(parada.horarioCierre)}`
+                  : `#${orden}`;
+
+              return (
+                <div className="activity-card" key={orden}>
+                  <div className="hour">{schedule}</div>
+
+                  <div className="details">
+                    <h3>{parada.nombre}</h3>
+
+                    {isActivity && (
+                      <span className={`effort ${EFFORT_CLASSES[parada.nivelEsfuerzo] ?? "low"}`}>
+                        Effort: {EFFORT_LABELS[parada.nivelEsfuerzo] ?? parada.nivelEsfuerzo}
+                      </span>
+                    )}
+
+                    {status && (
+                      <small style={{ marginLeft: "0.5rem" }}>
+                        {status}
+                      </small>
+                    )}
                   </div>
-                );
-              })
-            )}
+                </div>
+              );
+            })}
           </div>
         </div>
       ))}
-    </section >
-
+    </section>
   );
 }
+
 export default TouristItineraryTab;

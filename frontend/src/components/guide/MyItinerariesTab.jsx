@@ -1,16 +1,20 @@
 
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+
 import Button from "../Button";
 import Alerts from "../Alerts";
 import ExportButton from "../ExportButton";
 import ItineraryForm from "./itineraries/ItineraryForm";
+
 import { useGuideItineraries } from "../../hooks/guide/useGuideItineraries";
 
 /**
- * Coordina el formulario y el listado de itinerarios del guía.
+ * Coordina la creación y consulta de los itinerarios del guía.
  */
 function MyItinerariesTab() {
   const [showForm, setShowForm] = useState(false);
+  const navigate = useNavigate();
 
   const {
     itineraries,
@@ -27,7 +31,13 @@ function MyItinerariesTab() {
         <div className="section-header">
           <h2>My Itineraries</h2>
 
-          <div style={{ display: "flex", alignItems: "flex-start", gap: "8px" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "flex-start",
+              gap: "8px",
+            }}
+          >
             <Button
               texto={showForm ? "Cancel" : "+ Generate New Itinerary"}
               onClick={() => setShowForm((current) => !current)}
@@ -60,15 +70,26 @@ function MyItinerariesTab() {
             <p>No itineraries found. Create one!</p>
           ) : (
             itineraries.map((itinerary) => (
-              <div
+              <article
                 key={itinerary.itinerarioID}
                 className="itinerary-card"
               >
                 <div className="itinerary-info">
                   <h3>{itinerary.nombre}</h3>
-                  <p>Activities: {itinerary.cantidadActividades}</p>
+
+                  <p>
+                    Activities:{" "}
+                    {itinerary.cantidadActividades ?? 0}
+                  </p>
                 </div>
-              </div>
+
+                <Button
+                  texto="View details"
+                  onClick={() => navigate(
+                    `/guia/itinerary/${itinerary.itinerarioID}`
+                  )}
+                />
+              </article>
             ))
           )}
         </div>

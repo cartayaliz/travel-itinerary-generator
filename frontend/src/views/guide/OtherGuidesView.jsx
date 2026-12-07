@@ -1,62 +1,34 @@
-import { useState, useEffect } from "react";
+
 import { useNavigate } from "react-router-dom";
 
 import DashboardLayout from "../../components/dashboard/DashboardLayout";
 import GuideSidebar from "../../components/dashboard/GuideSidebar";
 import ExportButton from "../../components/ExportButton";
+import Alerts from "../../components/Alerts";
 
-import { obtenerMisItinerarios } from "../../services/itineraryService";
+import { useOtherGuidesItineraries } from "../../hooks/guide/useOtherGuidesItineraries";
 
 import "./GuideDashboard.css";
 
 /**
- * Muestra los itinerarios creados por otros guías.
- * Permite consultar sus detalles y exportar el listado.
+ * Presenta los itinerarios pertenecientes a otros guías.
  */
 function OtherGuidesView() {
   const navigate = useNavigate();
+  const { itineraries, loading, error } = useOtherGuidesItineraries();
 
-  const [itineraries, setItineraries] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [mensajeError, setMensajeError] = useState("");
+  /**
+   * Obtiene el nombre del guía o una identificación alternativa.
+   */
+  function getGuideName(itinerary) {
+    const name = (
+      itinerary.nombreGuia ?? itinerary.NombreGuia ?? ""
+    ).trim();
 
-  const obtenerNombreGuia = (itinerario) => {
-    const nombre = itinerario?.nombreGuia?.trim();
+    const guideId = itinerary.guiaID ?? itinerary.GuiaID;
 
-    if (nombre) return nombre;
-
-    const guiaId = itinerario?.guiaID ?? itinerario?.GuiaID;
-
-    return guiaId != null ? `Guide #${guiaId}` : "Unknown Guide";
-  };
-
-  useEffect(() => {
-    const cargarOtrosItinerarios = async () => {
-      try {
-        const data = await obtenerMisItinerarios();
-
-        const rawGuiaId = localStorage.getItem("usuarioID");
-        const guiaActualId = Number(rawGuiaId);
-
-        const filtrados = Array.isArray(data)
-          ? data.filter((it) =>
-            rawGuiaId && !Number.isNaN(guiaActualId) && guiaActualId > 0
-              ? Number(it.guiaID) !== guiaActualId
-              : true
-          )
-          : [];
-
-        setItineraries(filtrados);
-      } catch (err) {
-        console.error(err);
-        setMensajeError("Error al cargar los itinerarios de otros guías");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    cargarOtrosItinerarios();
-  }, []);
+    return name || (guideId != null ? `Guide #${guideId}` : "Unknown Guide");
+  }
 
   return (
     <DashboardLayout sidebar={<GuideSidebar />}>
@@ -69,50 +41,43 @@ function OtherGuidesView() {
             alignItems: "flex-start",
           }}
         >
-          <div style={{ flex: 1 }}>
+          <div>
             <h1>Other Guides' Itineraries</h1>
           </div>
 
-          <div>
-            <ExportButton
-              elementId="itineraries-list"
-              fileName="Other-guides-itineraries.pdf"
-            />
-          </div>
+          <ExportButton
+            elementId="itineraries-list"
+            fileName="Other-guides-itineraries.pdf"
+          />
         </header>
+
+        <Alerts mensaje={error} />
 
         <div className="itinerary-list">
           {loading ? (
-            <p>Cargando itinerarios...</p>
-          ) : mensajeError ? (
-            <p>{mensajeError}</p>
-          ) : itineraries.length === 0 ? (
+            <p>Loading itineraries...</p>
+          ) : error ? null : itineraries.length === 0 ? (
             <p>No itineraries from other guides found.</p>
           ) : (
-            itineraries.map((it) => (
-              <div
-                key={it.itinerarioID}
+            itineraries.map((itinerary) => (
+              <article
+                key={itinerary.itinerarioID}
                 className="itinerary-card"
-                onClick={() =>
-                  navigate(`/guia/itinerary/${it.itinerarioID}`, {
-                    state: { newItinerary: it },
-                  })
-                }
+                onClick={() => navigate(
+                  `/guia/itinerary/${itinerary.itinerarioID}`
+                )}
                 style={{ cursor: "pointer" }}
               >
                 <div className="itinerary-info">
-                  <h3>{it.nombre}</h3>
+                  <h3>{itinerary.nombre}</h3>
 
-                  <p className="text-sm text-gray-600">
-                    Guide: <strong>{obtenerNombreGuia(it)}</strong> — Activities:{" "}
-                    {it.cantidadActividades ?? 0}
+                  <p>
+                    Guide: <strong>{getGuideName(itinerary)}</strong>
+                    {" — Activities: "}
+                    {itinerary.cantidadActividades ?? 0}
                   </p>
                 </div>
-
-                <div className="itinerary-status">
-                  <span className="status pending">In Review</span>
-                </div>
-              </div>
+              </article>
             ))
           )}
         </div>

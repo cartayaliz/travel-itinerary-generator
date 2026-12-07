@@ -1,15 +1,17 @@
 
 import { useEffect, useState } from "react";
+
 import {
     crearParada,
     eliminarParada,
     getParadas,
 } from "../../services/paradasService";
+import { obtenerCategorias } from "../../services/categoriasService";
 
 const TIPO_ACTIVIDAD = 2;
 
 /**
- * Obtiene las actividades del guía identificado en la sesión.
+ * Obtiene las actividades pertenecientes al guía autenticado.
  */
 async function consultarActividades() {
     const guideId = Number(localStorage.getItem("usuarioID"));
@@ -25,22 +27,32 @@ async function consultarActividades() {
     }
 
     return paradas
-        .filter((p) => (
-            Number(p.guiaID) === guideId
-            && (Number(p.tipoParada) === TIPO_ACTIVIDAD || p.horaInicio != null)
+        .filter((parada) => (
+            Number(parada.guiaID) === guideId
+            && (
+                Number(parada.tipoParada) === TIPO_ACTIVIDAD
+                || parada.horaInicio != null
+            )
         ))
-        .sort((a, b) => (a.horaInicio || "").localeCompare(b.horaInicio || ""));
+        .sort((a, b) => (
+            (a.horaInicio || "").localeCompare(b.horaInicio || "")
+        ));
 }
 
 /**
- * Gestiona las operaciones de las actividades del guía.
+ * Gestiona los datos y operaciones de las actividades del guía.
  */
 export function useGuideActivities() {
     const [activities, setActivities] = useState([]);
+    const [categories, setCategories] = useState([]);
+
     const [loading, setLoading] = useState(true);
+    const [categoriesLoading, setCategoriesLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [deletingId, setDeletingId] = useState(null);
+
     const [error, setError] = useState("");
+    const [categoriesError, setCategoriesError] = useState("");
     const [success, setSuccess] = useState("");
 
     useEffect(() => {
@@ -55,6 +67,21 @@ export function useGuideActivities() {
             })
             .finally(() => {
                 if (active) setLoading(false);
+            });
+
+        obtenerCategorias()
+            .then((data) => {
+                if (active) setCategories(data);
+            })
+            .catch((err) => {
+                if (active) {
+                    setCategoriesError(
+                        err.message || "Could not load categories."
+                    );
+                }
+            })
+            .finally(() => {
+                if (active) setCategoriesLoading(false);
             });
 
         return () => {
@@ -106,7 +133,13 @@ export function useGuideActivities() {
             });
 
             const updated = await refresh();
-            setSuccess(updated ? "Activity created successfully!" : "Activity created, but the list could not be refreshed.");
+
+            setSuccess(
+                updated
+                    ? "Activity created successfully!"
+                    : "Activity created, but the list could not be refreshed."
+            );
+
             return true;
         } catch (err) {
             setError(err.message || "Could not create activity.");
@@ -126,8 +159,15 @@ export function useGuideActivities() {
 
         try {
             await eliminarParada(id);
+
             const updated = await refresh();
-            setSuccess(updated ? "Activity deleted successfully!" : "Activity deleted, but the list could not be refreshed.");
+
+            setSuccess(
+                updated
+                    ? "Activity deleted successfully!"
+                    : "Activity deleted, but the list could not be refreshed."
+            );
+
             return true;
         } catch (err) {
             setError(err.message || "Could not delete activity.");
@@ -137,23 +177,17 @@ export function useGuideActivities() {
         }
     }
 
-    /**
-     * Limpia los mensajes de la pestaña.
-     */
-    function clearMessages() {
-        setError("");
-        setSuccess("");
-    }
-
     return {
         activities,
+        categories,
         loading,
+        categoriesLoading,
         saving,
         deletingId,
         error,
+        categoriesError,
         success,
         createActivity,
         deleteActivity,
-        clearMessages,
     };
 }
