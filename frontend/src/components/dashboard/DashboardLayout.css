@@ -1,11 +1,18 @@
-/* Estructura general compartida por los dashboards */
+/* =========================================================
+   ESTRUCTURA GENERAL
+   Compartida por los dashboards de guía, turista y jefe.
+   ========================================================= */
+
 .dashboard-layout {
     display: flex;
     min-height: 100vh;
     background-color: #f3f4f6;
 }
 
-/* Menú lateral */
+/* =========================================================
+   SIDEBAR
+   ========================================================= */
+
 .dashboard-sidebar {
     flex: 0 0 250px;
     width: 250px;
@@ -35,7 +42,6 @@
     margin-bottom: 0.5rem;
 }
 
-/* Opciones de navegación */
 .dashboard-sidebar__item {
     display: block;
     width: 100%;
@@ -47,6 +53,7 @@
     text-align: left;
     font: inherit;
     cursor: pointer;
+    transition: background-color 0.2s;
 }
 
 .dashboard-sidebar__item:hover {
@@ -66,14 +73,16 @@
     width: 100%;
 }
 
-/* Área principal */
+/* =========================================================
+   CONTENIDO PRINCIPAL
+   ========================================================= */
+
 .dashboard-main {
     flex: 1;
     min-width: 0;
     padding: 2rem;
 }
 
-/* Encabezado compartido */
 .main-header {
     margin-bottom: 2rem;
 }
@@ -88,7 +97,85 @@
     color: #6b7280;
 }
 
-/* Adaptación a pantallas pequeñas */
+/* =========================================================
+   LISTADOS Y TARJETAS COMPARTIDAS
+   Utilizadas por itinerarios y validaciones.
+   ========================================================= */
+
+.itinerary-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.itinerary-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.5rem;
+    background-color: white;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.itinerary-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.itinerary-info {
+    min-width: 0;
+}
+
+.itinerary-info h3 {
+    margin: 0 0 0.5rem;
+    color: #1f2937;
+    font-size: 1.1rem;
+}
+
+.itinerary-info p {
+    margin: 0;
+    color: #6b7280;
+    font-size: 0.9rem;
+}
+
+.itinerary-status {
+    flex-shrink: 0;
+}
+
+/* =========================================================
+   ESTADOS
+   ========================================================= */
+
+.status {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 12px;
+    font-size: 0.85rem;
+    font-weight: bold;
+}
+
+.status.approved {
+    background-color: #d1fae5;
+    color: #065f46;
+}
+
+.status.pending {
+    background-color: #fef3c7;
+    color: #92400e;
+}
+
+.status.high {
+    background-color: #fee2e2;
+    color: #b91c1c;
+}
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
 @media (max-width: 768px) {
     .dashboard-layout {
         flex-direction: column;
@@ -102,5 +189,14 @@
 
     .dashboard-main {
         padding: 1.25rem;
+    }
+
+    .itinerary-card {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .itinerary-status {
+        align-self: flex-start;
     }
 }
