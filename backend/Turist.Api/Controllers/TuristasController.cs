@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Turist.Services.DTOs.Usuario.Turista;
 using Turist.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 namespace Turist.Api.Controllers;
 
 [ApiController]
@@ -18,11 +19,28 @@ public class TuristasController : ControllerBase
         try { await _service.CreateAsync(dto); return Ok(new { mensaje = "Turista creado" }); }
         catch (Exception ex) { return BadRequest(ex.Message); }
     }
-
+    [Authorize(Roles = "GuiaTuristico")]
     [HttpPost("{id:int}/paquetes")]
     public async Task<ActionResult> AsignarPaquetes(int id, [FromBody] List<AsignarPaqueteATuristaDto> dto)
+{
+    var usuarioIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (!int.TryParse(usuarioIdClaim, out var guiaId) || guiaId <= 0)
     {
-        try { await _service.AsignarPaquetesAsync(id, dto); return Ok(new { mensaje = "Paquetes asignados" }); }
-        catch (Exception ex) { return BadRequest(ex.Message); }
+        return Unauthorized(new { mensaje = "No se pudo identificar al guía autenticado." });
     }
+
+    try
+    {
+        await _service.AsignarPaquetesAsync(id, dto, guiaId);
+        return Ok(new { mensaje = "Paquetes asignados" });
+    }
+    catch (UnauthorizedAccessException ex)
+    {
+        return StatusCode(StatusCodes.Status403Forbidden, new { mensaje = ex.Message });
+    }
+    catch (Exception ex)
+    {
+        return BadRequest(new { mensaje = ex.Message });
+    }
+}
 }

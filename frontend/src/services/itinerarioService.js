@@ -1,27 +1,135 @@
-
 import { apiFetch } from "./api";
 
+function normalizarEnteroOpcional(valor) {
+  if (valor === "" || valor == null) return null;
+  const parsed = Number(valor);
+  return Number.isFinite(parsed) ? Math.trunc(parsed) : null;
+}
+
+function normalizarIdPositivo(id, mensajeError) {
+  const parsed = Number(id);
+  if (!Number.isInteger(parsed) || parsed <= 0) {
+    throw new Error(mensajeError);
+  }
+  return parsed;
+}
+
+function construirItinerarioDto(data = {}, origenPorDefecto = 1) {
+  const rawGuiaId = data.GuiaID ?? data.guiaID ?? localStorage.getItem("usuarioID");
+  const guideId = Number(rawGuiaId);
+
+  if (!Number.isInteger(guideId) || guideId <= 0) {
+    throw new Error("No se encontró el ID del guía. Inicia sesión nuevamente.");
+  }
+
+  const nombre = String(data.Nombre ?? data.nombre ?? "").trim();
+  if (!nombre) {
+    throw new Error("El nombre del itinerario es obligatorio.");
+  }
+
+  return {
+    Origen: data.Origen ?? data.origen ?? origenPorDefecto,
+    GuiaID: guideId,
+    CantidadActividades: normalizarEnteroOpcional(
+      data.CantidadActividades ?? data.cantidadActividades
+    ),
+    ProporcionVisitas: normalizarEnteroOpcional(
+      data.ProporcionVisitas ?? data.proporcionVisitas
+    ),
+    ProporcionExcursiones: normalizarEnteroOpcional(
+      data.ProporcionExcursiones ?? data.proporcionExcursiones
+    ),
+    ProporcionTalleres: normalizarEnteroOpcional(
+      data.ProporcionTalleres ?? data.proporcionTalleres
+    ),
+    CoberturaCategorias: normalizarEnteroOpcional(
+      data.CoberturaCategorias ?? data.coberturaCategorias
+    ),
+  };
+}
+
 /**
- * Obtiene la lista de itinerarios disponibles desde el backend.
+ * Obtiene la lista de itinerarios disponibles para el guía autenticado.
  *
  * @returns {Promise<Array<Object>>} Lista de itinerarios.
- * @throws {Error} Si falla la petición HTTP.
  */
 export async function obtenerMisItinerarios() {
   return apiFetch("/Itinerarios/mis-itinerarios-guia");
 }
 
 /**
- * Crea un nuevo itinerario en el backend.
+ * Crea un nuevo itinerario en el backend normalizando su DTO.
  *
- * @param {Object} data - Datos del itinerario según el DTO del backend.
+ * @param {Object} data - Datos del itinerario según ItinerarioCreateDto.
  * @returns {Promise<Object>} Respuesta del servidor.
- * @throws {Error} Si falla la petición HTTP.
  */
 export async function crearItinerario(data) {
+  const dto = construirItinerarioDto(data);
   return apiFetch("/Itinerarios", {
     method: "POST",
-    body: data,
+    body: dto,
+  });
+}
+
+/**
+ * Crea un itinerario manual junto con su parametrización (ItinerarioCreateDto).
+ *
+ * @param {Object} formData - Valores del formulario de itinerario manual.
+ * @param {number|string} [origenManual=1] - Valor del enum OrigenItinerario para creación manual.
+ * @returns {Promise<Object>} Respuesta del servidor.
+ */
+export async function crearItinerarioManual(formData, origenManual = 1) {
+  const dto = construirItinerarioDto(
+    {
+      ...formData,
+      Origen: origenManual,
+    },
+    origenManual
+  );
+
+  return apiFetch("/Itinerarios", {
+    method: "POST",
+    body: dto,
+  });
+}
+
+function normalizarHoraTimeOnly(hora) {
+  if (!hora || String(hora).trim() === "") return null;
+  const limpio = String(hora).trim();
+  // TimeOnly en .NET acepta "HH:mm" o "HH:mm:ss"
+  return limpio.length === 5 ? `${limpio}:00` : limpio;
+}
+
+/**
+ * Envía los parámetros de generación automática al backend (ItineraryGenerationParametersDto).
+ */
+export async function generarItinerarioAutomatico(params) {
+  const rawGuiaId = params.GuiaID ?? params.guiaID ?? localStorage.getItem("usuarioID");
+  const guideId = Number(rawGuiaId);
+
+  if (!Number.isInteger(guideId) || guideId <= 0) {
+    throw new Error("No se encontró el ID del guía. Inicia sesión nuevamente.");
+  }
+
+  const dto = {
+    CantidadTotal: Number(params.CantidadTotal ?? params.cantidadTotal),
+    NivelEsfuerzoMaximo:
+      params.NivelEsfuerzoMaximo ?? params.nivelEsfuerzoMaximo ?? null,
+    TiposActividadPermitidos:
+      params.TiposActividadPermitidos ?? params.tiposActividadPermitidos ?? [],
+    CoberturaCategoriasMinima: Number(
+      params.CoberturaCategoriasMinima ?? params.coberturaCategoriasMinima ?? 0
+    ),
+    GuiaID: guideId,
+    HoraInicio: normalizarHoraTimeOnly(params.HoraInicio ?? params.horaInicio),
+    HorarioCierre: normalizarHoraTimeOnly(
+      params.HorarioCierre ?? params.horarioCierre
+    ),
+  };
+
+  return apiFetch("/Itinerarios/generar-automatico", {
+    method: "POST",
+    body: dto,
   });
 }
 
@@ -30,10 +138,13 @@ export async function crearItinerario(data) {
  *
  * @param {number} id - Identificador del itinerario.
  * @returns {Promise<Object>} Datos del itinerario solicitado.
- * @throws {Error} Si el itinerario no existe o falla la petición HTTP.
  */
 export async function obtenerItinerarioPorId(id) {
-  return apiFetch(`/Itinerarios/${id}`);
+  const itinerarioId = normalizarIdPositivo(
+    id,
+    "El identificador del itinerario no es válido."
+  );
+  return apiFetch(`/Itinerarios/${itinerarioId}`);
 }
 
 /**
@@ -44,6 +155,7 @@ export async function obtenerItinerarioPorId(id) {
 export async function obtenerTodosLosItinerarios() {
   return apiFetch("/Itinerarios");
 }
+
 /**
  * Obtiene las paradas de un itinerario, respetando su orden.
  *
@@ -51,5 +163,55 @@ export async function obtenerTodosLosItinerarios() {
  * @returns {Promise<Array<Object>>} Lista de paradas.
  */
 export async function obtenerParadasDeItinerario(id) {
-  return apiFetch(`/Itinerarios/${id}/paradas`);
+  const itinerarioId = normalizarIdPositivo(
+    id,
+    "El identificador del itinerario no es válido."
+  );
+  return apiFetch(`/Itinerarios/${itinerarioId}/paradas`);
+}
+
+/**
+ * Asigna paradas existentes del catálogo a un itinerario (Itinerario_Parada).
+ *
+ * @param {number} itinerarioId - Identificador del itinerario.
+ * @param {Array<Object>} paradasDto - Lista de AsignarParadaAItinerarioDto.
+ * @returns {Promise<Object>} Respuesta del servidor.
+ */
+export async function asignarParadasAItinerario(itinerarioId, paradasDto) {
+  const id = normalizarIdPositivo(
+    itinerarioId,
+    "El identificador del itinerario no es válido."
+  );
+
+  if (!Array.isArray(paradasDto) || paradasDto.length === 0) {
+    throw new Error("Debes seleccionar al menos una parada para asignar.");
+  }
+
+  return apiFetch(`/Itinerarios/${id}/paradas`, {
+    method: "POST",
+    body: paradasDto,
+  });
+}
+
+/**
+ * Asigna uno o varios turistas a un itinerario existente.
+ *
+ * @param {number} itinerarioId - Identificador del itinerario.
+ * @param {Array<Object>} turistasDto - Lista de AsignarTuristaAItinerarioDto.
+ * @returns {Promise<{mensaje: string}>}
+ */
+export async function asignarTuristasAItinerario(itinerarioId, turistasDto) {
+  const id = normalizarIdPositivo(
+    itinerarioId,
+    "El identificador del itinerario no es válido."
+  );
+
+  if (!Array.isArray(turistasDto) || turistasDto.length === 0) {
+    throw new Error("Debes ingresar al menos un turista para asignar.");
+  }
+
+  return apiFetch(`/Itinerarios/${id}/turistas`, {
+    method: "POST",
+    body: turistasDto,
+  });
 }

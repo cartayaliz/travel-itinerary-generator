@@ -11,4 +11,5 @@ public interface IPaqueteTuristicoRepository
     Task DeleteAsync(PaqueteTuristico paquete);
     Task LimpiarCategoriasAsync(int paqueteId);
     Task AsignarCategoriasAsync(List<Paquete_Categoria> categorias);
+    Task<List<int>> ObtenerIdsAutorizadosParaGuiaAsync(int guiaId, List<int> paqueteIds);
 }

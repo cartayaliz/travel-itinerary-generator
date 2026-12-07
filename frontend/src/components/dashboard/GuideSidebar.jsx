@@ -35,6 +35,22 @@ function GuideSidebar({ onLogout }) {
       }),
     },
     {
+      id: "assign-packages",
+      label: "Assign Packages",
+      active: isDashboard && currentTab === "Assign Packages",
+      onClick: () => navigate("/guia/dashboard", {
+        state: { tab: "Assign Packages" },
+      }),
+    },
+    {
+      id: "assign-tourists",
+      label: "Assign Tourists",
+      active: isDashboard && currentTab === "Assign Tourists",
+      onClick: () => navigate("/guia/dashboard", {
+        state: { tab: "Assign Tourists" },
+      }),
+    },
+    {
       id: "profile",
       label: "Profile",
       active: isDashboard && currentTab === "Profile",
