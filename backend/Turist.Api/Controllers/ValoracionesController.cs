@@ -8,6 +8,7 @@ namespace Turist.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class ValoracionesController : ControllerBase
 {
     private readonly IValoracionService _service;
@@ -25,6 +26,7 @@ public class ValoracionesController : ControllerBase
 
         return turistaId;
     }
+    [Authorize(Roles = "JefeOperaciones")]
     [HttpGet]
     public async Task<ActionResult<IEnumerable<ValoracionResponseDto>>> GetAll()
     {
@@ -37,7 +39,7 @@ public class ValoracionesController : ControllerBase
             return StatusCode(500, ex.Message);
         }
     }
-
+    [Authorize(Roles = "JefeOperaciones")]
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ValoracionResponseDto>> GetById(int id)
     {
@@ -50,7 +52,7 @@ public class ValoracionesController : ControllerBase
             return NotFound(ex.Message);
         }
     }
-
+    [Authorize(Roles = "JefeOperaciones")]
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] ValoracionCreateDto dto)
     {
@@ -64,7 +66,7 @@ public class ValoracionesController : ControllerBase
             return BadRequest(ex.Message);
         }
     }
-
+    [Authorize(Roles = "JefeOperaciones")]
     [HttpPut("{id:int}")]
     public async Task<ActionResult> Update(int id, [FromBody] ValoracionCreateDto dto)
     {
@@ -78,7 +80,7 @@ public class ValoracionesController : ControllerBase
             return BadRequest(ex.Message);
         }
     }
-
+    [Authorize(Roles = "JefeOperaciones")]
     [HttpDelete("{id:int}")]
     public async Task<ActionResult> Delete(int id)
     {
@@ -115,9 +117,9 @@ public class ValoracionesController : ControllerBase
     //================
     //Endpoid para que un turista deje una valoracion
     //===============
-     [Authorize(Roles = "Turista")]
+    [Authorize(Roles = "Turista")]
     [HttpPost("valorar")]
-       public async Task<ActionResult> Valorar([FromBody] ValorarDto dto)
+    public async Task<ActionResult> Valorar([FromBody] ValorarDto dto)
     {
         try
         {

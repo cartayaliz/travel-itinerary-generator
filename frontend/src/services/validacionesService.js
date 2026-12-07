@@ -7,73 +7,42 @@ export const ESTADO_VALIDACION = {
   Rechazado: 2,
   RequiereAjustes: 3,
 };
-
-function normalizarEstado(estado) {
-  if (estado === 1 || estado === "Aprobado" || estado === "Approved") {
-    return "Aprobado";
-  }
-  if (estado === 2 || estado === "Rechazado" || estado === "Rejected") {
-    return "Rechazado";
-  }
-  if (estado === 3 || estado === "RequiereAjustes") {
-    return "RequiereAjustes";
-  }
-  return "EnRevision";
-}
-
 /**
- * Obtiene los itinerarios combinados con su última validación y nombre del guía.
+ * Obtiene los itinerarios preparados por el backend para su validación.
  */
 export async function obtenerItinerariosParaValidar() {
-  const [itinerarios, validaciones, usuarios] = await Promise.all([
-    apiFetch("/Itinerarios"),
-    apiFetch("/Validaciones").catch(() => []),
-    apiFetch("/Usuarios").catch(() => []),
-  ]);
+  const response = await apiFetch(
+    "/Validaciones/itinerarios-para-validar"
+  );
 
-  const nombresPorUsuario = new Map();
-  for (const u of usuarios || []) {
-    const id = u.usuarioID ?? u.UsuarioID;
-    const nombre = u.nombre ?? u.Nombre;
-    if (id != null && nombre) {
-      nombresPorUsuario.set(Number(id), nombre);
-    }
+  if (!Array.isArray(response)) {
+    throw new Error("La respuesta del servidor no es válida.");
   }
 
-  // Agrupar validaciones por ItinerarioID y tomar la más reciente
-  const ultimaValidacionPorItinerario = new Map();
-  for (const v of validaciones || []) {
-    const itId = Number(v.itinerarioID ?? v.ItinerarioID);
-    const fechaNueva = new Date(v.fechaValidacion ?? v.FechaValidacion ?? 0).getTime();
-    const actual = ultimaValidacionPorItinerario.get(itId);
-    const fechaActual = actual
-      ? new Date(actual.fechaValidacion ?? actual.FechaValidacion ?? 0).getTime()
-      : -1;
-
-    if (!actual || fechaNueva >= fechaActual) {
-      ultimaValidacionPorItinerario.set(itId, v);
-    }
-  }
-
-  return (itinerarios || []).map((it) => {
-    const itinerarioID = Number(it.itinerarioID ?? it.ItinerarioID);
-    const guiaID = Number(it.guiaID ?? it.GuiaID);
-    const ultimaVal = ultimaValidacionPorItinerario.get(itinerarioID);
-    const estadoRaw = ultimaVal ? (ultimaVal.estado ?? ultimaVal.Estado) : null;
-    const estado = ultimaVal ? normalizarEstado(estadoRaw) : "EnRevision";
+  return response.map((itinerario) => {
+    const guiaID = Number(
+      itinerario.guiaID ?? itinerario.GuiaID
+    );
 
     return {
-      id: itinerarioID,
-      name: it.nombre ?? it.Nombre ?? `Itinerario #${itinerarioID}`,
-      guide: nombresPorUsuario.get(guiaID) || `Guía #${guiaID}`,
+      id: itinerario.itinerarioID ?? itinerario.ItinerarioID,
+      name: itinerario.nombre ?? itinerario.Nombre,
       guiaID,
-      status: estado,
-      observaciones: ultimaVal ? (ultimaVal.observaciones ?? ultimaVal.Observaciones ?? "") : "",
-      fechaCreacion: it.fechaCreacion ?? it.FechaCreacion,
+      guide:
+        itinerario.nombreGuia
+        ?? itinerario.NombreGuia
+        ?? `Guía #${guiaID}`,
+      status: itinerario.estado ?? itinerario.Estado,
+      observaciones:
+        itinerario.observaciones
+        ?? itinerario.Observaciones
+        ?? "",
+      fechaCreacion:
+        itinerario.fechaCreacion
+        ?? itinerario.FechaCreacion,
     };
   });
 }
-
 /**
  * Registra la validación de un itinerario por parte del Jefe de Operaciones.
  * @param {number} jefeId

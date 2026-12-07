@@ -8,6 +8,7 @@ namespace Turist.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class VisitasController : ControllerBase
 {
     private readonly IVisitaService _service;
@@ -26,7 +27,7 @@ public class VisitasController : ControllerBase
 
         return turistaId;
     }
-
+    [Authorize(Roles = "JefeOperaciones")]
     [HttpGet]
     public async Task<ActionResult<IEnumerable<VisitaResponseDto>>> GetAll()
     {
@@ -39,7 +40,7 @@ public class VisitasController : ControllerBase
             return StatusCode(500, ex.Message);
         }
     }
-
+    [Authorize(Roles = "JefeOperaciones")]
     [HttpGet("{id:int}")]
     public async Task<ActionResult<VisitaResponseDto>> GetById(int id)
     {
@@ -52,7 +53,7 @@ public class VisitasController : ControllerBase
             return NotFound(ex.Message);
         }
     }
-
+    [Authorize(Roles = "JefeOperaciones")]
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] VisitaCreateDto dto)
     {
@@ -66,7 +67,7 @@ public class VisitasController : ControllerBase
             return BadRequest(ex.Message);
         }
     }
-
+    [Authorize(Roles = "JefeOperaciones")]
     [HttpPut("{id:int}")]
     public async Task<ActionResult> Update(int id, [FromBody] VisitaCreateDto dto)
     {
@@ -80,7 +81,7 @@ public class VisitasController : ControllerBase
             return BadRequest(ex.Message);
         }
     }
-
+    [Authorize(Roles = "JefeOperaciones")]
     [HttpDelete("{id:int}")]
     public async Task<ActionResult> Delete(int id)
     {

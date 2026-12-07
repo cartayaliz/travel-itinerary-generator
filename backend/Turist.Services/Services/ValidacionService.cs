@@ -82,8 +82,8 @@ public class ValidacionService : IValidacionService
             .OrderByDescending(v => v.FechaValidacion)
             .FirstOrDefault();
 
-        if (ultimaValidacion != null && 
-            (ultimaValidacion.Estado == EstadoValidacion.Aprobado || 
+        if (ultimaValidacion != null &&
+            (ultimaValidacion.Estado == EstadoValidacion.Aprobado ||
             ultimaValidacion.Estado == EstadoValidacion.Rechazado))
         {
             throw new Exception($"El itinerario ya se encuentra en estado '{ultimaValidacion.Estado}' y no puede ser modificado.");
@@ -99,5 +99,34 @@ public class ValidacionService : IValidacionService
             FechaValidacion = DateTime.UtcNow
         };
         await _repository.AddAsync(nuevaValidacion);
+    }
+    /**
+ * Obtiene los itinerarios con su guía y última validación,
+ * preparados para mostrarse en el panel del jefe.
+ */
+    public async Task<IEnumerable<ItinerarioParaValidarDto>>
+        ObtenerItinerariosParaValidarAsync()
+    {
+        var itinerarios = await _ItinerarioRepository
+            .GetAllWithUltimaValidacionAsync();
+
+        return itinerarios
+            .Select(itinerario =>
+            {
+                var ultimaValidacion = itinerario.Validaciones
+                    .FirstOrDefault();
+
+                return new ItinerarioParaValidarDto(
+                    itinerario.ItinerarioID,
+                    itinerario.Nombre,
+                    itinerario.GuiaID,
+                    itinerario.Guia?.Nombre,
+                    ultimaValidacion?.Estado.ToString() ?? "EnRevision",
+                    ultimaValidacion?.Observaciones ?? string.Empty,
+                    itinerario.FechaCreacion
+                );
+            })
+            .OrderByDescending(itinerario => itinerario.FechaCreacion)
+            .ToList();
     }
 }

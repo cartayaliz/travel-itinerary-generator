@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 
@@ -20,37 +19,55 @@ const obtenerTokenEnServidor = () => null;
 /**
  * Protege las rutas según la sesión y los roles permitidos.
  *
- * Se suscribe a la fuente central de sesión sin mantener
- * un estado duplicado dentro del componente.
+ * Obtiene la sesión desde el servicio centralizado y controla
+ * la expiración del JWT sin duplicar el estado de autenticación.
  *
- * @param {string[]} allowedRoles Roles permitidos.
+ * @param {string[]} allowedRoles Roles autorizados para acceder.
  */
-function ProtectedRoute({ allowedRoles }) {
+function ProtectedRoute({ allowedRoles = [] }) {
     const location = useLocation();
 
-    // React obtiene el token directamente desde nuestro servicio de sesión.
+    // Se suscribe a los cambios de sesión.
     const token = useSyncExternalStore(
         suscribirseASesion,
         obtenerTokenActual,
         obtenerTokenEnServidor
     );
 
-    // La sesión se deriva del token. No necesitamos otro useState.
+    // La sesión se deriva directamente del token.
     const session = useMemo(
         () => obtenerSesionDesdeToken(token),
         [token]
     );
 
     /**
-     * Elimina tokens inválidos o expirados.
-     * No modifica el estado de React directamente.
+     * Invalida tokens expirados y programa el cierre de sesión
+     * cuando se alcanza la fecha de expiración.
      */
     useEffect(() => {
-        if (token && !session) {
+        if (!token) return;
+
+        if (!session) {
             cerrarSesion();
+            return;
         }
+
+        const tiempoRestante = session.expiresAt - Date.now();
+
+        if (tiempoRestante <= 0) {
+            cerrarSesion();
+            return;
+        }
+
+        const timeoutId = window.setTimeout(
+            cerrarSesion,
+            tiempoRestante
+        );
+
+        return () => window.clearTimeout(timeoutId);
     }, [token, session]);
 
+    // Sin sesión válida, se redirige al login.
     if (!session) {
         return (
             <Navigate
@@ -61,13 +78,20 @@ function ProtectedRoute({ allowedRoles }) {
         );
     }
 
+    // Una ruta sin roles configurados deniega el acceso.
+    if (!Array.isArray(allowedRoles) || allowedRoles.length === 0) {
+        return <Navigate to="/login" replace />;
+    }
+
+    // El usuario autenticado no tiene permiso para esta ruta.
     if (!allowedRoles.includes(session.role)) {
-        return (
-            <Navigate
-                to={DASHBOARD_BY_ROLE[session.role] || "/login"}
-                replace
-            />
-        );
+        const destination = DASHBOARD_BY_ROLE[session.role];
+
+        if (!destination || destination === location.pathname) {
+            return <Navigate to="/login" replace />;
+        }
+
+        return <Navigate to={destination} replace />;
     }
 
     return <Outlet />;

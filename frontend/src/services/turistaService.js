@@ -2,21 +2,24 @@
 import { apiFetch } from "./api";
 
 /**
- * Ejecuta una petición del área de turistas y conserva el mensaje
- * específico para errores de autenticación o permisos.
+ * Ejecuta peticiones del área de turistas y distingue
+ * los errores de autenticación de los errores de permisos.
  *
- * @param {string} ruta - Endpoint relativo del backend.
- * @param {Object} opciones - Opciones de la petición HTTP.
+ * @param {string} ruta Endpoint relativo del backend.
+ * @param {Object} opciones Opciones de la petición HTTP.
  * @returns {Promise<*>} Datos devueltos por el backend.
- * @throws {Error} Si falla la petición o la sesión no tiene permisos.
+ * @throws {Error} Si falla la petición.
  */
 async function peticion(ruta, opciones = {}) {
   try {
     return await apiFetch(ruta, opciones);
   } catch (error) {
-    if (error.status === 401 || error.status === 403) {
-      error.message =
-        "Tu sesión ha expirado o no tienes permiso. Vuelve a iniciar sesión.";
+    if (error.status === 401) {
+      error.message = "Tu sesión ha expirado. Inicia sesión nuevamente.";
+    }
+
+    if (error.status === 403) {
+      error.message = "No tienes permisos para realizar esta acción.";
     }
 
     throw error;

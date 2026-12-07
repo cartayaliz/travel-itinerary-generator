@@ -1,11 +1,12 @@
 using Microsoft.AspNetCore.Mvc;
 using Turist.Services.DTOs.Validacion;
 using Turist.Services.Interfaces;
-
+using Microsoft.AspNetCore.Authorization;
 namespace Turist.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Roles = "JefeOperaciones")]
 public class ValidacionesController : ControllerBase
 {
     private readonly IValidacionService _service;
@@ -64,6 +65,25 @@ public class ValidacionesController : ControllerBase
         catch (InvalidOperationException ex)
         {
             return BadRequest(new { mensaje = ex.Message });
+        }
+    }
+    /**
+ * Obtiene los itinerarios con su última validación
+ * y los datos del guía para el panel de operaciones.
+ */
+    [HttpGet("itinerarios-para-validar")]
+    public async Task<ActionResult<IEnumerable<ItinerarioParaValidarDto>>>
+        GetItinerariosParaValidar()
+    {
+        try
+        {
+            var resultado = await _service.ObtenerItinerariosParaValidarAsync();
+
+            return Ok(resultado);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { mensaje = ex.Message });
         }
     }
 }

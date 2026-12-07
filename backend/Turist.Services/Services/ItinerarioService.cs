@@ -45,6 +45,28 @@ public class ItinerarioService : IItinerarioService
             i.ProporcionTalleres, i.CoberturaCategorias
         ));
     }
+    /**
+ * Obtiene los itinerarios de un guía y sus datos de identificación.
+ */
+    public async Task<IEnumerable<ItinerarioResponseDto>> GetByGuiaIdAsync(int guiaId)
+    {
+        var itinerarios = await _repository.GetByGuiaIdAsync(guiaId);
+        var guia = await _guiaRepository.GetByIdAsync(guiaId);
+
+        return itinerarios.Select(i => new ItinerarioResponseDto(
+            i.ItinerarioID,
+            i.Nombre,
+            i.Origen,
+            i.FechaCreacion,
+            i.GuiaID,
+            guia?.Nombre,
+            i.CantidadActividades,
+            i.ProporcionVisitas,
+            i.ProporcionExcursiones,
+            i.ProporcionTalleres,
+            i.CoberturaCategorias
+        ));
+    }
     public async Task<ItinerarioResponseDto> GetByIdAsync(int id)
     {
         var itinerario = await _repository.GetByIdAsync(id);
@@ -241,9 +263,9 @@ public class ItinerarioService : IItinerarioService
         await _repository.AddAsync(itinerario);
 
         return itinerario;
-    }   
+    }
 
-     public async Task<IEnumerable<MiItinerarioDto>> GetByTuristaIdAsync(int turistaId)
+    public async Task<IEnumerable<MiItinerarioDto>> GetByTuristaIdAsync(int turistaId)
     {
         var itinerarios = await _repository.GetByTuristaIdWithParadasOrderedAsync(turistaId);
         return itinerarios.Select(ItinerarioMapper.ToMiItinerarioDto);

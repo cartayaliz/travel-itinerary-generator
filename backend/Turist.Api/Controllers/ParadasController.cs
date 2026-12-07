@@ -1,12 +1,13 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Turist.Services.DTOs.Parada;
-using Turist.Services.Mappers;
 using Turist.Services.Interfaces;
 
 namespace Turist.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class ParadasController : ControllerBase
 {
     private readonly IParadaService _paradaService;
@@ -42,6 +43,7 @@ public class ParadasController : ControllerBase
         }
     }
 
+    [Authorize(Roles = "GuiaTuristico")]
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] ParadaCreateDto dto)
     {
@@ -56,6 +58,7 @@ public class ParadasController : ControllerBase
         }
     }
 
+    [Authorize(Roles = "GuiaTuristico")]
     [HttpPut("{id:int}")]
     public async Task<ActionResult> Update(int id, [FromBody] ParadaCreateDto dto)
     {
@@ -70,6 +73,7 @@ public class ParadasController : ControllerBase
         }
     }
 
+    [Authorize(Roles = "GuiaTuristico")]
     [HttpDelete("{id:int}")]
     public async Task<ActionResult> Delete(int id)
     {

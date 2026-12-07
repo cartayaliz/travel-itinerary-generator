@@ -1,5 +1,7 @@
-
-import { cerrarSesion } from "./sessionService";
+import {
+    cerrarSesion,
+    obtenerTokenActual,
+} from "./sessionService";
 
 /**
  * URL base del backend.
@@ -10,7 +12,7 @@ const BASE = (
 ).replace(/\/+$/, "");
 
 /**
- * Realiza peticiones HTTP y centraliza autenticación y respuestas.
+ * Realiza peticiones HTTP y centraliza la autenticación.
  *
  * @param {string} path Ruta del endpoint.
  * @param {Object} opciones Opciones de la petición.
@@ -33,7 +35,7 @@ export async function apiFetch(
     }
 
     if (auth) {
-        const token = localStorage.getItem("token");
+        const token = obtenerTokenActual();
 
         if (token) {
             headers.Authorization = `Bearer ${token}`;
@@ -48,8 +50,8 @@ export async function apiFetch(
         body: body === undefined ? undefined : JSON.stringify(body),
     });
 
-    // Un 401 indica que la autenticación no es válida.
-    // Un 403 no cierra la sesión: indica falta de permisos.
+    // 401 significa que la autenticación no es válida.
+    // 403 significa que el usuario no tiene permisos.
     if (response.status === 401 && auth) {
         cerrarSesion();
     }

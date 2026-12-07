@@ -6,22 +6,16 @@ import {
 } from "../../services/itineraryService";
 
 /**
- * Obtiene los itinerarios del guía identificado en la sesión.
+ * Obtiene los itinerarios del guía autenticado.
  */
 async function consultarItinerarios() {
-    const guideId = Number(localStorage.getItem("usuarioID"));
-
-    if (!Number.isInteger(guideId) || guideId <= 0) {
-        throw new Error("No se encontró el ID del guía. Inicia sesión nuevamente.");
-    }
-
     const response = await obtenerMisItinerarios();
 
     if (!Array.isArray(response)) {
         throw new Error("La respuesta del servidor no es válida.");
     }
 
-    return response.filter((it) => Number(it.guiaID) === guideId);
+    return response;
 }
 
 /**

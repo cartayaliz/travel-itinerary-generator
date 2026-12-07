@@ -8,7 +8,7 @@ import { apiFetch } from "./api";
  * @throws {Error} Si falla la petición HTTP.
  */
 export async function obtenerMisItinerarios() {
-  return apiFetch("/Itinerarios");
+  return apiFetch("/Itinerarios/mis-itinerarios-guia");
 }
 
 /**
