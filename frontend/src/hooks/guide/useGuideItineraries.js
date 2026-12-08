@@ -30,6 +30,49 @@ function normalizarParametroEntero(valor) {
     return Number.isInteger(parsed) ? parsed : null;
 }
 
+function extractItineraryId(item) {
+    const rawId =
+        item?.itinerarioID ??
+        item?.ItinerarioID ??
+        item?.itinerarioId ??
+        item?.ItinerarioId ??
+        item?.id ??
+        item?.Id;
+    const parsed = Number(rawId);
+    return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
+async function resolveCreatedItineraryId(createdItinerary, itineraryName, guideId) {
+    const candidate =
+        createdItinerary?.data ??
+        createdItinerary?.itinerario ??
+        createdItinerary;
+    const directId = extractItineraryId(candidate);
+    if (directId) {
+        return directId;
+    }
+
+    const list = await consultarItinerarios();
+    const targetName = String(itineraryName ?? "").trim().toLowerCase();
+
+    const matches = list.filter((item) => {
+        const itemName = String(item?.nombre ?? item?.Nombre ?? "")
+            .trim()
+            .toLowerCase();
+        const itemGuideId = Number(item?.guiaID ?? item?.GuiaID);
+        return itemName === targetName && itemGuideId === guideId;
+    });
+
+    if (matches.length === 0) {
+        return null;
+    }
+
+    matches.sort(
+        (a, b) => (extractItineraryId(b) ?? 0) - (extractItineraryId(a) ?? 0)
+    );
+    return extractItineraryId(matches[0]);
+}
+
 /**
  * Gestiona las operaciones de los itinerarios del guía.
  */
@@ -114,7 +157,7 @@ export function useGuideItineraries() {
                     HorarioCierre: itinerary.horarioCierre ?? null,
                 });
             } else {
-                await crearItinerario({
+                const createdItinerary = await crearItinerario({
                     nombre: itinerary.nombre,
                     origen: ORIGEN_ITINERARIO_MANUAL,
                     guiaID: guideId,
@@ -134,6 +177,31 @@ export function useGuideItineraries() {
                         itinerary.coberturaCategorias
                     ),
                 });
+
+                const selectedStops = Array.isArray(itinerary.selectedStops)
+                    ? itinerary.selectedStops
+                    : [];
+
+                if (selectedStops.length > 0) {
+                    const createdId = await resolveCreatedItineraryId(
+                        createdItinerary,
+                        itinerary.nombre,
+                        guideId
+                    );
+
+                    if (!createdId) {
+                        throw new Error(
+                            "El itinerario se creó, pero no se recibió un ID válido para asignar las paradas."
+                        );
+                    }
+
+                    const stopsDto = selectedStops.map((stop, index) => ({
+                        ParadaID: Number(stop.paradaID ?? stop.ParadaID ?? stop.id),
+                        Orden: index + 1,
+                    }));
+
+                    await asignarParadasAItinerario(createdId, stopsDto);
+                }
             }
 
             const updated = await refresh();

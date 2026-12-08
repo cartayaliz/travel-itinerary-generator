@@ -28,6 +28,7 @@ function construirItinerarioDto(data = {}, origenPorDefecto = 1) {
   }
 
   return {
+    Nombre: nombre,
     Origen: data.Origen ?? data.origen ?? origenPorDefecto,
     GuiaID: guideId,
     CantidadActividades: normalizarEnteroOpcional(
@@ -47,7 +48,6 @@ function construirItinerarioDto(data = {}, origenPorDefecto = 1) {
     ),
   };
 }
-
 /**
  * Obtiene la lista de itinerarios disponibles para el guía autenticado.
  *
@@ -114,7 +114,11 @@ export async function generarItinerarioAutomatico(params) {
   const dto = {
     CantidadTotal: Number(params.CantidadTotal ?? params.cantidadTotal),
     NivelEsfuerzoMaximo:
-      params.NivelEsfuerzoMaximo ?? params.nivelEsfuerzoMaximo ?? null,
+    params.NivelEsfuerzoMaximo === "" || params.NivelEsfuerzoMaximo == null
+        ? null
+        : Number.isInteger(Number(params.NivelEsfuerzoMaximo))
+          ? Number(params.NivelEsfuerzoMaximo)
+          : params.NivelEsfuerzoMaximo,
     TiposActividadPermitidos:
       params.TiposActividadPermitidos ?? params.tiposActividadPermitidos ?? [],
     CoberturaCategoriasMinima: Number(
