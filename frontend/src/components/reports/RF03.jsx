@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import BarGraph from "../charts/BarGraph";
 import Alerts from "../ui/Alerts";
+import ExportButton from "../ExportButton";
 import { obtenerItinerariosValidadosPorJefe } from "../../services/reportesService";
 import "./Reports.css";
 
@@ -101,12 +102,21 @@ function RF03()
     }));
   }, [data]);
 
-    return(
-           <div className="report-card">
-      <h2>RF-03: Validation Audit </h2>
-      <p style={{ color: "#666", marginBottom: "1rem" }}>
-        Reviews and observations issued by the Operations Manager on itineraries and visits.
-      </p>
+return(
+  <div id="Reporte3">
+    <div className="report-card">
+      <div className="section-header">
+        <h2>RF-03: Validation Audit </h2>
+        <p style={{ color: "#666", marginBottom: "1rem" }}>
+          Reviews and observations issued by the Operations Manager on itineraries and visits.
+        </p>
+
+        <ExportButton
+                elementId="Reporte3"
+                fileName="Validation-Audit.pdf"
+              />
+
+      </div>
       <form
         onSubmit={handleBuscar}
         style={{
@@ -204,6 +214,7 @@ function RF03()
         </>
       )}
     </div>
+  </div>
     );
 }
 export default RF03;

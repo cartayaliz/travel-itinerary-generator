@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import RadarGraph from "../charts/RadarGraph";
+import ExportButton from '../ExportButton';
 import { obtenerComparacionPaquetes } from "../../services/reportesService";
 import "./Reports.css";
 
@@ -118,11 +119,19 @@ function RF05() {
   }, [packagesData]);
 
   return (
+  <div id="Reporte5">
     <div className="report-card">
+      <div className="section-header">
       <h2>RF-05: Inter-package comparison</h2>
       <p style={{ color: "#666", marginBottom: "1rem" }}>
         Comparison of category balance and physical effort across different packages.
       </p>
+       <ExportButton
+                elementId="Reporte5"
+                fileName="Inter-package-comparison.pdf"
+              />
+
+      </div>
 
       {loading && <p>Loading package comparison...</p>}
       {error && <p style={{ color: "#b91c1c" }}>Error: {error}</p>}
@@ -190,6 +199,7 @@ function RF05() {
         </>
       )}
     </div>
+  </div>
   );
 }
 
