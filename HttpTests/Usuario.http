@@ -22,7 +22,7 @@ Content-Type: application/json
 
 {
   "nombre": "Carlos Guía",
-  "UserName": "Carlos_guia",
+  "UserName": "Carlos_guiaa",
   "password": "password123",
   "especialidad": "Historia"
 }

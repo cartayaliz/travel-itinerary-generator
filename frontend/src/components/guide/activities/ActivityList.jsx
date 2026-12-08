@@ -1,48 +1,66 @@
-
 import Button from "../../ui/Button";
+import { TIPO_PARADA } from "../../../hooks/guide/useGuideActivities";
 
-/**
- * Muestra las actividades registradas y permite eliminarlas.
- *
- * @param {Object} props Datos y acciones de la lista.
- * @param {Array} props.activities Actividades registradas.
- * @param {boolean} props.loading Indica si se están cargando.
- * @param {number|null} props.deletingId ID de la actividad que se elimina.
- * @param {Function} props.onDelete Acción para eliminar una actividad.
- */
 function ActivityList({ activities = [], loading, deletingId, onDelete }) {
     if (loading) {
-        return <p>Loading activities...</p>;
+        return <p>Loading stops...</p>;
     }
 
     if (activities.length === 0) {
-        return <p>No activities registered yet.</p>;
+        return <p>No activities or attractions registered yet.</p>;
     }
 
     return (
         <div className="itinerary-list">
-            {activities.map((activity) => {
-                const isDeleting = deletingId === activity.paradaID;
+            {activities.map((item) => {
+                const stopId = item.paradaID ?? item.ParadaID;
+                const stopType = Number(item.tipoParada ?? item.TipoParada);
+                const isAttraction = stopType === TIPO_PARADA.ATRACCION;
+                const isDeleting = deletingId === stopId;
+
+                const nombre = item.nombre ?? item.Nombre;
+                const horaInicio = item.horaInicio ?? item.HoraInicio;
+                const duracion = item.duracionMinutos ?? item.DuracionMinutos;
+                const tipoActividad = item.tipoActividad ?? item.TipoActividad;
+                const nivelEsfuerzo = item.nivelEsfuerzo ?? item.NivelEsfuerzo;
+                const apertura = item.horarioApertura ?? item.HorarioApertura;
+                const cierre = item.horarioCierre ?? item.HorarioCierre;
 
                 return (
                     <article
-                        key={activity.paradaID}
+                        key={stopId}
                         className="itinerary-card"
                     >
                         <div className="itinerary-info">
-                            <h3>{activity.nombre}</h3>
-                            <p>
-                                Start: {activity.horaInicio?.slice(0, 5) || "—"}
-                                {" · "}
-                                Duration: {activity.duracionMinutos ?? "—"} min
-                            </p>
+                            <h3>
+                                {nombre}{" "}
+                                <span className="stop-badge">
+                                    ({isAttraction ? "Attraction" : "Activity"})
+                                </span>
+                            </h3>
+
+                            {isAttraction ? (
+                                <p>
+                                    Hours: {apertura?.slice(0, 5) || "—"}
+                                    {" – "}
+                                    {cierre?.slice(0, 5) || "—"}
+                                </p>
+                            ) : (
+                                <p>
+                                    Start: {horaInicio?.slice(0, 5) || "—"}
+                                    {" · "}
+                                    Duration: {duracion ?? "—"} min
+                                    {tipoActividad ? ` · Type: ${tipoActividad}` : ""}
+                                    {nivelEsfuerzo ? ` · Effort: ${nivelEsfuerzo}` : ""}
+                                </p>
+                            )}
                         </div>
 
                         <Button
                             texto={isDeleting ? "Deleting..." : "Delete"}
                             className="btn-delete"
                             disabled={isDeleting}
-                            onClick={() => onDelete(activity.paradaID)}
+                            onClick={() => onDelete(stopId)}
                         />
                     </article>
                 );

@@ -8,10 +8,12 @@ namespace Turist.Services.Services;
 public class TuristaService : ITuristaService
 {
     private readonly ITuristaRepository _repository;
+    private readonly IPaqueteTuristicoRepository _paqueteRepository;
 
-    public TuristaService(ITuristaRepository repository)
+    public TuristaService(ITuristaRepository repository, IPaqueteTuristicoRepository paqueteRepository)
     {
         _repository = repository;
+        _paqueteRepository = paqueteRepository;
     }
 
     public async Task<IEnumerable<TuristaResponseDto>> GetAllAsync()
@@ -73,8 +75,32 @@ public class TuristaService : ITuristaService
         await _repository.DeleteAsync(usuario);
     }
 
-    public async Task AsignarPaquetesAsync(int turistaId, List<AsignarPaqueteATuristaDto> paquetes)
+    public async Task AsignarPaquetesAsync(int turistaId, List<AsignarPaqueteATuristaDto> paquetes, int guiaId)
     {
+        if (paquetes is null || paquetes.Count == 0)
+        {
+            throw new ArgumentException("Debe enviar al menos un paquete para asignar.", nameof(paquetes));
+        }
+
+        var paqueteIdsSolicitados = paquetes
+            .Select(p => p.PaqueteID)
+            .Distinct()
+            .ToList();
+
+        var paquetesAutorizadosIds = await _paqueteRepository
+            .ObtenerIdsAutorizadosParaGuiaAsync(guiaId, paqueteIdsSolicitados);
+
+        var noAutorizados = paqueteIdsSolicitados
+            .Except(paquetesAutorizadosIds)
+            .ToList();
+
+        if (noAutorizados.Count > 0)
+        {
+            throw new UnauthorizedAccessException(
+                $"El guía no está autorizado para asignar los paquetes: {string.Join(", ", noAutorizados)}."
+            );
+        }
+
         await _repository.LimpiarPaquetesAsync(turistaId);
 
         var lista = paquetes.Select(p => new Turista_Paquete

@@ -1,5 +1,43 @@
-
 import Button from "../../ui/Button";
+
+/**
+ * Muestra los parámetros almacenados junto al itinerario.
+ */
+function ItineraryParameters({ itinerary }) {
+    const total =
+        itinerary.cantidadActividades ?? itinerary.CantidadActividades;
+    const visits =
+        itinerary.proporcionVisitas ?? itinerary.ProporcionVisitas;
+    const excursions =
+        itinerary.proporcionExcursiones ?? itinerary.ProporcionExcursiones;
+    const workshops =
+        itinerary.proporcionTalleres ?? itinerary.ProporcionTalleres;
+    const coverage =
+        itinerary.coberturaCategorias ?? itinerary.CoberturaCategorias;
+
+    const hasAnyParam = [total, visits, excursions, workshops, coverage].some(
+        (value) => value != null
+    );
+
+    if (!hasAnyParam) {
+        return null;
+    }
+
+    return (
+        <div className="itinerary-params">
+            <p>
+                <strong>Activities target:</strong> {total ?? "—"}
+                {" · "}
+                <strong>Category coverage:</strong>{" "}
+                {coverage != null ? `${coverage}%` : "—"}
+            </p>
+            <p>
+                <strong>Mix (Visits / Excursions / Workshops):</strong>{" "}
+                {visits ?? "—"} / {excursions ?? "—"} / {workshops ?? "—"}
+            </p>
+        </div>
+    );
+}
 
 /**
  * Presenta una lista de itinerarios del área del guía.
@@ -24,8 +62,9 @@ function GuideItineraryList({
     return (
         <div className="itinerary-list">
             {itineraries.map((itinerary) => {
-                const id = itinerary.itinerarioID;
+                const id = itinerary.itinerarioID ?? itinerary.ItinerarioID;
                 const guideId = itinerary.guiaID ?? itinerary.GuiaID;
+                const name = itinerary.nombre ?? itinerary.Nombre;
 
                 const guideName =
                     itinerary.nombreGuia
@@ -38,7 +77,7 @@ function GuideItineraryList({
                         className="itinerary-card"
                     >
                         <div className="itinerary-info">
-                            <h3>{itinerary.nombre}</h3>
+                            <h3>{name}</h3>
 
                             {showGuide && (
                                 <p>
@@ -46,10 +85,7 @@ function GuideItineraryList({
                                 </p>
                             )}
 
-                            <p>
-                                Activities:{" "}
-                                {itinerary.cantidadActividades ?? 0}
-                            </p>
+                            <ItineraryParameters itinerary={itinerary} />
                         </div>
 
                         <Button
