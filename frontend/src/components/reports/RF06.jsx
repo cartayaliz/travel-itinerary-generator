@@ -4,8 +4,8 @@ import {
   obtenerComparacionModificaciones,
   obtenerAbandonoActividades,
   obtenerCorrelacionEsfuerzoValoracion,
-} from '../../services/reporteService';
-import "../../views/Reports.css";
+} from '../../services/reportesService';
+import "./Reports.css";
 
 /**
  * @typedef {Object} ReporteComparacionModificacion

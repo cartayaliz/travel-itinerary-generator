@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
-import BarGraph from "../BarGraph";
-import { obtenerSatisfaccionEsfuerzo } from "../../services/reporteService";
-import "../../views/Reports.css";
+import BarGraph from "../charts/BarGraph";
+import { obtenerSatisfaccionEsfuerzo } from "../../services/reportesService";
+import "./Reports.css";
 
 /**
  * @typedef {Object} ReporteSatisfaccionEsfuerzo

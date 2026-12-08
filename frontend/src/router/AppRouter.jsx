@@ -1,36 +1,66 @@
-import { Routes, Route } from "react-router-dom"
-import Home from "../views/Home";
-import Login from "../views/Login";
-import TuristDashboard from '../views/TuristDashboard';
-import Reports from "../views/Reports";
-import GuideDashboard from "../views/GuideDashboard";
-import ItineraryDetail from "../views/ItineraryDetail";
-import Register from "../views/Register";
-import OtherGuides from "../views/GuideTuristPackage";
-import JefeDashboard from "../views/JefeDashboard";
-import Review from "../components/Review";
 
+import { Routes, Route, useNavigate } from "react-router-dom";
+import Login from "../views/auth/LoginView";
+import Register from "../views/auth/RegisterView";
+import GuideDashboard from "../views/guide/GuideDashboardView";
+import TouristDashboard from "../views/tourist/TouristDashboardView";
+import JefeDashboard from "../views/jefe/JefeDashboardView";
+import AdminDashboard from "../views/admin/AdminDashboardView";
+import Reports from "../views/jefe/ReportsView";
+import ItineraryDetail from "../views/guide/ItineraryDetailView";
+import OtherGuidesView from "../views/guide/OtherGuidesView";
+import Home from "../views/public/HomeView";
+import Review from "../components/tourist/TouristReview";
+import ProtectedRoute from "./ProtectedRoute";
+
+/**
+ * Define las rutas públicas y privadas de la aplicación.
+ * Agrupa las rutas privadas según el rol que puede acceder a ellas.
+ */
 function AppRouter() {
-  return (
-    <Routes> 
-      {/* Si la ruta es /, redirige automáticamente a Home */}
-     <Route path="/" element={<Home/>} />
+  const navigate = useNavigate();
 
-     
-     <Route path="/login" element={<Login />} />
-      
-     <Route path="/register" element={<Register/>} />
-     
-     <Route path="/guia/dashboard" element={<GuideDashboard />} />
-     <Route path="/turista/dashboard" element={<TuristDashboard />} />
-     <Route path="/admin/dashboard" element={<h1>Bienvenido al Panel de Administrador (En construcción)</h1> }/>
-     <Route path="/jefe/dashboard" element={<JefeDashboard /> }/>
-     <Route path="/reports" element={<Reports />} />
-     <Route path="/guia/itinerary/:id" element={<ItineraryDetail />} />
-     <Route path="guia/other-guides" element={<OtherGuides />} />
-     
-     <Route path="/guia/itinerary/:id" element={<ItineraryDetail />} />
-     <Route path="/Review" element= {<Review />}/>
+  return (
+    <Routes>
+      {/* Rutas públicas */}
+      <Route path="/" element={<Home />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+
+      {/* Rutas exclusivas del guía */}
+      <Route element={
+        <ProtectedRoute allowedRoles={["guiaturistico"]} />
+      }>
+        <Route path="/guia/dashboard" element={<GuideDashboard />} />
+        <Route path="/guia/itinerary/:id" element={<ItineraryDetail />} />
+        <Route path="/guia/other-guides" element={<OtherGuidesView />} />
+      </Route>
+
+      {/* Rutas exclusivas del turista */}
+      <Route element={
+        <ProtectedRoute allowedRoles={["turista"]} />
+      }>
+        <Route path="/turista/dashboard" element={<TouristDashboard />} />
+        <Route
+          path="/Review"
+          element={
+            <Review onCancel={() => navigate("/turista/dashboard")} />
+          }
+        />
+      </Route>
+
+      {/* Rutas exclusivas del jefe de operaciones */}
+      <Route element={
+        <ProtectedRoute allowedRoles={["jefeoperaciones"]} />
+      }>
+        <Route path="/jefe/dashboard" element={<JefeDashboard />} />
+        <Route path="/reports" element={<Reports />} />
+      </Route>
+
+      {/* Rutas exclusivas del administrador de provisión */}
+      <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
+        <Route path="/admin/dashboard" element={<AdminDashboard />} />
+      </Route>
     </Routes>
   );
 }
