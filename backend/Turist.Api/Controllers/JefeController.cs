@@ -7,7 +7,7 @@ namespace Turist.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "JefeOperaciones")]
+[Authorize(Roles = "JefeOperaciones, admin")]
 public class JefesController : ControllerBase
 {
     private readonly IJefeService _service;

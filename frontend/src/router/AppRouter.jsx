@@ -5,6 +5,7 @@ import Register from "../views/auth/RegisterView";
 import GuideDashboard from "../views/guide/GuideDashboardView";
 import TouristDashboard from "../views/tourist/TouristDashboardView";
 import JefeDashboard from "../views/jefe/JefeDashboardView";
+import AdminDashboard from "../views/admin/AdminDashboardView";
 import Reports from "../views/jefe/ReportsView";
 import ItineraryDetail from "../views/guide/ItineraryDetailView";
 import OtherGuidesView from "../views/guide/OtherGuidesView";
@@ -56,14 +57,10 @@ function AppRouter() {
         <Route path="/reports" element={<Reports />} />
       </Route>
 
-      <Route
-        path="/admin/dashboard"
-        element={
-          <h1>
-            Bienvenido al Panel de Administrador (En construcción)
-          </h1>
-        }
-      />
+      {/* Rutas exclusivas del administrador de provisión */}
+      <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
+        <Route path="/admin/dashboard" element={<AdminDashboard />} />
+      </Route>
     </Routes>
   );
 }

@@ -12,6 +12,7 @@ const DASHBOARD_BY_ROLE = {
     guiaturistico: "/guia/dashboard",
     turista: "/turista/dashboard",
     jefeoperaciones: "/jefe/dashboard",
+    admin: "/admin/dashboard",
 };
 
 const obtenerTokenEnServidor = () => null;

@@ -35,7 +35,7 @@ public class JefeService : IJefeService
         {
             Nombre = dto.Nombre,
             UserName = dto.UserName,
-            PasswordHash = PasswordHelper.HashPasswordCompleto(dto.Password)
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password)
         };
         await _repository.AddAsync(jefe);
     }

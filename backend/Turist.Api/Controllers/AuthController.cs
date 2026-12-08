@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.Mvc;
 using Turist.Data;
 using Turist.Domain.Models;
-using Turist.Services.Security;
+using Turist.Services.Interfaces;
 using Turist.Services.DTOs.Auth;
+using Turist.Services.Security;
 using Microsoft.AspNetCore.Authorization;
+
 namespace Turist.Api.Controllers
 {
     [ApiController]
@@ -12,16 +14,64 @@ namespace Turist.Api.Controllers
     {
         private readonly TuristDbContext _context;
         private readonly ITokenService _tokenService;
-
-        public AuthController(TuristDbContext context, ITokenService tokenService)
+        private readonly IConfiguration _configuration;
+        
+        public AuthController(TuristDbContext context, ITokenService tokenService, IConfiguration configuration)
         {
             _context = context;
             _tokenService = tokenService;
+            _configuration = configuration;
         }
         [AllowAnonymous]
         [HttpPost("login")]
         public IActionResult Login([FromBody] LoginDto dto)
         {
+            if (string.IsNullOrWhiteSpace(dto.UserName) || string.IsNullOrWhiteSpace(dto.Password))
+            {
+                return Unauthorized(new
+                {
+                    message = "Credenciales inválidas (Nombre de Usuario o contraseña incorrectos)"
+                });
+            }
+
+            // 1. Cuenta especial desde entorno/.env (no se guarda en BD ni requiere rol en BD)
+            var adminUser = Environment.GetEnvironmentVariable("ADMIN_USERNAME")
+                ?? _configuration["admin:UserName"];
+            var adminPass = Environment.GetEnvironmentVariable("ADMIN_PASSWORD")
+                ?? _configuration["admin:Password"];
+            var adminRole = Environment.GetEnvironmentVariable("ADMIN_ROLE")
+                ?? _configuration["admin:Role"]
+                ?? "admin";
+
+            if (!string.IsNullOrWhiteSpace(adminUser) &&
+                !string.IsNullOrWhiteSpace(adminPass) &&
+                dto.UserName == adminUser)
+            {
+                string expectedSha256 = PasswordHelper.GenerarSha256(adminPass);
+
+                if (dto.Password.Trim().ToLowerInvariant() != expectedSha256)
+                {
+                    return Unauthorized(new
+                    {
+                        message = "Credenciales inválidas (Nombre de Usuario o contraseña incorrectos)"
+                    });
+                }
+
+                var adminToken = _tokenService.GenerateProvisioningToken(adminUser, adminRole);
+
+                return Ok(new
+                {
+                    token = adminToken,
+                    usuarioID = 0,
+                    nombre = "Administrador del Sistema",
+                    userName = adminUser,
+                    role = adminRole,
+                    mensaje = "Autenticación exitosa"
+                });
+            }
+
+            // 2. Flujo normal de usuarios en la base de datos
+
             // Buscamos al usuario por su ID en la tabla Usuarios
             var usuario = _context.Usuarios.FirstOrDefault(u => u.UserName == dto.UserName);
 
