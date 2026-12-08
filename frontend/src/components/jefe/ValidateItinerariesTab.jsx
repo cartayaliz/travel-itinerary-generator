@@ -6,6 +6,7 @@ import {
   obtenerItinerariosParaValidar,
   validarItinerarioComoJefe,
 } from "../../services/validacionesService";
+import ItineraryModal from "./ItineraryModal";
 
 function ValidateItinerariesTab() {
   const jefeId = Number(localStorage.getItem("usuarioID"));
@@ -16,6 +17,7 @@ function ValidateItinerariesTab() {
   const [enviandoId, setEnviandoId] = useState(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [exitoMsg, setExitoMsg] = useState("");
+  const [selectedItinerary, setSelectedItinerary] = useState(null);
 
   const cargarItinerarios = useCallback(async () => {
     setCargando(true);
@@ -126,6 +128,12 @@ function ValidateItinerariesTab() {
                     />
                     <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
                       <Button
+                        texto="View Stops"
+                        onClick={() => setSelectedItinerary(it)}
+                        className="btn-primary"
+                      />
+
+                      <Button
                         texto={estaEnviando ? "Saving..." : "Approve"}
                         disabled={estaEnviando}
                         onClick={() =>
@@ -158,6 +166,10 @@ function ValidateItinerariesTab() {
           })}
         </div>
       )}
+      <ItineraryModal 
+        itinerario={selectedItinerary} 
+        onClose={() => setSelectedItinerary(null)} 
+      />
     </>
   );
 }
