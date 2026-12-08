@@ -20,6 +20,7 @@ const ROUTES_BY_ROLE = {
   guiaturistico: "/guia/dashboard",
   turista: "/turista/dashboard",
   jefeoperaciones: "/jefe/dashboard",
+  admin: "/admin/dashboard",
 };
 
 /**
