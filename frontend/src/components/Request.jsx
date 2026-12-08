@@ -4,7 +4,7 @@ import Button from "./Button";
 import Input from "./Input";
 import Alerts from "./Alerts";
 import { obtenerMisItinerarios, obtenerMisSolicitudes, solicitarModificacion } from "../services/turistaService";
-
+const TEXTO_ESTADO = { 1: "Pending", 2: "Approved", 3: "Rejected" };
 function Request({ onCancel }) {
     const [itinerarios, setItinerarios] = useState([]);
     const [solicitudes, setSolicitudes] = useState([]);
@@ -103,7 +103,7 @@ function Request({ onCancel }) {
                     <ul>
                         {solicitudes.map((s) => (
                             <li key={s.modificacionID}>
-                                <strong>{nombreItinerario(s.itinerarioID)}</strong> — status: {String(s.estado)}
+                                <strong>{nombreItinerario(s.itinerarioID)}</strong> — status: {TEXTO_ESTADO[s.estado] ?? s.estado}
                                 {" · "}sent {new Date(s.fechaSolicitud).toLocaleDateString()}
                                 {s.fechaRespuesta && ` · answered ${new Date(s.fechaRespuesta).toLocaleDateString()}`}
                                 {s.resultado && <div><small>{s.resultado}</small></div>}

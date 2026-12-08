@@ -46,7 +46,7 @@ public class ValidacionesController : ControllerBase
         try { await _service.DeleteAsync(id); return NoContent(); }
         catch (Exception ex) { return NotFound(ex.Message); }
     }
-    [HttpPost]
+ 
     [HttpPost("jefes/{jefeId}/validar")]
     public async Task<ActionResult> ValidarItinerario(int jefeId, [FromBody] ValidacionItinerarioDto request)
     {

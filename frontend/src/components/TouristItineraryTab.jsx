@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-
+import ExportButton from "./ExportButton";
 import { obtenerMisItinerarios, obtenerMisVisitas, esVisitaCompletada } from "../services/turistaService";
 function TouristItineraryTab() {
   const [itinerarios, setItinerarios] = useState([]);
@@ -34,8 +34,13 @@ function TouristItineraryTab() {
   };
 
   return (
-    <section className="itinerary-section">
-      <h2>Today's Activities</h2>
+    <section className="itinerary-section" id="itinerario-pdf">
+    <h2>
+      Today's Activities{" "}
+      {itinerarios.length > 0 && <ExportButton elementId="itinerario-pdf" fileName="my-itinerary.pdf" />}
+    </h2>
+      {loading && <p>Loading your itinerary...</p>}
+      {error && <p className="error">{error}</p>}
       {!loading && !error && itinerarios.length === 0 && <p>You have no itineraries assigned yet.</p>}
       {!loading && !error && itinerarios.map((it) => (
         <div key={it.itinerarioID}>

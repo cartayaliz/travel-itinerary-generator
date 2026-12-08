@@ -40,7 +40,8 @@ namespace Turist.Services.Mappers
                 itinerario.Nombre,
                 itinerario.FechaCreacion,
                 itinerario.GuiaID,
-                paradas
+                paradas,
+                itinerario.Guia?.Nombre
             );
         }
 

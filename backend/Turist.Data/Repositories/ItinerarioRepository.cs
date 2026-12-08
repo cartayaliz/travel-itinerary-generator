@@ -148,6 +148,7 @@ public class ItinerarioRepository : IItinerarioRepository
         var itinerarios = await _context.Itinerarios
             .Where(i => i.ItinerarioTuristas
                 .Any(it => it.TuristaID == turistaId))
+            .Include(i => i.Guia)
             .Include(i => i.ItinerarioParadas)
                 .ThenInclude(ip => ip.Parada)
             .ToListAsync();

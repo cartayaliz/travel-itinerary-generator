@@ -14,5 +14,6 @@ public record MiItinerarioDto(
     string Nombre,
     DateTime FechaCreacion,
     int GuiaID,
-    List<ParadaEnItinerarioDto> Paradas
+    List<ParadaEnItinerarioDto> Paradas,
+    string? GuiaNombre = null   // nombre del guía que creó el itinerario
 );
