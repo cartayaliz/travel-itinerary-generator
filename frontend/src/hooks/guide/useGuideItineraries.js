@@ -8,6 +8,10 @@ import {
     obtenerParadasDeItinerario,
     asignarParadasAItinerario,
 } from "../../services/itinerarioService";
+import {
+    actualizarItinerario,
+    reemplazarParadasItinerario,
+} from "../../services/guideItineraryEditService";
 
 const ORIGEN_ITINERARIO_MANUAL = 1;
 
@@ -40,6 +44,65 @@ function extractItineraryId(item) {
         item?.Id;
     const parsed = Number(rawId);
     return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
+function hasOwn(obj, field) {
+    return Object.prototype.hasOwnProperty.call(obj ?? {}, field);
+}
+
+function getCurrentValue(source, fields, fallback = null) {
+    for (const field of fields) {
+        const value = source?.[field];
+        if (value != null && value !== "") return value;
+    }
+    return fallback;
+}
+
+function readChange(changes, field, currentValue) {
+    if (hasOwn(changes, field) && changes[field] !== undefined) {
+        return changes[field];
+    }
+    return currentValue;
+}
+
+function normalizarEnteroOpcionalEstricto(valor, nombreCampo) {
+    if (valor === "" || valor == null) return null;
+
+    const parsed = Number(valor);
+    if (!Number.isInteger(parsed)) {
+        throw new Error(`${nombreCampo} debe ser un número entero.`);
+    }
+
+    return parsed;
+}
+
+function construirParadasDto(stops) {
+    const ids = new Set();
+
+    return stops.map((stop, index) => {
+        const rawId =
+            stop?.paradaID ??
+            stop?.ParadaID ??
+            stop?.paradaId ??
+            stop?.id ??
+            stop?.Id;
+        const paradaID = Number(rawId);
+
+        if (!Number.isInteger(paradaID) || paradaID <= 0) {
+            throw new Error("Una de las paradas no tiene un identificador válido.");
+        }
+
+        if (ids.has(paradaID)) {
+            throw new Error("No se puede repetir la misma parada en el itinerario.");
+        }
+
+        ids.add(paradaID);
+
+        return {
+            ParadaID: paradaID,
+            Orden: index + 1,
+        };
+    });
 }
 
 async function resolveCreatedItineraryId(createdItinerary, itineraryName, guideId) {
@@ -235,6 +298,173 @@ export function useGuideItineraries() {
     }
 
     /**
+     * Actualiza los datos del itinerario y, si se envían, reemplaza sus paradas.
+     *
+     * `changes.selectedStops` contiene las paradas en el orden deseado. Una
+     * lista vacía elimina todas las paradas; si se omite, las paradas no cambian.
+     */
+    async function updateItinerary(itinerary, changes = {}) {
+        setError("");
+        setSuccess("");
+        setSaving(true);
+
+        try {
+            const itinerarioId = extractItineraryId(itinerary);
+
+            if (!itinerarioId) {
+                throw new Error("No se encontró el ID del itinerario.");
+            }
+
+            const nombre = String(
+                readChange(
+                    changes,
+                    "nombre",
+                    getCurrentValue(itinerary, ["nombre", "Nombre"], "")
+                ) ?? ""
+            ).trim();
+
+            if (!nombre) {
+                throw new Error("El nombre del itinerario es obligatorio.");
+            }
+
+            const rawGuiaID = getCurrentValue(
+                itinerary,
+                ["guiaID", "GuiaID", "guiaId"],
+                localStorage.getItem("usuarioID")
+            );
+            const guiaID = Number(rawGuiaID);
+
+            if (!Number.isInteger(guiaID) || guiaID <= 0) {
+                throw new Error("No se encontró el ID del guía.");
+            }
+
+            const cantidadActividades = normalizarEnteroOpcionalEstricto(
+                readChange(
+                    changes,
+                    "cantidadActividades",
+                    getCurrentValue(
+                        itinerary,
+                        ["cantidadActividades", "CantidadActividades"],
+                        null
+                    )
+                ),
+                "CantidadActividades"
+            );
+
+            if (cantidadActividades !== null && cantidadActividades <= 0) {
+                throw new Error("CantidadActividades debe ser mayor que 0.");
+            }
+
+            const proporcionVisitas = normalizarEnteroOpcionalEstricto(
+                readChange(
+                    changes,
+                    "proporcionVisitas",
+                    getCurrentValue(
+                        itinerary,
+                        ["proporcionVisitas", "ProporcionVisitas"],
+                        null
+                    )
+                ),
+                "ProporcionVisitas"
+            );
+            const proporcionExcursiones = normalizarEnteroOpcionalEstricto(
+                readChange(
+                    changes,
+                    "proporcionExcursiones",
+                    getCurrentValue(
+                        itinerary,
+                        ["proporcionExcursiones", "ProporcionExcursiones"],
+                        null
+                    )
+                ),
+                "ProporcionExcursiones"
+            );
+            const proporcionTalleres = normalizarEnteroOpcionalEstricto(
+                readChange(
+                    changes,
+                    "proporcionTalleres",
+                    getCurrentValue(
+                        itinerary,
+                        ["proporcionTalleres", "ProporcionTalleres"],
+                        null
+                    )
+                ),
+                "ProporcionTalleres"
+            );
+            const coberturaCategorias = normalizarEnteroOpcionalEstricto(
+                readChange(
+                    changes,
+                    "coberturaCategorias",
+                    getCurrentValue(
+                        itinerary,
+                        ["coberturaCategorias", "CoberturaCategorias"],
+                        null
+                    )
+                ),
+                "CoberturaCategorias"
+            );
+
+            if (
+                [proporcionVisitas, proporcionExcursiones, proporcionTalleres].some(
+                    (value) => value !== null && value < 0
+                )
+            ) {
+                throw new Error("Las proporciones no pueden ser negativas.");
+            }
+
+            if (
+                coberturaCategorias !== null &&
+                (coberturaCategorias < 0 || coberturaCategorias > 100)
+            ) {
+                throw new Error("CoberturaCategorias debe estar entre 0 y 100.");
+            }
+
+            const updateDto = {
+                Nombre: nombre,
+                Origen: getCurrentValue(itinerary, ["origen", "Origen"], 1) ?? 1,
+                GuiaID: guiaID,
+                CantidadActividades: cantidadActividades,
+                ProporcionVisitas: proporcionVisitas,
+                ProporcionExcursiones: proporcionExcursiones,
+                ProporcionTalleres: proporcionTalleres,
+                CoberturaCategorias: coberturaCategorias,
+            };
+
+            await actualizarItinerario(itinerarioId, updateDto);
+
+            const rawSelectedStops = hasOwn(changes, "selectedStops")
+                ? changes.selectedStops
+                : changes.stops;
+            const hasStopsUpdate = Array.isArray(rawSelectedStops);
+
+            if (hasStopsUpdate) {
+                const paradasDto = construirParadasDto(rawSelectedStops);
+                await reemplazarParadasItinerario(itinerarioId, paradasDto);
+
+                if (extractItineraryId(selectedItinerary) === itinerarioId) {
+                    const updatedStops = await obtenerParadasDeItinerario(itinerarioId);
+                    setAssignedStops(Array.isArray(updatedStops) ? updatedStops : []);
+                }
+            }
+
+            const updated = await refresh();
+
+            if (updated) {
+                setSuccess("Itinerary updated successfully!");
+            } else {
+                setSuccess("Itinerary updated, but the list could not be refreshed.");
+            }
+
+            return true;
+        } catch (err) {
+            setError(err.message || "No se pudo actualizar el itinerario.");
+            return false;
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    /**
      * Carga el detalle del itinerario y las paradas asignadas en Itinerario_Parada.
      */
     async function viewItineraryDetails(itineraryId) {
@@ -299,6 +529,7 @@ export function useGuideItineraries() {
         detailLoading,
         refresh,
         createItinerary,
+        updateItinerary,
         viewItineraryDetails,
         closeItineraryDetails,
         assignStopsToItinerary,

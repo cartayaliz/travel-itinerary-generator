@@ -1,7 +1,9 @@
 
+import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import DashboardSidebar from "./DashboardSidebar";
 import Button from "../ui/Button";
+import ModificationRequestsPanel from "../guide/ModificationRequestsPanel";
 
 /**
  * Define la navegación y el cierre de sesión del guía.
@@ -9,6 +11,7 @@ import Button from "../ui/Button";
 function GuideSidebar({ onLogout }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const [showModificationRequests, setShowModificationRequests] = useState(false);
 
   const isDashboard = location.pathname === "/guia/dashboard";
   const currentTab = location.state?.tab || "My Itineraries";
@@ -59,6 +62,12 @@ function GuideSidebar({ onLogout }) {
       }),
     },
     {
+      id: "modification-requests",
+      label: "Modification Requests",
+      active: showModificationRequests,
+      onClick: () => setShowModificationRequests((current) => !current),
+    },
+    {
       id: "other-guides",
       label: "Other Guides' Itineraries",
       active: isOtherGuidesSection,
@@ -67,13 +76,21 @@ function GuideSidebar({ onLogout }) {
   ];
 
   return (
-    <DashboardSidebar
-      title="Guide Menu"
-      items={items}
-      footer={
-        <Button texto="Logout" onClick={onLogout} />
-      }
-    />
+    <>
+      <DashboardSidebar
+        title="Guide Menu"
+        items={items}
+        footer={
+          <Button texto="Logout" onClick={onLogout} />
+        }
+      />
+
+      {showModificationRequests && (
+        <ModificationRequestsPanel
+          onClose={() => setShowModificationRequests(false)}
+        />
+      )}
+    </>
   );
 }
 
