@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import Button from "../ui/Button";
 import Alerts from "../ui/Alerts";
 import {
@@ -19,23 +19,44 @@ function ValidateItinerariesTab() {
   const [exitoMsg, setExitoMsg] = useState("");
   const [selectedItinerary, setSelectedItinerary] = useState(null);
 
-  const cargarItinerarios = useCallback(async () => {
-    setCargando(true);
-    setErrorMsg("");
+  // 1. Función auxiliar que se usa cuando recargas la lista (sin poner el loading en true)
+  const refrescarLista = async () => {
     try {
       const lista = await obtenerItinerariosParaValidar();
       setItinerarios(lista);
     } catch (error) {
-      console.error("Error al cargar itinerarios para validar:", error);
       setErrorMsg(error.message || "No se pudieron cargar los itinerarios.");
-    } finally {
-      setCargando(false);
     }
-  }, []);
+  };
 
+  // 2. useEffect para la carga inicial
   useEffect(() => {
-    cargarItinerarios();
-  }, [cargarItinerarios]);
+    let ignore = false;
+
+    const fetchItinerarios = async () => {
+      try {
+        const lista = await obtenerItinerariosParaValidar();
+        if (!ignore) {
+          setItinerarios(lista);
+          setErrorMsg("");
+        }
+      } catch (error) {
+        if (!ignore) {
+          setErrorMsg(error.message || "No se pudieron cargar los itinerarios.");
+        }
+      } finally {
+        if (!ignore) {
+          setCargando(false);
+        }
+      }
+    };
+
+    fetchItinerarios();
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   const handleObservacionChange = (id, valor) => {
     setObservacionesPorId((prev) => ({ ...prev, [id]: valor }));
@@ -54,7 +75,8 @@ function ValidateItinerariesTab() {
       });
 
       setExitoMsg(`Itinerario #${id} marcado como "${etiquetaEstado}".`);
-      await cargarItinerarios();
+      // Recargamos la lista usando la función auxiliar para no mostrar el "Cargando..."
+      await refrescarLista(); 
     } catch (error) {
       console.error("Error al validar itinerario:", error);
       setErrorMsg(error.message || "No se pudo registrar la validación.");
@@ -110,6 +132,14 @@ function ValidateItinerariesTab() {
                     </span>
                   </div>
                 </div>
+                
+                <div style={{ marginTop: "1rem", width: "100%" }}>
+                  <Button
+                    texto="View Stops"
+                    onClick={() => setSelectedItinerary(it)}
+                    className="btn-primary"
+                  />
+                </div>
 
                 {puedeValidar && (
                   <div style={{ marginTop: "1rem", width: "100%" }}>
@@ -127,12 +157,6 @@ function ValidateItinerariesTab() {
                       }}
                     />
                     <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
-                      <Button
-                        texto="View Stops"
-                        onClick={() => setSelectedItinerary(it)}
-                        className="btn-primary"
-                      />
-
                       <Button
                         texto={estaEnviando ? "Saving..." : "Approve"}
                         disabled={estaEnviando}
