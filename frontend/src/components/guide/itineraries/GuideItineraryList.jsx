@@ -1,4 +1,7 @@
+import { useState } from "react";
+
 import Button from "../../ui/Button";
+import ItineraryEditor from "./ItineraryEditor";
 
 /**
  * Muestra los parámetros almacenados junto al itinerario.
@@ -50,7 +53,13 @@ function GuideItineraryList({
     emptyMessage,
     showGuide = false,
     onViewDetails,
+    editable = false,
+    availableStops = [],
+    saving = false,
+    onSave,
 }) {
+    const [editingId, setEditingId] = useState(null);
+
     if (loading) {
         return <p>Loading itineraries...</p>;
     }
@@ -59,10 +68,16 @@ function GuideItineraryList({
         return <p>{emptyMessage}</p>;
     }
 
+    const canEdit = editable && typeof onSave === "function";
+
     return (
         <div className="itinerary-list">
             {itineraries.map((itinerary) => {
-                const id = itinerary.itinerarioID ?? itinerary.ItinerarioID;
+                const id =
+                    itinerary.itinerarioID ??
+                    itinerary.ItinerarioID ??
+                    itinerary.itinerarioId ??
+                    itinerary.id;
                 const guideId = itinerary.guiaID ?? itinerary.GuiaID;
                 const name = itinerary.nombre ?? itinerary.Nombre;
 
@@ -71,12 +86,15 @@ function GuideItineraryList({
                     ?? itinerary.NombreGuia
                     ?? (guideId ? `Guide #${guideId}` : "Unknown Guide");
 
+                const isEditing = editingId === id;
+
                 return (
                     <article
                         key={id}
                         className="itinerary-card"
+                        style={{ flexWrap: "wrap", width: "100%" }}
                     >
-                        <div className="itinerary-info">
+                        <div className="itinerary-info" style={{ flex: "1 1 240px" }}>
                             <h3>{name}</h3>
 
                             {showGuide && (
@@ -88,10 +106,32 @@ function GuideItineraryList({
                             <ItineraryParameters itinerary={itinerary} />
                         </div>
 
-                        <Button
-                            texto="View details"
-                            onClick={() => onViewDetails(id)}
-                        />
+                        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                            <Button
+                                texto="View details"
+                                onClick={() => onViewDetails(id)}
+                            />
+
+                            {canEdit && (
+                                <Button
+                                    texto={isEditing ? "Close editor" : "Edit"}
+                                    onClick={() =>
+                                        setEditingId(isEditing ? null : id)
+                                    }
+                                    disabled={saving}
+                                />
+                            )}
+                        </div>
+
+                        {isEditing && canEdit && (
+                            <ItineraryEditor
+                                itinerary={itinerary}
+                                availableStops={availableStops}
+                                saving={saving}
+                                onSave={onSave}
+                                onCancel={() => setEditingId(null)}
+                            />
+                        )}
                     </article>
                 );
             })}

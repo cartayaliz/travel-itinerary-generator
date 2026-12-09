@@ -27,6 +27,17 @@ public class VisitasController : ControllerBase
 
         return turistaId;
     }
+
+    private int ObtenerGuiaId()
+    {
+        var id = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (!int.TryParse(id, out var guiaId))
+            throw new UnauthorizedAccessException("No se pudo identificar al guía autenticado.");
+
+        return guiaId;
+    }
+
     [Authorize(Roles = "JefeOperaciones")]
     [HttpGet]
     public async Task<ActionResult<IEnumerable<VisitaResponseDto>>> GetAll()
@@ -96,6 +107,27 @@ public class VisitasController : ControllerBase
         }
     }
 
+    [Authorize(Roles = "GuiaTuristico")]
+    [HttpGet("mis-itinerarios-guia")]
+    public async Task<ActionResult<IEnumerable<VisitaResponseDto>>> GetMisItinerariosGuia()
+    {
+        try
+        {
+            var guiaId = ObtenerGuiaId();
+            var visitas = await _service.GetByGuiaIdAsync(guiaId);
+
+            return Ok(visitas);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(new { mensaje = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { mensaje = ex.Message });
+        }
+    }
+
     [Authorize(Roles = "Turista")]
     [HttpGet("mis-visitas")]
     public async Task<ActionResult<IEnumerable<VisitaResponseDto>>> GetMisVisitas()
@@ -117,13 +149,27 @@ public class VisitasController : ControllerBase
         }
     }
 
-    [Authorize(Roles = "Turista")]
+    [Authorize(Roles = "Turista,GuiaTuristico")]
     [HttpPost("registrar")]
     public async Task<ActionResult> RegistrarVisita([FromBody] RegistrarVisitaDto dto)
     {
         try
         {
-            var turistaId = ObtenerTuristaId();
+            int turistaId;
+
+            if (User.IsInRole("GuiaTuristico"))
+            {
+                // Un guía registra la visita en nombre del turista indicado,
+                // siempre que esté asignado al itinerario (validado en el servicio).
+                turistaId = dto.TuristaID;
+
+                if (turistaId <= 0)
+                    throw new ArgumentException("Debes indicar un TuristaID válido.");
+            }
+            else
+            {
+                turistaId = ObtenerTuristaId();
+            }
 
             await _service.RegistrarVisitaAsync(dto, turistaId);
 

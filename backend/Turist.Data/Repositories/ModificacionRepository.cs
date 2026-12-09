@@ -49,4 +49,14 @@ public class ModificacionRepository : IModificacionRepository
             .OrderByDescending(m => m.FechaSolicitud)
             .ToListAsync();
     }
+
+    public async Task<IEnumerable<Modificacion>> GetByGuiaIdAsync(int guiaId)
+    {
+        return await _context.Modificaciones
+            .AsNoTracking()
+            .Include(m => m.Itinerario)
+            .Where(m => m.Itinerario.GuiaID == guiaId)
+            .OrderByDescending(m => m.FechaSolicitud)
+            .ToListAsync();
+    }
 }

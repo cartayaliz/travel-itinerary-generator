@@ -11,4 +11,5 @@ public interface IModificacionRepository
     Task DeleteAsync(Modificacion modificacion);
     //para que filtre por id
     Task<IEnumerable<Modificacion>> GetByTuristaIdAsync(int turistaId);
+    Task<IEnumerable<Modificacion>> GetByGuiaIdAsync(int guiaId);
 }

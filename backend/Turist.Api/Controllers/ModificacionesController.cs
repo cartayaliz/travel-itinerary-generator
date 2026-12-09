@@ -63,6 +63,68 @@ public class ModificacionesController : ControllerBase
         return turistaId;
     }
 
+    private int ObtenerGuiaId()
+    {
+        var id = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (!int.TryParse(id, out var guiaId))
+            throw new UnauthorizedAccessException("No se pudo identificar al guía autenticado.");
+
+        return guiaId;
+    }
+
+    [Authorize(Roles = "GuiaTuristico")]
+    [HttpGet("mis-solicitudes-guia")]
+    public async Task<ActionResult<IEnumerable<ModificacionResponseDto>>> GetMisSolicitudesGuia()
+    {
+        try
+        {
+            var guiaId = ObtenerGuiaId();
+            var solicitudes = await _service.GetByGuiaIdAsync(guiaId);
+
+            return Ok(solicitudes);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(new { mensaje = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { mensaje = ex.Message });
+        }
+    }
+
+    [Authorize(Roles = "GuiaTuristico")]
+    [HttpPut("{id:int}/responder")]
+    public async Task<ActionResult> Responder(
+        int id,
+        [FromBody] ResponderModificacionDto dto)
+    {
+        try
+        {
+            var guiaId = ObtenerGuiaId();
+            await _service.ResponderModificacionGuiaAsync(id, guiaId, dto.Estado);
+
+            return NoContent();
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { mensaje = ex.Message });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(new { mensaje = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { mensaje = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { mensaje = ex.Message });
+        }
+    }
+
     [Authorize(Roles = "Turista")]
     [HttpGet("mis-solicitudes")]
     public async Task<ActionResult<IEnumerable<ModificacionResponseDto>>> GetMisSolicitudes()

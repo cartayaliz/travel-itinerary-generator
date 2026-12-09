@@ -119,4 +119,18 @@ public async Task RegistrarVisitaAsync(RegistrarVisitaDto dto, int turistaId)
         v.ParadaID
     ));
 }
+
+    public async Task<IEnumerable<VisitaResponseDto>> GetByGuiaIdAsync(int guiaId)
+    {
+        var visitas = await _repository.GetByGuiaIdAsync(guiaId);
+
+        return visitas.Select(v => new VisitaResponseDto(
+            v.VisitaID,
+            v.Fecha,
+            v.Estado,
+            v.ItinerarioID,
+            v.TuristaID,
+            v.ParadaID
+        ));
+    }
 }

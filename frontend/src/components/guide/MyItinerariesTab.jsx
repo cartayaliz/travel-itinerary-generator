@@ -25,6 +25,7 @@ function MyItinerariesTab() {
     error,
     success,
     createItinerary,
+    updateItinerary,
   } = useGuideItineraries();
 
   useEffect(() => {
@@ -87,6 +88,10 @@ function MyItinerariesTab() {
           onViewDetails={(id) =>
             navigate(`/guia/itinerary/${id}`)
           }
+          editable
+          availableStops={availableStops}
+          saving={saving}
+          onSave={updateItinerary}
         />
       </div>
     </section>

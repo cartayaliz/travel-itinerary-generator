@@ -1,77 +1,16 @@
 import { useEffect, useState } from "react";
 
 import {
-    crearItinerario,
-    generarItinerarioAutomatico,
-    obtenerMisItinerarios,
     obtenerItinerarioPorId,
     obtenerParadasDeItinerario,
     asignarParadasAItinerario,
 } from "../../services/itinerarioService";
-
-const ORIGEN_ITINERARIO_MANUAL = 1;
-
-/**
- * Obtiene los itinerarios del guía autenticado.
- */
-async function consultarItinerarios() {
-    const response = await obtenerMisItinerarios();
-
-    if (!Array.isArray(response)) {
-        throw new Error("La respuesta del servidor no es válida.");
-    }
-
-    return response;
-}
-
-function normalizarParametroEntero(valor) {
-    if (valor === "" || valor == null) return null;
-    const parsed = Number(valor);
-    return Number.isInteger(parsed) ? parsed : null;
-}
-
-function extractItineraryId(item) {
-    const rawId =
-        item?.itinerarioID ??
-        item?.ItinerarioID ??
-        item?.itinerarioId ??
-        item?.ItinerarioId ??
-        item?.id ??
-        item?.Id;
-    const parsed = Number(rawId);
-    return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
-}
-
-async function resolveCreatedItineraryId(createdItinerary, itineraryName, guideId) {
-    const candidate =
-        createdItinerary?.data ??
-        createdItinerary?.itinerario ??
-        createdItinerary;
-    const directId = extractItineraryId(candidate);
-    if (directId) {
-        return directId;
-    }
-
-    const list = await consultarItinerarios();
-    const targetName = String(itineraryName ?? "").trim().toLowerCase();
-
-    const matches = list.filter((item) => {
-        const itemName = String(item?.nombre ?? item?.Nombre ?? "")
-            .trim()
-            .toLowerCase();
-        const itemGuideId = Number(item?.guiaID ?? item?.GuiaID);
-        return itemName === targetName && itemGuideId === guideId;
-    });
-
-    if (matches.length === 0) {
-        return null;
-    }
-
-    matches.sort(
-        (a, b) => (extractItineraryId(b) ?? 0) - (extractItineraryId(a) ?? 0)
-    );
-    return extractItineraryId(matches[0]);
-}
+import { createGuideItineraryRequest } from "./createGuideItinerary";
+import {
+    consultarItinerarios,
+    extractItineraryId,
+} from "./guideItineraryUtils";
+import { updateGuideItineraryRequest } from "./updateGuideItinerary";
 
 /**
  * Gestiona las operaciones de los itinerarios del guía.
@@ -135,74 +74,7 @@ export function useGuideItineraries() {
             }
 
             const isAuto = itinerary.mode === "auto";
-
-            if (isAuto) {
-                await generarItinerarioAutomatico({
-                    CantidadTotal: normalizarParametroEntero(
-                        itinerary.cantidadTotal ?? itinerary.cantidadActividades
-                    ),
-                    NivelEsfuerzoMaximo:
-                        itinerary.nivelEsfuerzoMaximo ?? null,
-                    TiposActividadPermitidos: Array.isArray(
-                        itinerary.tiposActividadPermitidos
-                    )
-                        ? itinerary.tiposActividadPermitidos
-                        : [],
-                    CoberturaCategoriasMinima:
-                        normalizarParametroEntero(
-                            itinerary.coberturaCategoriasMinima
-                        ) ?? 0,
-                    GuiaID: guideId,
-                    HoraInicio: itinerary.horaInicio ?? null,
-                    HorarioCierre: itinerary.horarioCierre ?? null,
-                });
-            } else {
-                const createdItinerary = await crearItinerario({
-                    nombre: itinerary.nombre,
-                    origen: ORIGEN_ITINERARIO_MANUAL,
-                    guiaID: guideId,
-                    cantidadActividades: normalizarParametroEntero(
-                        itinerary.cantidadActividades
-                    ),
-                    proporcionVisitas: normalizarParametroEntero(
-                        itinerary.proporcionVisitas
-                    ),
-                    proporcionExcursiones: normalizarParametroEntero(
-                        itinerary.proporcionExcursiones
-                    ),
-                    proporcionTalleres: normalizarParametroEntero(
-                        itinerary.proporcionTalleres
-                    ),
-                    coberturaCategorias: normalizarParametroEntero(
-                        itinerary.coberturaCategorias
-                    ),
-                });
-
-                const selectedStops = Array.isArray(itinerary.selectedStops)
-                    ? itinerary.selectedStops
-                    : [];
-
-                if (selectedStops.length > 0) {
-                    const createdId = await resolveCreatedItineraryId(
-                        createdItinerary,
-                        itinerary.nombre,
-                        guideId
-                    );
-
-                    if (!createdId) {
-                        throw new Error(
-                            "El itinerario se creó, pero no se recibió un ID válido para asignar las paradas."
-                        );
-                    }
-
-                    const stopsDto = selectedStops.map((stop, index) => ({
-                        ParadaID: Number(stop.paradaID ?? stop.ParadaID ?? stop.id),
-                        Orden: index + 1,
-                    }));
-
-                    await asignarParadasAItinerario(createdId, stopsDto);
-                }
-            }
+            await createGuideItineraryRequest(itinerary, guideId);
 
             const updated = await refresh();
 
@@ -228,6 +100,45 @@ export function useGuideItineraries() {
                         ? "No se pudo generar el itinerario automáticamente."
                         : "No se pudo guardar el itinerario.")
             );
+            return false;
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    /**
+     * Actualiza los datos del itinerario y, si se envían, reemplaza sus paradas.
+     *
+     * `changes.selectedStops` contiene las paradas en el orden deseado. Una
+     * lista vacía elimina todas las paradas; si se omite, las paradas no cambian.
+     */
+    async function updateItinerary(itinerary, changes = {}) {
+        setError("");
+        setSuccess("");
+        setSaving(true);
+
+        try {
+            const { itinerarioId, hasStopsUpdate } =
+                await updateGuideItineraryRequest(itinerary, changes);
+
+            if (hasStopsUpdate) {
+                if (extractItineraryId(selectedItinerary) === itinerarioId) {
+                    const updatedStops = await obtenerParadasDeItinerario(itinerarioId);
+                    setAssignedStops(Array.isArray(updatedStops) ? updatedStops : []);
+                }
+            }
+
+            const updated = await refresh();
+
+            if (updated) {
+                setSuccess("Itinerary updated successfully!");
+            } else {
+                setSuccess("Itinerary updated, but the list could not be refreshed.");
+            }
+
+            return true;
+        } catch (err) {
+            setError(err.message || "No se pudo actualizar el itinerario.");
             return false;
         } finally {
             setSaving(false);
@@ -299,6 +210,7 @@ export function useGuideItineraries() {
         detailLoading,
         refresh,
         createItinerary,
+        updateItinerary,
         viewItineraryDetails,
         closeItineraryDetails,
         assignStopsToItinerary,

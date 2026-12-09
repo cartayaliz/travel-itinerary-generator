@@ -14,4 +14,5 @@ public interface IVisitaRepository
     
     //nuevo
     Task<IEnumerable<Visita>> GetByTuristaIdAsync(int turistaId);
+    Task<IEnumerable<Visita>> GetByGuiaIdAsync(int guiaId);
 }
