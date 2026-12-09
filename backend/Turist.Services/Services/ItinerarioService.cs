@@ -42,7 +42,10 @@ public class ItinerarioService : IItinerarioService
             i.ItinerarioID, i.Nombre, i.Origen, i.FechaCreacion, i.GuiaID,
             nombresGuias.TryGetValue(i.GuiaID, out var nombreGuia) ? nombreGuia : null,
             i.CantidadActividades, i.ProporcionVisitas, i.ProporcionExcursiones,
-            i.ProporcionTalleres, i.CoberturaCategorias
+            i.ProporcionTalleres, i.CoberturaCategorias,
+            "Pendiente",
+            ""
+
         ));
     }
     /**
@@ -64,22 +67,33 @@ public class ItinerarioService : IItinerarioService
             i.ProporcionVisitas,
             i.ProporcionExcursiones,
             i.ProporcionTalleres,
-            i.CoberturaCategorias
+            i.CoberturaCategorias,
+            "Pendiente",
+            ""
+
         ));
     }
     public async Task<ItinerarioResponseDto> GetByIdAsync(int id)
     {
-        var itinerario = await _repository.GetByIdAsync(id);
+
+        var itinerario = await _repository.GetByIdWithValidacionesAsync(id);
         if (itinerario == null) throw new Exception("Itinerario no encontrado.");
 
         var guia = await _guiaRepository.GetByIdAsync(itinerario.GuiaID);
+
+
+        var ultimaValidacion = itinerario.Validaciones?
+            .OrderByDescending(v => v.FechaValidacion)
+            .FirstOrDefault();
 
         return new ItinerarioResponseDto(
             itinerario.ItinerarioID, itinerario.Nombre, itinerario.Origen,
             itinerario.FechaCreacion, itinerario.GuiaID, guia?.Nombre,
             itinerario.CantidadActividades, itinerario.ProporcionVisitas,
             itinerario.ProporcionExcursiones, itinerario.ProporcionTalleres,
-            itinerario.CoberturaCategorias
+            itinerario.CoberturaCategorias,
+            ultimaValidacion?.Estado.ToString() ?? "Pendiente", // <-- Estado
+            ultimaValidacion?.Observaciones ?? ""               // <-- Observaciones
         );
     }
     public async Task CreateAsync(ItinerarioCreateDto dto)

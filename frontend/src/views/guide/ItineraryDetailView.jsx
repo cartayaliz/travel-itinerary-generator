@@ -65,6 +65,11 @@ function ItineraryDetail() {
     cerrarSesion();
   }
 
+  /**
+ * Determinamos si el itinerario requiere ajustes
+ */
+  const requiereAjustes = itinerary?.estado === "RequiereAjustes" || itinerary?.status === "RequiereAjustes";
+
   return (
     <DashboardLayout sidebar={<GuideSidebar onLogout={handleLogout}/>}>
       <header className="main-header">
@@ -74,6 +79,16 @@ function ItineraryDetail() {
           <>
             <p>Guide: {guideName}</p>
             <p>Created: {formatDate(itinerary.fechaCreacion)}</p>
+                            <p>
+                  <strong>Status: </strong>
+                  <span className={`status ${
+                    itinerary.estado === 'Aprobado' ? 'approved' : 
+                    requiereAjustes ? 'pending' : 
+                    itinerary.estado === 'Rechazado' ? 'rejected' : ''
+                  }`}>
+                    {itinerary.estado || itinerary.status || "Pendiente"}
+                  </span>
+            </p>      
           </>
         )}
 
@@ -82,6 +97,15 @@ function ItineraryDetail() {
           onClick={() => navigate(-1)}
         />
       </header>
+
+      {requiereAjustes && itinerary?.observaciones && (
+        <div style={{ marginBottom: "2rem", marginTop: "1rem" }}>
+          <Alerts 
+            mensaje={`El Jefe de Operaciones ha solicitado cambios: "${itinerary.observaciones}"`} 
+            tipo="error" 
+          />
+        </div>
+      )}
 
       <section className="guide-section">
         <h2>Itinerary Activities</h2>

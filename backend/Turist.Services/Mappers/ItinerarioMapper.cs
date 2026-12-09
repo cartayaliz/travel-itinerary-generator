@@ -17,6 +17,15 @@ namespace Turist.Services.Mappers
 
             var nombreResuelto = nombreGuia ?? itinerario.Guia?.Nombre;
 
+            // Buscamos la última validación para obtener el estado y las observaciones reales
+            var ultimaValidacion = itinerario.Validaciones?
+                .OrderByDescending(v => v.FechaValidacion)
+                .FirstOrDefault();
+
+            // Si no hay validación, por defecto es "Pendiente" y sin observaciones
+            var estadoResuelto = ultimaValidacion != null ? ultimaValidacion.Estado.ToString() : "Pendiente";
+            var observacionesResueltas = ultimaValidacion?.Observaciones ?? "";
+
             return new ItinerarioResponseDto(
                 ItinerarioID: itinerario.ItinerarioID,
                 Nombre: itinerario.Nombre,
@@ -28,9 +37,10 @@ namespace Turist.Services.Mappers
                 ProporcionVisitas: itinerario.ProporcionVisitas ?? actividades.Count(a => a.Tipo == TipoActividad.Visita),
                 ProporcionExcursiones: itinerario.ProporcionExcursiones ?? actividades.Count(a => a.Tipo == TipoActividad.Excursion),
                 ProporcionTalleres: itinerario.ProporcionTalleres ?? actividades.Count(a => a.Tipo == TipoActividad.Taller),
-                CoberturaCategorias: itinerario.CoberturaCategorias ?? actividades.Select(a => a.CategoriaID).Distinct().Count()
+                CoberturaCategorias: itinerario.CoberturaCategorias ?? actividades.Select(a => a.CategoriaID).Distinct().Count(),
+                Estado: estadoResuelto,
+                Observaciones: observacionesResueltas
             );
-
         }
         public static MiItinerarioDto ToMiItinerarioDto(Itinerario itinerario)
         {
