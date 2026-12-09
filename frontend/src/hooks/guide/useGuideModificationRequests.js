@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 
-import { obtenerSolicitudesModificacionGuia } from "../../services/modificacionesService";
+import {
+    obtenerSolicitudesModificacionGuia,
+    responderSolicitudModificacion,
+} from "../../services/modificacionesService";
 
 function normalizarLista(response) {
     if (Array.isArray(response)) return response;
@@ -14,6 +17,7 @@ export function useGuideModificationRequests() {
     const [requests, setRequests] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [respondingId, setRespondingId] = useState(null);
 
     async function refresh() {
         setLoading(true);
@@ -28,6 +32,22 @@ export function useGuideModificationRequests() {
             return false;
         } finally {
             setLoading(false);
+        }
+    }
+
+    async function respondToRequest(modificacionID, estado) {
+        setError("");
+        setRespondingId(modificacionID);
+
+        try {
+            await responderSolicitudModificacion(modificacionID, estado);
+            await refresh();
+            return true;
+        } catch (err) {
+            setError(err.message || "No se pudo responder la solicitud.");
+            return false;
+        } finally {
+            setRespondingId(null);
         }
     }
 
@@ -60,6 +80,8 @@ export function useGuideModificationRequests() {
         requests,
         loading,
         error,
+        respondingId,
         refresh,
+        respondToRequest,
     };
 }

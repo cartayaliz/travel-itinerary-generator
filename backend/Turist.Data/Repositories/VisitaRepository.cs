@@ -57,4 +57,14 @@ public class VisitaRepository : IVisitaRepository
         .OrderByDescending(v => v.Fecha)
         .ToListAsync();
 }
+
+    public async Task<IEnumerable<Visita>> GetByGuiaIdAsync(int guiaId)
+    {
+        return await _context.Visitas
+            .AsNoTracking()
+            .Include(v => v.Itinerario)
+            .Where(v => v.Itinerario.GuiaID == guiaId)
+            .OrderByDescending(v => v.Fecha)
+            .ToListAsync();
+    }
 }

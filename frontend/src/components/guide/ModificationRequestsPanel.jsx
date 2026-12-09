@@ -24,13 +24,24 @@ function formatEstado(value) {
     return ESTADO_LABELS[value] ?? ESTADO_LABELS[Number(value)] ?? String(value);
 }
 
+function isEstado(value, numericValue, name) {
+    if (value === numericValue || value === name) return true;
+
+    const normalized = String(value ?? "").trim().toLowerCase();
+    return normalized === String(numericValue) || normalized === name.toLowerCase();
+}
+
 function getRequestId(request, index) {
+    return getModificacionId(request) ?? index;
+}
+
+function getModificacionId(request) {
     return (
         request.modificacionID ??
         request.ModificacionID ??
         request.modificacionId ??
-        request.id ??
-        index
+        request.Id ??
+        request.id
     );
 }
 
@@ -69,7 +80,14 @@ function getAnsweredAt(request) {
  * Panel lateral con las solicitudes de modificación enviadas por turistas.
  */
 function ModificationRequestsPanel({ onClose }) {
-    const { requests, loading, error, refresh } = useGuideModificationRequests();
+    const {
+        requests,
+        loading,
+        error,
+        respondingId,
+        refresh,
+        respondToRequest,
+    } = useGuideModificationRequests();
 
     return (
         <div
@@ -141,6 +159,17 @@ function ModificationRequestsPanel({ onClose }) {
                             const touristID = getTouristId(request);
                             const reason = getRequestReason(request);
                             const answeredAt = getAnsweredAt(request);
+                            const requestID = getModificacionId(request);
+                            const numericRequestID = Number(requestID);
+                            const canRespond =
+                                Number.isInteger(numericRequestID) &&
+                                numericRequestID > 0;
+                            const isResponding =
+                                respondingId != null &&
+                                String(respondingId) === String(requestID);
+                            const requestStatus = getRequestStatus(request);
+                            const isAprobada = isEstado(requestStatus, 2, "Aprobada");
+                            const isRechazada = isEstado(requestStatus, 3, "Rechazada");
 
                             return (
                                 <li
@@ -165,7 +194,7 @@ function ModificationRequestsPanel({ onClose }) {
                                                 ? `Itinerario #${itineraryID}`
                                                 : "Itinerario"}
                                         </strong>
-                                        <span>{formatEstado(getRequestStatus(request))}</span>
+                                        <span>{formatEstado(requestStatus)}</span>
                                     </div>
 
                                     {touristID != null && (
@@ -195,6 +224,35 @@ function ModificationRequestsPanel({ onClose }) {
                                             </small>
                                         </div>
                                     )}
+
+                                    <div
+                                        style={{
+                                            display: "flex",
+                                            gap: "0.5rem",
+                                            marginTop: "0.85rem",
+                                            flexWrap: "wrap",
+                                        }}
+                                    >
+                                        <Button
+                                            texto={isResponding ? "Guardando..." : "Aprobar"}
+                                            disabled={
+                                                !canRespond || isResponding || isAprobada
+                                            }
+                                            onClick={() =>
+                                                respondToRequest(numericRequestID, 2)
+                                            }
+                                        />
+                                        <Button
+                                            texto={isResponding ? "Guardando..." : "Rechazar"}
+                                            className="btn-delete"
+                                            disabled={
+                                                !canRespond || isResponding || isRechazada
+                                            }
+                                            onClick={() =>
+                                                respondToRequest(numericRequestID, 3)
+                                            }
+                                        />
+                                    </div>
                                 </li>
                             );
                         })}

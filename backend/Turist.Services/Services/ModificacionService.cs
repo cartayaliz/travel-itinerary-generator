@@ -103,7 +103,48 @@ public class ModificacionService : IModificacionService
             m.GuiaID
         ));
     }
- //=============
+    public async Task<IEnumerable<ModificacionResponseDto>> GetByGuiaIdAsync(int guiaId)
+    {
+        var modificaciones = await _repository.GetByGuiaIdAsync(guiaId);
+
+        return modificaciones.Select(m => new ModificacionResponseDto(
+            m.ModificacionID,
+            m.FechaSolicitud,
+            m.FechaRespuesta,
+            m.Estado,
+            m.Resultado,
+            m.ItinerarioID,
+            m.TuristaID,
+            m.GuiaID
+        ));
+    }
+
+    public async Task ResponderModificacionGuiaAsync(
+        int modificacionID,
+        int guiaID,
+        EstadoModificacion estado)
+    {
+        if (estado != EstadoModificacion.Aprobada && estado != EstadoModificacion.Rechazada)
+            throw new ArgumentException("El estado debe ser Aprobada o Rechazada.");
+
+        var modificacion = await _repository.GetByIdAsync(modificacionID);
+        if (modificacion == null)
+            throw new KeyNotFoundException("Modificación no encontrada.");
+
+        var itinerario = await _itinerarioRepository.GetByIdAsync(modificacion.ItinerarioID);
+        if (itinerario == null)
+            throw new KeyNotFoundException("Itinerario no encontrado.");
+
+        if (itinerario.GuiaID != guiaID)
+            throw new UnauthorizedAccessException("No puedes responder solicitudes de itinerarios de otro guía.");
+
+        modificacion.Estado = estado;
+        modificacion.FechaRespuesta = DateTime.UtcNow;
+
+        await _repository.UpdateAsync(modificacion);
+    }
+
+    //=============
     //Solicita una modificacion de un itinerario por un turista
     //===============
     public async Task SolicitarModificacionAsync(SolicitarModificacionDto dto, int turistaId)

@@ -12,3 +12,27 @@ import { apiFetch } from "./api";
 export async function obtenerSolicitudesModificacionGuia() {
     return (await apiFetch("/Modificaciones/mis-solicitudes-guia")) ?? [];
 }
+
+/**
+ * Marca una solicitud como aprobada o rechazada por el guía.
+ *
+ * @param {number} modificacionID Identificador de la solicitud.
+ * @param {number} estado 2 = Aprobada, 3 = Rechazada.
+ * @returns {Promise<null|Object>} Respuesta del servidor.
+ */
+export async function responderSolicitudModificacion(modificacionID, estado) {
+    const id = Number(modificacionID);
+
+    if (!Number.isInteger(id) || id <= 0) {
+        throw new Error("El identificador de la solicitud no es válido.");
+    }
+
+    if (estado !== 2 && estado !== 3) {
+        throw new Error("El estado debe ser Aprobada o Rechazada.");
+    }
+
+    return apiFetch(`/Modificaciones/${id}/responder`, {
+        method: "PUT",
+        body: { estado },
+    });
+}

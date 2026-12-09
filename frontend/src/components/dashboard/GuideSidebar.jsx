@@ -4,6 +4,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import DashboardSidebar from "./DashboardSidebar";
 import Button from "../ui/Button";
 import ModificationRequestsPanel from "../guide/ModificationRequestsPanel";
+import ItineraryStopsPanel from "../guide/ItineraryStopsPanel";
 
 /**
  * Define la navegación y el cierre de sesión del guía.
@@ -12,6 +13,7 @@ function GuideSidebar({ onLogout }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [showModificationRequests, setShowModificationRequests] = useState(false);
+  const [showItineraryStops, setShowItineraryStops] = useState(false);
 
   const isDashboard = location.pathname === "/guia/dashboard";
   const currentTab = location.state?.tab || "My Itineraries";
@@ -68,6 +70,12 @@ function GuideSidebar({ onLogout }) {
       onClick: () => setShowModificationRequests((current) => !current),
     },
     {
+      id: "itinerary-stops",
+      label: "Itinerary Stops",
+      active: showItineraryStops,
+      onClick: () => setShowItineraryStops((current) => !current),
+    },
+    {
       id: "other-guides",
       label: "Other Guides' Itineraries",
       active: isOtherGuidesSection,
@@ -89,6 +97,10 @@ function GuideSidebar({ onLogout }) {
         <ModificationRequestsPanel
           onClose={() => setShowModificationRequests(false)}
         />
+      )}
+
+      {showItineraryStops && (
+        <ItineraryStopsPanel onClose={() => setShowItineraryStops(false)} />
       )}
     </>
   );
