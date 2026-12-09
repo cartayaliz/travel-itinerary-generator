@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import BarGraph from "../charts/BarGraph";
+import ExportButton from '../ExportButton';
 import { obtenerSatisfaccionEsfuerzo } from "../../services/reportesService";
 import "./Reports.css";
 
@@ -72,11 +73,19 @@ function RF04() {
   );
 
   return (
+  <div id="Reporte4">
     <div className="report-card">
-      <h2>RF-04: Satisfaction and Physical Effort</h2>
-      <p style={{ color: "#666", marginBottom: "1rem" }}>
-        Tourist ratings compared against the required physical effort.
-      </p>
+      <div className="section-header">
+        <h2>RF-04: Satisfaction and Physical Effort</h2>
+        <p style={{ color: "#666", marginBottom: "1rem" }}>
+          Tourist ratings compared against the required physical effort.
+        </p>
+        <ExportButton
+                elementId="Reporte4"
+                fileName="Satisfaction-&-Physical-Effort.pdf"
+              />
+
+      </div>
 
       {loading && <p>Loading satisfaction and effort report...</p>}
       {error && <p style={{ color: "#b91c1c" }}>Error: {error}</p>}
@@ -132,6 +141,7 @@ function RF04() {
         </>
       )}
     </div>
+  </div>
   );
 }
 

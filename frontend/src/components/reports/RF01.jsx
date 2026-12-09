@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import BarGraph from "../charts/BarGraph";
 import Alerts from "../ui/Alerts";
+import ExportButton from "../ExportButton";
 import { obtenerItinerariosAutomaticosPorPaquete } from "../../services/reportesService";
 import "./Reports.css";
 
@@ -81,14 +82,20 @@ function RF_01(){
     [data]
   );
 
+
   return (
-    <div>
+    <div id="Reporte1">
       <div className="report-card">
+        <div className="section-header">
         <h2>RF-01: Generated Itineraries</h2>
         <p style={{ color: "#666", marginBottom: "1rem" }}>
           Automatically generated itineraries for a specific tour package, showing creator guide, creation date, and generation parameters.
         </p>
-
+        <ExportButton
+              elementId="Reporte1"
+              fileName="Generated-Itineraries.pdf"
+            />
+        </div>
         <form
           onSubmit={handleBuscar}
           style={{ display: "flex", gap: "0.75rem", alignItems: "center", marginBottom: "1.25rem", flexWrap: "wrap" }}
