@@ -219,3 +219,13 @@ export async function asignarTuristasAItinerario(itinerarioId, turistasDto) {
     body: turistasDto,
   });
 }
+
+/**
+ * Cancela una parada de un itinerario y busca una alternativa en el grafo.
+ */
+export async function cancelarParadaDeItinerario(data) {
+  return apiFetch("/Itinerarios/cancelar-parada", {
+    method: "POST",
+    body: data,
+  });
+}

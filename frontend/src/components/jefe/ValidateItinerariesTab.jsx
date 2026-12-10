@@ -7,6 +7,7 @@ import {
   validarItinerarioComoJefe,
 } from "../../services/validacionesService";
 import ItineraryModal from "./ItineraryModal";
+import CancelStopModal from "./CancelStopModal";
 
 function ValidateItinerariesTab() {
   const jefeId = Number(localStorage.getItem("usuarioID"));
@@ -19,7 +20,9 @@ function ValidateItinerariesTab() {
   const [exitoMsg, setExitoMsg] = useState("");
   const [selectedItinerary, setSelectedItinerary] = useState(null);
 
-  // 1. Función auxiliar que se usa cuando recargas la lista (sin poner el loading en true)
+  const [stopToManage, setStopToManage] = useState(null);
+
+  // Función auxiliar que se usa cuando recargas la lista (sin poner el loading en true)
   const refrescarLista = async () => {
     try {
       const lista = await obtenerItinerariosParaValidar();
@@ -29,7 +32,7 @@ function ValidateItinerariesTab() {
     }
   };
 
-  // 2. useEffect para la carga inicial
+  // useEffect para la carga inicial
   useEffect(() => {
     let ignore = false;
 
@@ -133,10 +136,16 @@ function ValidateItinerariesTab() {
                   </div>
                 </div>
                 
-                <div style={{ marginTop: "1rem", width: "100%" }}>
+                <div style={{ marginTop: "1rem", width: "100%", display: "flex", gap: "1rem" }}>
                   <Button
                     texto="View Stops"
                     onClick={() => setSelectedItinerary(it)}
+                    className="btn-primary"
+                  />
+
+                  <Button 
+                    texto="Manage Stops" 
+                    onClick={() => setStopToManage(it)} 
                     className="btn-primary"
                   />
                 </div>
@@ -193,6 +202,11 @@ function ValidateItinerariesTab() {
       <ItineraryModal 
         itinerario={selectedItinerary} 
         onClose={() => setSelectedItinerary(null)} 
+      />
+      <CancelStopModal 
+        itinerario={stopToManage}
+        onClose={() => setStopToManage(null)}
+        onSuccess={() => refrescarLista()} 
       />
     </>
   );
