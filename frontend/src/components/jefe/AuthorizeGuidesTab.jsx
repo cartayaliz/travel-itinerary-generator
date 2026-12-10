@@ -1,36 +1,56 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Select from "../ui/Select";
 import Button from "../ui/Button";
 import Alerts from "../ui/Alerts";
+import { obtenerTodosLosGuias } from "../../services/guiaService";
+import { obtenerTodosLosPaquetes } from "../../services/paqueteService";
+import { autorizarPaquetesAGuia } from "../../services/guiaService";
 
 /**
  * Pestaña que permite al Jefe de Operaciones autorizar a un guía 
  * para un paquete turístico específico.
  */
 function AuthorizeGuidesTab() {
-  const [guiaId, setGuiaId] = useState("");
+    const [guiaId, setGuiaId] = useState("");
   const [paqueteId, setPaqueteId] = useState("");
+  
+  const [guiasDisponibles, setGuiasDisponibles] = useState([]);
+  const [paquetesDisponibles, setPaquetesDisponibles] = useState([]);
+  
   const [mensajeExito, setMensajeExito] = useState("");
   const [mensajeError, setMensajeError] = useState("");
   const [enviando, setEnviando] = useState(false);
 
-  // Datos de prueba (Mock) - Luego se conectarán al backend
-  const guiasDisponibles = [
-    { value: "1", label: "René Díaz" },
-    { value: "2", label: "Liz Cartaya" },
-    { value: "3", label: "Charles Guía" },
-  ];
+  // 1. Cargar los guías y paquetes al montar el componente
+  useEffect(() => {
+    const cargarDatos = async () => {
+      try {
+        const [guias, paquetes] = await Promise.all([
+          obtenerTodosLosGuias(),
+          obtenerTodosLosPaquetes()
+        ]);
 
-  const paquetesDisponibles = [
-    { value: "1", label: "Havana Colonial" },
-    { value: "2", label: "Varadero Beach" },
-    { value: "3", label: "Viñales Trip" },
-  ];
-
+        // Mapeamos los datos del backend al formato que espera el <Select>
+        setGuiasDisponibles(guias.map(g => ({ 
+          value: g.usuarioID || g.guiaID, 
+          label: g.nombre 
+        })));
+        
+        setPaquetesDisponibles(paquetes.map(p => ({ 
+          value: p.paqueteID, 
+          label: p.nombre 
+        })));
+      } catch (error) {
+        console.error("Error al cargar datos:", error)
+        setMensajeError("Error al cargar guías y paquetes.");
+      }
+    };
+    cargarDatos();
+  }, []);
   /**
    * Maneja el envío del formulario para autorizar al guía.
    */
-  const handleAuthorize = async (e) => {
+    const handleAuthorize = async (e) => {
     e.preventDefault();
     setMensajeExito("");
     setMensajeError("");
@@ -43,14 +63,11 @@ function AuthorizeGuidesTab() {
     setEnviando(true);
 
     try {
-      //  Aquí irá la llamada real al backend cuando esté listo.
-      // Ejemplo: await autorizarGuiaAPaquete(guiaId, paqueteId);
+      // Llamada al backend
+      await autorizarPaquetesAGuia(guiaId, [paqueteId]);
       
-      // Simulamos éxito por ahora
-      await new Promise((resolve) => setTimeout(resolve, 800));
-      
-      const nombreGuia = guiasDisponibles.find(g => g.value === guiaId)?.label;
-      const nombrePaquete = paquetesDisponibles.find(p => p.value === paqueteId)?.label;
+    const nombreGuia = guiasDisponibles.find(g => String(g.value) === String(guiaId))?.label;
+    const nombrePaquete = paquetesDisponibles.find(p => String(p.value) === String(paqueteId))?.label;
       
       setMensajeExito(`El guía ${nombreGuia} ha sido autorizado para el paquete ${nombrePaquete}.`);
       
@@ -58,6 +75,7 @@ function AuthorizeGuidesTab() {
       setGuiaId("");
       setPaqueteId("");
     } catch (error) {
+      console.error("Error al autorizar:", error);
       setMensajeError(error.message || "Error al autorizar al guía.");
     } finally {
       setEnviando(false);

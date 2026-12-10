@@ -1,6 +1,26 @@
 import { apiFetch } from "./api";
 
 /**
+ * Obtiene la lista de todos los guías registrados.
+ */
+export async function obtenerTodosLosGuias() {
+  return apiFetch("/Guias");
+}
+
+/**
+ * Autoriza a un guía para uno o varios paquetes turísticos.
+ */
+export async function autorizarPaquetesAGuia(guiaId, paquetesIds) {
+  // Convertimos el arreglo de IDs al formato que espera el backend
+  const body = paquetesIds.map(id => ({ PaqueteID: Number(id) }));
+
+  return apiFetch(`/Guias/${guiaId}/paquetes-autorizados`, {
+    method: 'POST',
+    body: body,
+  });
+}
+
+/**
  * Obtiene los paquetes turísticos autorizados para un guía.
  *
  * @param {number} guiaId
