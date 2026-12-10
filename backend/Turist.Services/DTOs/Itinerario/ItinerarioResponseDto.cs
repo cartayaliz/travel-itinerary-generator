@@ -13,5 +13,7 @@ public record ItinerarioResponseDto(
     int? ProporcionVisitas,
     int? ProporcionExcursiones,
     int? ProporcionTalleres,
-    int? CoberturaCategorias
+    int? CoberturaCategorias,
+    string? Estado,
+    string? Observaciones
 );
