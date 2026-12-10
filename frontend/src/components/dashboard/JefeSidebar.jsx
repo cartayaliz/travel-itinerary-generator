@@ -23,6 +23,12 @@ function JefeSidebar({ activeTab, onTabChange, onLogout }) {
             active: false,
             onClick: () => navigate("/reports"),
         },
+        {
+            id: "authorize",
+            label: "Authorize Guides",
+            active: activeTab === "authorize",
+            onClick: () => onTabChange("authorize"),
+        },
     ];
 
     return (
