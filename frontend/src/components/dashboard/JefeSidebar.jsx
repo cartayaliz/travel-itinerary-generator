@@ -12,16 +12,16 @@ function JefeSidebar({ activeTab, onTabChange, onLogout }) {
 
     const items = [
         {
+            id: "create-itinerary",
+            label: "Create Itinerary",
+            active: activeTab === "create-itinerary",
+            onClick: () => onTabChange("create-itinerary"),
+        },
+        {
             id: "validate",
             label: "Validate Itineraries",
             active: activeTab === "validate",
             onClick: () => onTabChange("validate"),
-        },
-        {
-            id: "reports",
-            label: "Reports",
-            active: false,
-            onClick: () => navigate("/reports"),
         },
         {
             id: "authorize",
@@ -29,6 +29,14 @@ function JefeSidebar({ activeTab, onTabChange, onLogout }) {
             active: activeTab === "authorize",
             onClick: () => onTabChange("authorize"),
         },
+        
+        {
+            id: "reports",
+            label: "Reports",
+            active: false,
+            onClick: () => navigate("/reports"),
+        },
+        
     ];
 
     return (
