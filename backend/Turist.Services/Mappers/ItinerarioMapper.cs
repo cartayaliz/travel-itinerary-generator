@@ -39,7 +39,8 @@ namespace Turist.Services.Mappers
                 ProporcionTalleres: itinerario.ProporcionTalleres ?? actividades.Count(a => a.Tipo == TipoActividad.Taller),
                 CoberturaCategorias: itinerario.CoberturaCategorias ?? actividades.Select(a => a.CategoriaID).Distinct().Count(),
                 Estado: estadoResuelto,
-                Observaciones: observacionesResueltas
+                Observaciones: observacionesResueltas,
+                FueEditadoPorGuia: itinerario.FueEditadoPorGuia
             );
         }
         public static MiItinerarioDto ToMiItinerarioDto(Itinerario itinerario)

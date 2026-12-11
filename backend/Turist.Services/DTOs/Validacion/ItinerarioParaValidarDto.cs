@@ -10,5 +10,6 @@ public record ItinerarioParaValidarDto(
     string? NombreGuia,
     string Estado,
     string Observaciones,
-    DateTime FechaCreacion
+    DateTime FechaCreacion,
+    bool FueEditadoPorGuia
 );

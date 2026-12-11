@@ -47,7 +47,8 @@ public class ItinerarioService : IItinerarioService
             i.CantidadActividades, i.ProporcionVisitas, i.ProporcionExcursiones,
             i.ProporcionTalleres, i.CoberturaCategorias,
             "Pendiente",
-            ""
+            "",
+            i.FueEditadoPorGuia
 
         ));
     }
@@ -84,7 +85,8 @@ public class ItinerarioService : IItinerarioService
                 i.ProporcionTalleres,
                 i.CoberturaCategorias,
                 estadoResuelto,
-                ultimaValidacion?.Observaciones ?? ""
+                ultimaValidacion?.Observaciones ?? "",
+                i.FueEditadoPorGuia
             );
         });
     }
@@ -108,7 +110,8 @@ public class ItinerarioService : IItinerarioService
             itinerario.ProporcionExcursiones, itinerario.ProporcionTalleres,
             itinerario.CoberturaCategorias,
             ultimaValidacion?.Estado.ToString() ?? "Pendiente", // Estado
-            ultimaValidacion?.Observaciones ?? ""               // Observaciones
+            ultimaValidacion?.Observaciones ?? "",              // Observaciones
+            itinerario.FueEditadoPorGuia
         );
     }
     public async Task CreateAsync(ItinerarioCreateDto dto)
@@ -142,6 +145,11 @@ public class ItinerarioService : IItinerarioService
         itinerario.ProporcionExcursiones = dto.ProporcionExcursiones;
         itinerario.ProporcionTalleres = dto.ProporcionTalleres;
         itinerario.CoberturaCategorias = dto.CoberturaCategorias;
+
+        // Actualizamos fecha
+        itinerario.FechaCreacion = DateTime.UtcNow;
+
+        itinerario.FueEditadoPorGuia = true;
 
         // Borramos las validaciones anteriores para que vuelva a estar Pendiente
         await _validacionRepository.EliminarValidacionesPorItinerarioIdAsync(id);

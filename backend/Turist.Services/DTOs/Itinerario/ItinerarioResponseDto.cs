@@ -15,5 +15,6 @@ public record ItinerarioResponseDto(
     int? ProporcionTalleres,
     int? CoberturaCategorias,
     string? Estado,
-    string? Observaciones
+    string? Observaciones,
+    bool FueEditadoPorGuia
 );

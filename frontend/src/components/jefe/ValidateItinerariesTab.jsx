@@ -94,6 +94,15 @@ function ValidateItinerariesTab() {
     return "pending";
   };
 
+  // Ordenamos los itinerarios por fecha (del más reciente al más antiguo)
+  const itinerariosOrdenados = [...itinerarios].sort((a, b) => {
+  
+    const fechaA = new Date(a.fechaCreacion || a.FechaCreacion || 0).getTime();
+    const fechaB = new Date(b.fechaCreacion || b.FechaCreacion || 0).getTime();
+    return fechaB - fechaA; // Orden descendente
+  });
+
+
   return (
     <>
       <header className="main-header">
@@ -109,7 +118,7 @@ function ValidateItinerariesTab() {
         <p>No hay itinerarios registrados para validar.</p>
       ) : (
         <div className="itinerary-list">
-          {itinerarios.map((it) => {
+          {itinerariosOrdenados.map((it) => {
             const puedeValidar = it.status === "EnRevision" || it.status === "RequiereAjustes";
             const estaEnviando = enviandoId === it.id;
 
@@ -121,7 +130,23 @@ function ValidateItinerariesTab() {
               >
                 <div style={{ display: "flex", justifyContent: "space-between", width: "100%" }}>
                   <div className="itinerary-info">
-                    <h3>{it.name}</h3>
+                    <h3>
+                      {it.name}
+                      {/* Evaluamos el campo del backend */}
+                      {it.fueEditadoPorGuia && (
+                        <span style={{
+                          marginLeft: "10px",
+                          backgroundColor: "#fef3c7",
+                          color: "#92400e",
+                          padding: "2px 8px",
+                          borderRadius: "12px",
+                          fontSize: "0.75rem",
+                          fontWeight: "bold"
+                        }}>
+                          ⚠️ Editado por el Guía
+                        </span>
+                      )}
+                    </h3>
                     <p>Guide: {it.guide}</p>
                     {it.observaciones && (
                       <p style={{ fontSize: "0.9rem", opacity: 0.85 }}>
