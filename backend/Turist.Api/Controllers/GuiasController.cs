@@ -8,11 +8,25 @@ namespace Turist.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Roles = "JefeOperaciones, admin")]
+
 public class GuiasController : ControllerBase
 {
     private readonly IGuiaService _service;
 
     public GuiasController(IGuiaService service) => _service = service;
+
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<GuiaResponseDto>>> GetAll()
+    {
+        try
+        {
+            return Ok(await _service.GetAllAsync());
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, ex.Message);
+        }
+    }
 
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] GuiaCreateDto dto)
