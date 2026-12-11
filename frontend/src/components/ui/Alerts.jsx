@@ -2,7 +2,10 @@ import "../../styles/Alerts.css";
 
 function Alerts({ mensaje , tipo = "error" }) {
   if (!mensaje) return null; // Si no hay mensaje, no dibuja nada
-   const claseCSS = tipo === "exito" ? "alert-exito" : "alert-error";
+   // Determinamos la clase CSS según el tipo
+  let claseCSS = "alert-error";
+  if (tipo === "exito") claseCSS = "alert-exito";
+  if (tipo === "warning") claseCSS = "alert-warning";
   return <div className={`alert-mensaje ${claseCSS}`}>{mensaje}</div>;
  
 }

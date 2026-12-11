@@ -18,6 +18,7 @@ function ValidateItinerariesTab() {
   const [enviandoId, setEnviandoId] = useState(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [exitoMsg, setExitoMsg] = useState("");
+  const [tipoExito, setTipoExito] = useState("exito"); // <--- NUEVO ESTADO
   const [selectedItinerary, setSelectedItinerary] = useState(null);
 
   const [stopToManage, setStopToManage] = useState(null);
@@ -70,6 +71,15 @@ function ValidateItinerariesTab() {
     setExitoMsg("");
     setEnviandoId(id);
 
+    // 🚨 NUEVO: Definimos el color del mensaje según la acción
+    if (estadoEnum === ESTADO_VALIDACION.Rechazado) {
+      setTipoExito("error"); // Rojo
+    } else if (estadoEnum === ESTADO_VALIDACION.RequiereAjustes) {
+      setTipoExito("warning"); // Amarillo
+    } else {
+      setTipoExito("exito"); // Verde
+    }
+
     try {
       await validarItinerarioComoJefe(jefeId, {
         itinerarioId: id,
@@ -78,7 +88,7 @@ function ValidateItinerariesTab() {
       });
 
       setExitoMsg(`Itinerario #${id} marcado como "${etiquetaEstado}".`);
-      // Recargamos la lista usando la función auxiliar para no mostrar el "Cargando..."
+      // Recargamos la lista
       await refrescarLista(); 
     } catch (error) {
       console.error("Error al validar itinerario:", error);
@@ -96,12 +106,10 @@ function ValidateItinerariesTab() {
 
   // Ordenamos los itinerarios por fecha (del más reciente al más antiguo)
   const itinerariosOrdenados = [...itinerarios].sort((a, b) => {
-  
     const fechaA = new Date(a.fechaCreacion || a.FechaCreacion || 0).getTime();
     const fechaB = new Date(b.fechaCreacion || b.FechaCreacion || 0).getTime();
     return fechaB - fechaA; // Orden descendente
   });
-
 
   return (
     <>
@@ -110,7 +118,11 @@ function ValidateItinerariesTab() {
         <p>Review and approve generated itineraries</p>
       </header>
 
-      <Alerts mensaje={errorMsg || exitoMsg} />
+      {/* Alerta para errores del sistema (roja) */}
+      {errorMsg && <Alerts mensaje={errorMsg} tipo="error" />}
+      
+      {/* Alerta dinámica según la acción (verde/rojo/amarillo) */}
+      {exitoMsg && <Alerts mensaje={exitoMsg} tipo={tipoExito} />}
 
       {cargando ? (
         <p>Cargando itinerarios...</p>
@@ -132,7 +144,7 @@ function ValidateItinerariesTab() {
                   <div className="itinerary-info">
                     <h3>
                       {it.name}
-                      {/* Evaluamos el campo del backend */}
+                      {/* Etiqueta de Editado por el Guía */}
                       {it.fueEditadoPorGuia && (
                         <span style={{
                           marginLeft: "10px",
