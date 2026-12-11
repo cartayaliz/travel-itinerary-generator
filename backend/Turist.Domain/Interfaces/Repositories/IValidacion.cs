@@ -9,4 +9,6 @@ public interface IValidacionRepository
     Task AddAsync(Validacion validacion);
     Task UpdateAsync(Validacion validacion);
     Task DeleteAsync(Validacion validacion);
+
+    Task EliminarValidacionesPorItinerarioIdAsync(int itinerarioId);
 }

@@ -115,12 +115,33 @@ function GuideItineraryList({
                             {canEdit && (
                                 <Button
                                     texto={isEditing ? "Close editor" : "Edit"}
-                                    onClick={() =>
-                                        setEditingId(isEditing ? null : id)
+                                    onClick={() => {
+
+                                        console.log("Datos del itinerario al editar:", itinerary);
+                                    // Si ya está abierto, simplemente lo cerramos
+                                    if (isEditing) {
+                                        setEditingId(null);
+                                        return;
                                     }
+
+                                    // Verificamos el estado.
+                                    const estadoActual = itinerary.estado || itinerary.status;
+                                    const estaAprobado = estadoActual === "Aprobado" || estadoActual === "Approved";
+
+                                    // Si está aprobado, mostramos advertencia
+                                    if (estaAprobado) {
+                                        const confirmar = window.confirm(
+                                        "⚠️ Este itinerario ya está Aprobado.\n\nSi lo editas, volverá a estar Pendiente de revisión por el Jefe de Operaciones.\n\n¿Deseas continuar?"
+                                        );
+                                        if (!confirmar) return; // Si cancela, no abrimos el editor
+                                    }
+
+                                    // Si confirma la edicion o no estaba aprobado, abrimos el editor
+                                    setEditingId(id);
+                                    }}
                                     disabled={saving}
                                 />
-                            )}
+                                )}
                         </div>
 
                         {isEditing && canEdit && (
