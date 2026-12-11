@@ -9,6 +9,8 @@ import ValidateItinerariesTab from "../../components/jefe/ValidateItinerariesTab
 
 import AuthorizeGuidesTab from "../../components/jefe/AuthorizeGuidesTab";
 
+import CreateItineraryTab from "../../components/jefe/CreateItineraryTab";
+
 
 /**
  * Compone el panel del jefe de operaciones.
@@ -35,6 +37,7 @@ function JefeDashboard() {
     >
       {activeTab === "validate" && <ValidateItinerariesTab />}
       {activeTab === "authorize" && <AuthorizeGuidesTab />}
+      {activeTab === "create-itinerary" && <CreateItineraryTab />}
     </DashboardLayout>
   );
 }
