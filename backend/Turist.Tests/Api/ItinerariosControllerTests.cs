@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NSubstitute;
 using Turist.Api.Controllers;
@@ -6,6 +7,7 @@ using Turist.Domain.Models;
 using Turist.Services.DTOs.Itinerario;
 using Turist.Services.DTOs.Parada;
 using Turist.Services.Interfaces;
+using Turist.Services.Interfaces.Itinerarios;
 using Xunit;
 
 namespace Turist.Tests.Api;
@@ -14,7 +16,7 @@ public class ItinerariosControllerTests
 {
     private static ItinerarioResponseDto CrearDto(int id = 1) =>
         new(id, "Ruta 1", OrigenItinerario.Manual, new DateTime(2026, 1, 1),
-            1, "Guía 1", 2, 1, 1, 0, 2, "Pendiente", "");
+            1, "Guía 1", 2, 1, 1, 0, 2, "Pendiente", "", false);
 
     private static ItinerarioCreateDto CrearCreateDto() =>
         new("Ruta 1", OrigenItinerario.Manual, 1, 2, 1, 1, 0, 2);
@@ -83,7 +85,7 @@ public class ItinerariosControllerTests
         // Arrange
         var service = Substitute.For<IItinerarioService>();
         service.GetByIdAsync(99).Returns(
-            Task.FromException<ItinerarioResponseDto>(new Exception("Itinerario no encontrado")));
+            Task.FromException<ItinerarioResponseDto>(new KeyNotFoundException("Itinerario no encontrado")));
         var controlador = CrearControlador(service);
 
         // Act
@@ -215,6 +217,23 @@ public class ItinerariosControllerTests
     }
 
     [Fact]
+    public async Task Update_CuandoNoExiste_DevuelveNotFound()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        service.UpdateAsync(Arg.Any<int>(), Arg.Any<ItinerarioCreateDto>()).Returns(
+            Task.FromException(new KeyNotFoundException("Itinerario no encontrado.")));
+        var controlador = CrearControlador(service);
+
+        // Act
+        var resultado = await controlador.Update(99, CrearCreateDto());
+
+        // Assert
+        var notFound = Assert.IsType<NotFoundObjectResult>(resultado);
+        Assert.Equal("Itinerario no encontrado.", notFound.Value);
+    }
+
+    [Fact]
     public async Task Delete_CuandoElServicioResponde_DevuelveNoContent()
     {
         // Arrange
@@ -236,7 +255,7 @@ public class ItinerariosControllerTests
         // Arrange
         var service = Substitute.For<IItinerarioService>();
         service.DeleteAsync(99).Returns(
-            Task.FromException(new Exception("Itinerario no encontrado")));
+            Task.FromException(new KeyNotFoundException("Itinerario no encontrado")));
         var controlador = CrearControlador(service);
 
         // Act
@@ -312,6 +331,25 @@ public class ItinerariosControllerTests
 
         // Assert
         Assert.IsType<BadRequestObjectResult>(resultado);
+    }
+
+    [Fact]
+    public async Task AsignarPaquetes_CuandoElGuiaNoEstaAutorizado_DevuelveForbidden()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        service.AsignarPaquetesAsync(Arg.Any<int>(), Arg.Any<List<AsignarPaqueteAItinerarioDto>>())
+            .Returns(Task.FromException(
+                new UnauthorizedAccessException("El guía con ID 3 no está autorizado para el paquete 8.")));
+        var controlador = CrearControlador(service);
+
+        // Act
+        var resultado = await controlador.AsignarPaquetes(1, [new(8)]);
+
+        // Assert
+        var forbidden = Assert.IsType<ObjectResult>(resultado);
+        Assert.Equal(StatusCodes.Status403Forbidden, forbidden.StatusCode);
+        Assert.Equal("El guía con ID 3 no está autorizado para el paquete 8.", forbidden.Value);
     }
 
     [Fact]
@@ -416,6 +454,28 @@ public class ItinerariosControllerTests
         // Assert
         var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
         Assert.Equal("No hay paradas suficientes",
+            ControllerTestHelper.Propiedad(badRequest.Value, "mensaje"));
+    }
+
+    [Fact]
+    public async Task GenerarAutomatico_CuandoLaCantidadEsInvalida_DevuelveBadRequest()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        service.GenerarItinerarioAutomaticoAsync(Arg.Any<ItineraryGenerationParametersDto>())
+            .Returns(Task.FromException<Itinerario>(
+                new ArgumentException("La cantidad total debe ser mayor a cero.")));
+        var controlador = CrearControlador(service);
+        var dto = new ItineraryGenerationParametersDto(
+            0, NivelEsfuerzo.Medio, [TipoActividad.Visita], 1, 1,
+            new TimeOnly(9, 0), new TimeOnly(17, 0));
+
+        // Act
+        var resultado = await controlador.GenerarAutomatico(dto);
+
+        // Assert
+        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
+        Assert.Equal("La cantidad total debe ser mayor a cero.",
             ControllerTestHelper.Propiedad(badRequest.Value, "mensaje"));
     }
 

@@ -8,8 +8,10 @@ using Turist.Data;
 using Turist.Data.Repositories;
 using Turist.Domain.Interfaces.Repositories;
 using Turist.Services.Interfaces;
+using Turist.Services.Interfaces.Itinerarios;
 using Turist.Services.Security;
 using Turist.Services.Services;
+using Turist.Services.Services.Itinerarios;
 
 // Carga las variables del archivo .env antes de configurar la aplicación.
 DotNetEnv.Env.Load("../../.env");
@@ -129,6 +131,11 @@ builder.Services.AddScoped<ITuristaService, TuristaService>();
 builder.Services.AddScoped<IGuiaService, GuiaService>();
 builder.Services.AddScoped<IJefeService, JefeService>();
 builder.Services.AddScoped<IPaqueteTuristicoService, PaqueteTuristicoService>();
+builder.Services.AddScoped<IItinerarioCrudService, ItinerarioCrudService>();
+builder.Services.AddScoped<IItinerarioConsultaService, ItinerarioConsultaService>();
+builder.Services.AddScoped<IItinerarioAsignacionService, ItinerarioAsignacionService>();
+builder.Services.AddScoped<IItinerarioGeneracionService, ItinerarioGeneracionService>();
+builder.Services.AddScoped<IItinerarioReemplazoService, ItinerarioReemplazoService>();
 builder.Services.AddScoped<IItinerarioService, ItinerarioService>();
 builder.Services.AddScoped<IVisitaService, VisitaService>();
 builder.Services.AddScoped<IModificacionService, ModificacionService>();

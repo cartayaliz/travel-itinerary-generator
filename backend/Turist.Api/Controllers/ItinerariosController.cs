@@ -1,12 +1,12 @@
 using Microsoft.AspNetCore.Mvc;
 using Turist.Services.DTOs.Itinerario;
-using Turist.Services.Interfaces;
+using Turist.Services.Interfaces.Itinerarios;
 using Turist.Services.Mappers;
 using Turist.Services.DTOs.Parada;
 using Microsoft.AspNetCore.Authorization;
+
 namespace Turist.Api.Controllers;
 
-using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 /// <summary>
 /// Controlador de gestión de itinerarios.
@@ -46,7 +46,8 @@ public class ItinerariosController : ControllerBase
     public async Task<ActionResult<ItinerarioResponseDto>> GetById(int id)
     {
         try { return Ok(await _service.GetByIdAsync(id)); }
-        catch (Exception ex) { return NotFound(ex.Message); }
+        catch (KeyNotFoundException ex) { return NotFound(ex.Message); }
+        catch (Exception ex) { return StatusCode(500, ex.Message); }
     }
 
     /// <summary>
@@ -92,6 +93,7 @@ public class ItinerariosController : ControllerBase
     public async Task<ActionResult> Update(int id, [FromBody] ItinerarioCreateDto dto)
     {
         try { await _service.UpdateAsync(id, dto); return NoContent(); }
+        catch (KeyNotFoundException ex) { return NotFound(ex.Message); }
         catch (Exception ex) { return BadRequest(ex.Message); }
     }
 
@@ -104,7 +106,8 @@ public class ItinerariosController : ControllerBase
     public async Task<ActionResult> Delete(int id)
     {
         try { await _service.DeleteAsync(id); return NoContent(); }
-        catch (Exception ex) { return NotFound(ex.Message); }
+        catch (KeyNotFoundException ex) { return NotFound(ex.Message); }
+        catch (Exception ex) { return StatusCode(500, ex.Message); }
     }
     //==============
     // Endpoint para asignar paradas
@@ -119,6 +122,8 @@ public class ItinerariosController : ControllerBase
     public async Task<ActionResult> AsignarParadas(int id, [FromBody] List<AsignarParadaAItinerarioDto> dto)
     {
         try { await _service.AsignarParadasAsync(id, dto); return Ok(new { mensaje = "Paradas asignadas" }); }
+        catch (KeyNotFoundException ex) { return NotFound(ex.Message); }
+        catch (InvalidOperationException ex) { return BadRequest(ex.Message); }
         catch (Exception ex) { return BadRequest(ex.Message); }
     }
     //==============
@@ -134,6 +139,9 @@ public class ItinerariosController : ControllerBase
     public async Task<ActionResult> AsignarPaquetes(int id, [FromBody] List<AsignarPaqueteAItinerarioDto> dto)
     {
         try { await _service.AsignarPaquetesAsync(id, dto); return Ok(new { mensaje = "Paquetes asignados" }); }
+        catch (KeyNotFoundException ex) { return NotFound(ex.Message); }
+        catch (UnauthorizedAccessException ex) { return StatusCode(StatusCodes.Status403Forbidden, ex.Message); }
+        catch (InvalidOperationException ex) { return BadRequest(ex.Message); }
         catch (Exception ex) { return BadRequest(ex.Message); }
     }
     //==============
@@ -181,6 +189,10 @@ public class ItinerariosController : ControllerBase
             var responseDto = ItinerarioMapper.ToResponseDto(itinerarioCreado);
 
             return Ok(responseDto);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { mensaje = ex.Message });
         }
         catch (InvalidOperationException ex)
         {

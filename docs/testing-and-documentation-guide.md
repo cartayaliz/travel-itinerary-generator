@@ -19,7 +19,8 @@ XML documentation exists in only **4 files**:
 
 - `Turist.Domain/Graph/WeightedGraph.cs`
 - `Turist.Data/Repositories/ReporteRepository.cs`
-- `Turist.Services/Services/ItinerarioService.cs`
+- `Turist.Services/Services/Itinerarios/ItinerarioService.cs` (fachada) y sus
+  servicios enfocados en la misma carpeta
 - `Turist.Api/Controllers/ItinerariosController.cs`
 
 The goal is not 100 % coverage. The goal is:
@@ -198,7 +199,7 @@ Order by business risk, not by file name:
 
 | Priority | Service | Why | Minimum cases |
 | --- | --- | --- | --- |
-| 1 | `ItinerarioService` | 13 methods, generation + cancellation + assignments | happy path per method, not found, unauthorized guide, invalid stop, cancellation fallback |
+| 1 | `ItinerarioService` (fachada) + `ItinerarioCrud/Consulta/Asignacion/Generacion/ReemplazoService` | 14 operations split by responsibility (generation + cancellation + assignments + CRUD) | happy path per method, not found, unauthorized guide, invalid stop, cancellation fallback |
 | 2 | `ModificacionService` | approval/rejection workflow and state transitions | request, response, invalid state, wrong owner |
 | 3 | `ValidacionService` | jefe workflow and itinerary status | create/update, invalid state, not found |
 | 4 | `VisitaService` | assignment and duplicate-visit rules | register OK, not assigned, duplicate |
@@ -415,5 +416,12 @@ After that, repeat the same pattern for `ItinerarioService` and
       (no interface) has full XML docs. Verified with `-p:NoWarn=`: 0 CS1591
       warnings remain in `Turist.Services/Services`.
 - [ ] Document DTOs and request/response records.
+- [x] Split `ItinerarioService` (466 lines, 14 methods, 5 responsibilities) into
+      five focused services behind a Facade dispatcher in
+      `Services/Itinerarios/`, extract DTO mapping into `ItinerarioMapper` and
+      `ReporteMapper`, and replace `throw new Exception` with typed exceptions
+      (`KeyNotFoundException`, `InvalidOperationException`,
+      `UnauthorizedAccessException`) in the touched services; controller catch
+      blocks aligned to the new contracts.
 - [ ] Document domain models, enums and report records.
 - [ ] Document `Turist.Data` and `Turist.Api`, then remove the `CS1591` suppression.
