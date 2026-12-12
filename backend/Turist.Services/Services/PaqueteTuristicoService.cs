@@ -5,21 +5,27 @@ using Turist.Services.Interfaces;
 
 namespace Turist.Services.Services;
 
+/// <summary>
+/// Implementación de <see cref="IPaqueteTuristicoService"/>.
+/// </summary>
 public class PaqueteTuristicoService : IPaqueteTuristicoService
 {
     private readonly IPaqueteTuristicoRepository _repository;
 
+    /// <summary>Inicializa una nueva instancia de <see cref="PaqueteTuristicoService"/>.</summary>
     public PaqueteTuristicoService(IPaqueteTuristicoRepository repository)
     {
         _repository = repository;
     }
 
+    /// <inheritdoc/>
     public async Task<IEnumerable<PaqueteResponseDto>> GetAllAsync()
     {
         var paquetes = await _repository.GetAllAsync();
         return paquetes.Select(p => new PaqueteResponseDto(p.PaqueteID, p.Nombre, p.Destino));
     }
 
+    /// <inheritdoc/>
     public async Task<PaqueteResponseDto> GetByIdAsync(int id)
     {
         var paquete = await _repository.GetByIdAsync(id);
@@ -27,12 +33,14 @@ public class PaqueteTuristicoService : IPaqueteTuristicoService
         return new PaqueteResponseDto(paquete.PaqueteID, paquete.Nombre, paquete.Destino);
     }
 
+    /// <inheritdoc/>
     public async Task CreateAsync(PaqueteCreateDto dto)
     {
         var paquete = new PaqueteTuristico { Nombre = dto.Nombre, Destino = dto.Destino };
         await _repository.AddAsync(paquete);
     }
 
+    /// <inheritdoc/>
     public async Task UpdateAsync(int id, PaqueteCreateDto dto)
     {
         var paquete = await _repository.GetByIdAsync(id);
@@ -42,6 +50,7 @@ public class PaqueteTuristicoService : IPaqueteTuristicoService
         await _repository.UpdateAsync(paquete);
     }
 
+    /// <inheritdoc/>
     public async Task DeleteAsync(int id)
     {
         var paquete = await _repository.GetByIdAsync(id);
@@ -49,6 +58,7 @@ public class PaqueteTuristicoService : IPaqueteTuristicoService
         await _repository.DeleteAsync(paquete);
     }
 
+    /// <inheritdoc/>
     public async Task AsignarCategoriasAsync(int paqueteId, List<int> categoriasIds)
     {
         await _repository.LimpiarCategoriasAsync(paqueteId);

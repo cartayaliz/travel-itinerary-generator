@@ -3,8 +3,20 @@ using System.Text.Json;
 
 namespace Turist.Services.Services;
 
+/// <summary>
+/// Utilidades para almacenar en caché distribuida valores serializados en JSON.
+/// </summary>
 public static class CacheHelper
 {
+    /// <summary>
+    /// Obtiene un valor de la caché o lo calcula con <paramref name="factory"/> y lo guarda.
+    /// </summary>
+    /// <typeparam name="T">Tipo del valor almacenado.</typeparam>
+    /// <param name="cache">Caché distribuida donde se busca y guarda el valor.</param>
+    /// <param name="key">Clave de la entrada de caché.</param>
+    /// <param name="factory">Función que calcula el valor cuando no está en caché.</param>
+    /// <param name="ttl">Tiempo de vida de la entrada cuando se guarda.</param>
+    /// <returns>El valor recuperado o calculado.</returns>
     public static async Task<T> GetOrCreateAsync<T>(
         this IDistributedCache cache,
         string key,

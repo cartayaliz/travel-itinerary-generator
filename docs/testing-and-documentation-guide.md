@@ -410,7 +410,10 @@ After that, repeat the same pattern for `ItinerarioService` and
 - [x] Fix `CS1573` in `ItinerarioService.RecalcularMetricasItinerarioAsync`
       (missing `<param>` tags).
 - [x] Verify build is warning-free and the 72 tests still pass.
-- [ ] Document service implementations using `<inheritdoc/>`.
+- [x] Document all 16 service implementations in `Turist.Services/Services` using
+      `<inheritdoc/>`, class summaries and constructor summaries. `CacheHelper`
+      (no interface) has full XML docs. Verified with `-p:NoWarn=`: 0 CS1591
+      warnings remain in `Turist.Services/Services`.
 - [ ] Document DTOs and request/response records.
 - [ ] Document domain models, enums and report records.
 - [ ] Document `Turist.Data` and `Turist.Api`, then remove the `CS1591` suppression.

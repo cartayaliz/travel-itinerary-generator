@@ -5,17 +5,23 @@ using Turist.Services.Interfaces;
 using Turist.Domain.Graph;
 using Turist.Domain.Distances;
 namespace Turist.Services.Services;
+
+/// <summary>
+/// Implementación de <see cref="IItineraryGenerationStrategy"/>.
+/// </summary>
 public class CriteriosItineraryGenerationStrategy : IItineraryGenerationStrategy
     {
         private readonly IParadaRepository _paradaRepository;
         private readonly ITransportWebService _transportWebService;
 
+        /// <summary>Inicializa una nueva instancia de <see cref="CriteriosItineraryGenerationStrategy"/>.</summary>
         public CriteriosItineraryGenerationStrategy(IParadaRepository paradaRepository, ITransportWebService transportWebService)
         {
             _paradaRepository = paradaRepository;
             _transportWebService = transportWebService;
         }
 
+        /// <inheritdoc/>
         public async Task<IEnumerable<Parada>> GenerateAsync(ItineraryGenerationParametersDto dto)
         {
             //Obtener todas las paradas (incluye actividades y atracciones)
