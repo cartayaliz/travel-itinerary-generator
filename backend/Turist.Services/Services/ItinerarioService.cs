@@ -389,7 +389,8 @@ public class ItinerarioService : IItinerarioService
     /// a partir de las paradas actuales del itinerario.
     /// </summary>
     /// <param name="itinerario">Itinerario cuyas métricas estadísticas deben actualizarse.</param>
-
+    /// <param name="paradaCanceladaId">Parada que se retira del itinerario.</param>
+    /// <param name="nuevaParadaId">Parada que reemplaza a la cancelada.</param>
     private async Task RecalcularMetricasItinerarioAsync(Itinerario itinerario, int paradaCanceladaId,
         int nuevaParadaId)
     {
