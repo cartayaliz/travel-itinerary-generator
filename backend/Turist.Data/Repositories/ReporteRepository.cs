@@ -6,10 +6,17 @@ using Turist.Domain.Reportes;
 
 namespace Turist.Data.Repositories;
 
+/// <summary>
+/// Repositorio EF Core que materializa las consultas de reportes.
+/// </summary>
 public class ReporteRepository : IReporteRepository
 {
     private readonly TuristDbContext _context;
 
+    /// <summary>
+    /// Crea el repositorio con el contexto de base de datos indicado.
+    /// </summary>
+    /// <param name="context">Contexto de Entity Framework Core.</param>
     public ReporteRepository(TuristDbContext context) => _context = context;
 
     /// <summary>
@@ -235,8 +242,9 @@ public class ReporteRepository : IReporteRepository
             .Take(10)
             .ToListAsync();
     }
-    /// REPORTE 6: Compara el desempeño de los turistas que solicitaron una modificación del itinerario 
-    /// con el promedio general de valoraciones de sus respectivos grupos de viaje para esos mismos paquetes turísticos.
+    /// <summary>
+    /// Compara las valoraciones de los turistas que solicitaron una modificación del itinerario
+    /// con el promedio de su grupo de viaje para los mismos paquetes turísticos.
     /// </summary>
     public async Task<IEnumerable<ReporteComparacionModificacion>> GetComparacionModificacionesGrupoAsync()
     {
