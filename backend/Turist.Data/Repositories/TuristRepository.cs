@@ -4,43 +4,56 @@ using Turist.Domain.Models;
 
 namespace Turist.Data.Repositories;
 
+/// <summary>
+/// Repositorio EF Core para los turistas.
+/// </summary>
 public class TuristaRepository : ITuristaRepository
 {
     private readonly TuristDbContext _context;
 
+    /// <summary>
+    /// Crea el repositorio con el contexto de base de datos indicado.
+    /// </summary>
+    /// <param name="context">Contexto de Entity Framework Core.</param>
     public TuristaRepository(TuristDbContext context)
     {
         _context = context;
     }
 
+    /// <inheritdoc/>
     public async Task<IEnumerable<Usuario>> GetAllAsync()
     {
         return await _context.Usuarios.OfType<Turista>().ToListAsync();
     }
 
+    /// <inheritdoc/>
     public async Task<Usuario?> GetByIdAsync(int id)
     {
         return await _context.Usuarios.OfType<Turista>().FirstOrDefaultAsync(t => t.UsuarioID == id);
     }
 
+    /// <inheritdoc/>
     public async Task AddAsync(Usuario usuario)
     {
         await _context.Usuarios.AddAsync(usuario);
         await _context.SaveChangesAsync();
     }
 
+    /// <inheritdoc/>
     public async Task UpdateAsync(Usuario usuario)
     {
         _context.Usuarios.Update(usuario);
         await _context.SaveChangesAsync();
     }
 
+    /// <inheritdoc/>
     public async Task DeleteAsync(Usuario usuario)
     {
         _context.Usuarios.Remove(usuario);
         await _context.SaveChangesAsync();
     }
 
+    /// <inheritdoc/>
     public async Task LimpiarPaquetesAsync(int turistaId)
     {
         var paquetes = await _context.Turista_Paquetes.Where(tp => tp.TuristaID == turistaId).ToListAsync();
@@ -51,6 +64,7 @@ public class TuristaRepository : ITuristaRepository
         }
     }
 
+    /// <inheritdoc/>
     public async Task AsignarPaquetesAsync(List<Turista_Paquete> paquetes)
     {
         await _context.Turista_Paquetes.AddRangeAsync(paquetes);

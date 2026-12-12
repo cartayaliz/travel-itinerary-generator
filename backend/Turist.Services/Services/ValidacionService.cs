@@ -6,16 +6,22 @@ using Turist.Domain.Enums;
 
 namespace Turist.Services.Services;
 
+/// <summary>
+/// Implementación de <see cref="IValidacionService"/>.
+/// </summary>
 public class ValidacionService : IValidacionService
 {
     private readonly IValidacionRepository _repository;
     private readonly IItinerarioRepository _ItinerarioRepository;
+
+    /// <summary>Inicializa una nueva instancia de <see cref="ValidacionService"/>.</summary>
     public ValidacionService(IValidacionRepository repository, IItinerarioRepository ItinerarioRepository)
     {
         _repository = repository;
         _ItinerarioRepository = ItinerarioRepository;
     }
 
+    /// <inheritdoc/>
     public async Task<IEnumerable<ValidacionResponseDto>> GetAllAsync()
     {
         var validaciones = await _repository.GetAllAsync();
@@ -24,6 +30,7 @@ public class ValidacionService : IValidacionService
         ));
     }
 
+    /// <inheritdoc/>
     public async Task<ValidacionResponseDto> GetByIdAsync(int id)
     {
         var validacion = await _repository.GetByIdAsync(id);
@@ -35,6 +42,7 @@ public class ValidacionService : IValidacionService
         );
     }
 
+    /// <inheritdoc/>
     public async Task CreateAsync(ValidacionCreateDto dto)
     {
         var validacion = new Validacion
@@ -48,6 +56,7 @@ public class ValidacionService : IValidacionService
         await _repository.AddAsync(validacion);
     }
 
+    /// <inheritdoc/>
     public async Task UpdateAsync(int id, ValidacionCreateDto dto)
     {
         var validacion = await _repository.GetByIdAsync(id);
@@ -62,12 +71,15 @@ public class ValidacionService : IValidacionService
         await _repository.UpdateAsync(validacion);
     }
 
+    /// <inheritdoc/>
     public async Task DeleteAsync(int id)
     {
         var validacion = await _repository.GetByIdAsync(id);
         if (validacion == null) throw new Exception("Validación no encontrada.");
         await _repository.DeleteAsync(validacion);
     }
+
+    /// <inheritdoc/>
     public async Task ValidacionJefeDeOperaciones(int JefeID, ValidacionItinerarioDto dto)
     {
         //Obtenemos el itinerario con sus validaciones a través del repositorio
@@ -100,10 +112,7 @@ public class ValidacionService : IValidacionService
         };
         await _repository.AddAsync(nuevaValidacion);
     }
-    /**
- * Obtiene los itinerarios con su guía y última validación,
- * preparados para mostrarse en el panel del jefe.
- */
+    /// <inheritdoc/>
     public async Task<IEnumerable<ItinerarioParaValidarDto>>
         ObtenerItinerariosParaValidarAsync()
     {

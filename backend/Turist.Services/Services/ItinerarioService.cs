@@ -10,6 +10,9 @@ using Turist.Domain.Distances;
 
 namespace Turist.Services.Services;
 
+/// <summary>
+/// Implementación de <see cref="IItinerarioService"/>.
+/// </summary>
 public class ItinerarioService : IItinerarioService
 {
     private readonly IItinerarioRepository _repository;
@@ -18,6 +21,7 @@ public class ItinerarioService : IItinerarioService
     private readonly IParadaRepository _paradaRepository;
     private readonly ITransportWebService _transportWebService;
 
+    /// <summary>Inicializa una nueva instancia de <see cref="ItinerarioService"/>.</summary>
     public ItinerarioService(
          IItinerarioRepository repository,
          IGuiaRepository guiaRepository, IItineraryGenerationStrategy generationStrategy,
@@ -29,6 +33,8 @@ public class ItinerarioService : IItinerarioService
         _paradaRepository = paradaRepository;
         _transportWebService = transportWebService;
     }
+
+    /// <inheritdoc/>
     public async Task<IEnumerable<ItinerarioResponseDto>> GetAllAsync()
     {
         var itinerarios = await _repository.GetAllAsync();
@@ -48,9 +54,8 @@ public class ItinerarioService : IItinerarioService
 
         ));
     }
-    /**
- * Obtiene los itinerarios de un guía y sus datos de identificación.
- */
+
+    /// <inheritdoc/>
     public async Task<IEnumerable<ItinerarioResponseDto>> GetByGuiaIdAsync(int guiaId)
     {
         var itinerarios = await _repository.GetByGuiaIdAsync(guiaId);
@@ -73,6 +78,8 @@ public class ItinerarioService : IItinerarioService
 
         ));
     }
+
+    /// <inheritdoc/>
     public async Task<ItinerarioResponseDto> GetByIdAsync(int id)
     {
 
@@ -96,6 +103,8 @@ public class ItinerarioService : IItinerarioService
             ultimaValidacion?.Observaciones ?? ""               // <-- Observaciones
         );
     }
+
+    /// <inheritdoc/>
     public async Task CreateAsync(ItinerarioCreateDto dto)
     {
         var itinerario = new Itinerario
@@ -114,6 +123,7 @@ public class ItinerarioService : IItinerarioService
         await _repository.AddAsync(itinerario);
     }
 
+    /// <inheritdoc/>
     public async Task UpdateAsync(int id, ItinerarioCreateDto dto)
     {
         var itinerario = await _repository.GetByIdAsync(id);
@@ -131,6 +141,7 @@ public class ItinerarioService : IItinerarioService
         await _repository.UpdateAsync(itinerario);
     }
 
+    /// <inheritdoc/>
     public async Task DeleteAsync(int id)
     {
         var itinerario = await _repository.GetByIdAsync(id);
@@ -142,6 +153,8 @@ public class ItinerarioService : IItinerarioService
     // ==========================================
     // ASIGNACIONES N:M
     // ==========================================
+
+    /// <inheritdoc/>
     public async Task AsignarParadasAsync(int itinerarioId, List<AsignarParadaAItinerarioDto> paradas)
     {
         var itinerario = await _repository.GetByIdAsync(itinerarioId);
@@ -178,6 +191,7 @@ public class ItinerarioService : IItinerarioService
         await _repository.AsignarParadasAsync(lista);
     }
 
+    /// <inheritdoc/>
     public async Task AsignarPaquetesAsync(int itinerarioId, List<AsignarPaqueteAItinerarioDto> paquetes)
     {
         //Buscamos el itinerario para saber qué guía lo creó
@@ -205,6 +219,7 @@ public class ItinerarioService : IItinerarioService
         await _repository.AsignarPaquetesAsync(lista);
     }
 
+    /// <inheritdoc/>
     public async Task AsignarTuristasAsync(int itinerarioId, List<AsignarTuristaAItinerarioDto> turistas)
     {
         var itinerario = await _repository.GetByIdAsync(itinerarioId);
@@ -235,6 +250,8 @@ public class ItinerarioService : IItinerarioService
 
         await _repository.AsignarTuristasAsync(lista);
     }
+
+    /// <inheritdoc/>
     public async Task<Itinerario> GenerarItinerarioAutomaticoAsync(ItineraryGenerationParametersDto dto)
     {
         if (dto.CantidadTotal <= 0)
@@ -279,12 +296,14 @@ public class ItinerarioService : IItinerarioService
         return itinerario;
     }
 
+    /// <inheritdoc/>
     public async Task<IEnumerable<MiItinerarioDto>> GetByTuristaIdAsync(int turistaId)
     {
         var itinerarios = await _repository.GetByTuristaIdWithParadasOrderedAsync(turistaId);
         return itinerarios.Select(ItinerarioMapper.ToMiItinerarioDto);
     }
 
+    /// <inheritdoc/>
     public async Task<IEnumerable<ParadaResponseDto>> GetParadasAsync(int itinerarioId)
     {
         var itinerario = await _repository.GetByIdWithParadasAsync(itinerarioId);
@@ -389,7 +408,8 @@ public class ItinerarioService : IItinerarioService
     /// a partir de las paradas actuales del itinerario.
     /// </summary>
     /// <param name="itinerario">Itinerario cuyas métricas estadísticas deben actualizarse.</param>
-
+    /// <param name="paradaCanceladaId">Parada que se retira del itinerario.</param>
+    /// <param name="nuevaParadaId">Parada que reemplaza a la cancelada.</param>
     private async Task RecalcularMetricasItinerarioAsync(Itinerario itinerario, int paradaCanceladaId,
         int nuevaParadaId)
     {

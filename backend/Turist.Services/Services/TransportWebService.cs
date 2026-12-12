@@ -6,6 +6,9 @@ using Turist.Services.Interfaces;
 
 namespace Turist.Services.Services;
 
+/// <summary>
+/// Implementación de <see cref="ITransportWebService"/>.
+/// </summary>
 public class TransportWebService : ITransportWebService
 {
     private readonly IItinerarioRepository _itinerarioRepository;
@@ -15,6 +18,7 @@ public class TransportWebService : ITransportWebService
     private readonly WeightedGraph<Weight> _graph = new();
     private readonly double _closeRadiusKm;
 
+    /// <summary>Inicializa una nueva instancia de <see cref="TransportWebService"/>.</summary>
     public TransportWebService(
         IItinerarioRepository itinerarioRepository,
         IParadaRepository paradaRepository,
@@ -28,14 +32,19 @@ public class TransportWebService : ITransportWebService
     private bool TryWeightFunc(int from, int to, out Weight weight)
     {
         weight = Weight.AdditiveIdentity;
+        if (!_paradasById.TryGetValue(from, out var fromParada)
+            || !_paradasById.TryGetValue(to, out var toParada))
+            return false;
+
         weight = new(GeodesicCalculator.HaversineKm(
-            _paradasById[from].Latitud,
-            _paradasById[from].Longitud,
-            _paradasById[to].Latitud,
-            _paradasById[to].Longitud));
+            fromParada.Latitud,
+            fromParada.Longitud,
+            toParada.Latitud,
+            toParada.Longitud));
         return weight.Cost <= _closeRadiusKm;
     }
 
+    /// <inheritdoc/>
     public async Task LoadAsync()
     {
         _orderedItinerarios = await _itinerarioRepository.GetAllWithParadasOrderedAsync();
@@ -68,6 +77,7 @@ public class TransportWebService : ITransportWebService
         }
     }
 
+    /// <inheritdoc/>
     public List<int> ProposeAlternatives(
         int maxStopsCnt,
         int originId,
@@ -86,9 +96,7 @@ public class TransportWebService : ITransportWebService
         var fDijkstra = _graph.Dijkstra(originId);
         var bDijkstra = _graph.Dijkstra(destinationId);
 
-        var queueComparer = Comparer<Weight>
-            .Create((left, right) => left.Cost.CompareTo(right));
-        var altersQueue = new PriorityQueue<int, Weight>(queueComparer);
+        var candidates = new List<(int Id, Weight TotalWeight)>();
 
         foreach (var id in _graph.Nodes)
         {
@@ -109,17 +117,17 @@ public class TransportWebService : ITransportWebService
             if (totalWeight.CompareTo(maxWeight) > 0)
                 continue;
 
-            altersQueue.Enqueue(id, totalWeight);
-            if (altersQueue.Count > maxStopsCnt)
-                altersQueue.Dequeue();
+            candidates.Add((id, totalWeight));
         }
 
-        List<int> altersArr = new List<int>();
-        for (int i = altersQueue.Count - 1; i >= 0; i--)
-        {
-            altersArr.Add(altersQueue.Dequeue());
-        }
-        return altersArr;
+        // Conserva las alternativas más cercanas y las devuelve de mayor a menor
+        // peso, de modo que la última (la que consumen los llamadores) sea la mejor.
+        return candidates
+            .OrderBy(candidate => candidate.TotalWeight)
+            .Take(maxStopsCnt)
+            .OrderByDescending(candidate => candidate.TotalWeight)
+            .Select(candidate => candidate.Id)
+            .ToList();
 
         bool IsValidInput(
             int maxStopsCnt,
@@ -135,12 +143,16 @@ public class TransportWebService : ITransportWebService
                 && _paradasById.ContainsKey(destinationId);
         }
     }
+
+    /// <inheritdoc/>
     public bool TryGetParada(int paradaId, out Parada parada)
     => _paradasById.TryGetValue(paradaId, out parada!);
 
+    /// <inheritdoc/>
     public IEnumerable<int> GetGraphNodeIds()
         => _graph.Nodes;
 
+    /// <inheritdoc/>
     public bool TryGetShortestWeight(int fromParadaId, int toParadaId, out Weight weight)
     {
         weight = Weight.AdditiveIdentity;

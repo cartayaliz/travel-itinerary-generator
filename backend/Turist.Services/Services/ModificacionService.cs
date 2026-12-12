@@ -6,17 +6,22 @@ using Turist.Domain.Enums;
 
 namespace Turist.Services.Services;
 
+/// <summary>
+/// Implementación de <see cref="IModificacionService"/>.
+/// </summary>
 public class ModificacionService : IModificacionService
 {
     private readonly IModificacionRepository _repository;
     private readonly IItinerarioRepository _itinerarioRepository;
 
+    /// <summary>Inicializa una nueva instancia de <see cref="ModificacionService"/>.</summary>
     public ModificacionService(IModificacionRepository repository, IItinerarioRepository itinerarioRepository)
     {
         _repository = repository;
         _itinerarioRepository = itinerarioRepository;
     }
 
+    /// <inheritdoc/>
     public async Task<IEnumerable<ModificacionResponseDto>> GetAllAsync()
     {
         var modificaciones = await _repository.GetAllAsync();
@@ -32,6 +37,7 @@ public class ModificacionService : IModificacionService
         ));
     }
 
+    /// <inheritdoc/>
     public async Task<ModificacionResponseDto> GetByIdAsync(int id)
     {
         var modificacion = await _repository.GetByIdAsync(id);
@@ -49,6 +55,7 @@ public class ModificacionService : IModificacionService
         );
     }
 
+    /// <inheritdoc/>
     public async Task CreateAsync(ModificacionCreateDto dto)
     {
         var modificacion = new Modificacion
@@ -64,6 +71,7 @@ public class ModificacionService : IModificacionService
         await _repository.AddAsync(modificacion);
     }
 
+    /// <inheritdoc/>
     public async Task UpdateAsync(int id, ModificacionCreateDto dto)
     {
         var modificacion = await _repository.GetByIdAsync(id);
@@ -80,6 +88,7 @@ public class ModificacionService : IModificacionService
         await _repository.UpdateAsync(modificacion);
     }
 
+    /// <inheritdoc/>
     public async Task DeleteAsync(int id)
     {
         var modificacion = await _repository.GetByIdAsync(id);
@@ -88,6 +97,8 @@ public class ModificacionService : IModificacionService
     }
    
     //nuevo para filtrar por turista id, revisar si las funciones anteriores siguen siendo necesarias
+
+    /// <inheritdoc/>
     public async Task<IEnumerable<ModificacionResponseDto>> GetByTuristaIdAsync(int turistaId)
     {
         var modificaciones = await _repository.GetByTuristaIdAsync(turistaId);
@@ -103,6 +114,8 @@ public class ModificacionService : IModificacionService
             m.GuiaID
         ));
     }
+
+    /// <inheritdoc/>
     public async Task<IEnumerable<ModificacionResponseDto>> GetByGuiaIdAsync(int guiaId)
     {
         var modificaciones = await _repository.GetByGuiaIdAsync(guiaId);
@@ -119,6 +132,7 @@ public class ModificacionService : IModificacionService
         ));
     }
 
+    /// <inheritdoc/>
     public async Task ResponderModificacionGuiaAsync(
         int modificacionID,
         int guiaID,
@@ -147,6 +161,8 @@ public class ModificacionService : IModificacionService
     //=============
     //Solicita una modificacion de un itinerario por un turista
     //===============
+
+    /// <inheritdoc/>
     public async Task SolicitarModificacionAsync(SolicitarModificacionDto dto, int turistaId)
     {
          // Validar que el itinerario existe

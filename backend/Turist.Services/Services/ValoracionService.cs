@@ -6,11 +6,16 @@ using Turist.Services.Interfaces;
 using Turist.Domain.Enums;
 namespace Turist.Services.Services;
 
+/// <summary>
+/// Implementación de <see cref="IValoracionService"/>.
+/// </summary>
 public class ValoracionService : IValoracionService
 {
     private readonly IValoracionRepository _repository;
     private readonly IVisitaRepository _visitaRepository;
     private readonly IItinerarioRepository _itinerarioRepository;
+
+    /// <summary>Inicializa una nueva instancia de <see cref="ValoracionService"/>.</summary>
     public ValoracionService(
         IValoracionRepository repository,
         IVisitaRepository visitaRepository,
@@ -20,6 +25,8 @@ public class ValoracionService : IValoracionService
         _visitaRepository = visitaRepository;
         _itinerarioRepository = itinerarioRepository;
     }
+
+    /// <inheritdoc/>
     public async Task<IEnumerable<ValoracionResponseDto>> GetAllAsync()
     {
         var valoraciones = await _repository.GetAllAsync();
@@ -28,6 +35,7 @@ public class ValoracionService : IValoracionService
         ));
     }
 
+    /// <inheritdoc/>
     public async Task<ValoracionResponseDto> GetByIdAsync(int id)
     {
         var valoracion = await _repository.GetByIdAsync(id);
@@ -39,6 +47,7 @@ public class ValoracionService : IValoracionService
         );
     }
 
+    /// <inheritdoc/>
     public async Task CreateAsync(ValoracionCreateDto dto)
     {
         // Validación del Arco Exclusivo (Regla de Negocio)
@@ -60,6 +69,7 @@ public class ValoracionService : IValoracionService
         await _repository.AddAsync(valoracion);
     }
 
+    /// <inheritdoc/>
     public async Task UpdateAsync(int id, ValoracionCreateDto dto)
     {
         var valoracion = await _repository.GetByIdAsync(id);
@@ -82,6 +92,7 @@ public class ValoracionService : IValoracionService
         await _repository.UpdateAsync(valoracion);
     }
 
+    /// <inheritdoc/>
     public async Task DeleteAsync(int id)
     {
         var valoracion = await _repository.GetByIdAsync(id);
@@ -91,6 +102,8 @@ public class ValoracionService : IValoracionService
     //=========
     //Un turista valora una visita suya o un itinerario al que está asignado
     //=========
+
+    /// <inheritdoc/>
     public async Task ValorarAsync(ValorarDto dto, int turistaId)
     {
         //Arco exclusivo y puntuación
@@ -146,6 +159,7 @@ public class ValoracionService : IValoracionService
         await _repository.AddAsync(nuevaValoracion);
     }
 
+    /// <inheritdoc/>
     public async Task<IEnumerable<ValoracionResponseDto>> GetByTuristaIdAsync(int turistaId)
     {
         var valoraciones = await _repository.GetByTuristaIdAsync(turistaId);

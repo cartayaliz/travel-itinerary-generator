@@ -8,17 +8,27 @@ namespace Turist.Api.Controllers;
 
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
+/// <summary>
+/// Controlador de gestión de itinerarios.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
-
 public class ItinerariosController : ControllerBase
 {
     private readonly IItinerarioService _service;
 
+    /// <summary>
+    /// Crea el controlador con sus dependencias.
+    /// </summary>
+    /// <param name="service">Servicio de lógica de negocio.</param>
     public ItinerariosController(IItinerarioService service)
     {
         _service = service;
     }
+    /// <summary>
+    /// Obtiene todos los itinerarios.
+    /// </summary>
+    /// <returns>Lista de itinerarios; 500 si ocurre un error.</returns>
     [Authorize(Roles = "JefeOperaciones,GuiaTuristico")]
     [HttpGet]
     public async Task<ActionResult<IEnumerable<ItinerarioResponseDto>>> GetAll()
@@ -27,6 +37,11 @@ public class ItinerariosController : ControllerBase
         catch (Exception ex) { return StatusCode(500, ex.Message); }
     }
 
+    /// <summary>
+    /// Obtiene un itinerario por su identificador.
+    /// </summary>
+    /// <param name="id">Identificador del recurso.</param>
+    /// <returns>Itinerario encontrado; 404 si no existe.</returns>
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ItinerarioResponseDto>> GetById(int id)
     {
@@ -34,6 +49,11 @@ public class ItinerariosController : ControllerBase
         catch (Exception ex) { return NotFound(ex.Message); }
     }
 
+    /// <summary>
+    /// Obtiene las paradas de un itinerario en orden de recorrido.
+    /// </summary>
+    /// <param name="id">Identificador del recurso.</param>
+    /// <returns>Paradas ordenadas; 404 si el itinerario no existe.</returns>
     [HttpGet("{id:int}/paradas")]
     public async Task<ActionResult<IEnumerable<ParadaResponseDto>>> GetParadas(int id)
     {
@@ -50,6 +70,11 @@ public class ItinerariosController : ControllerBase
             return StatusCode(500, ex.Message);
         }
     }
+    /// <summary>
+    /// Crea un itinerario.
+    /// </summary>
+    /// <param name="dto">Datos de la solicitud.</param>
+    /// <returns>Mensaje de confirmación; 400 si los datos no son válidos.</returns>
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] ItinerarioCreateDto dto)
     {
@@ -57,6 +82,12 @@ public class ItinerariosController : ControllerBase
         catch (Exception ex) { return BadRequest(ex.Message); }
     }
 
+    /// <summary>
+    /// Actualiza un itinerario existente.
+    /// </summary>
+    /// <param name="id">Identificador del recurso.</param>
+    /// <param name="dto">Datos de la solicitud.</param>
+    /// <returns>204 si se actualizó; 400 si los datos no son válidos.</returns>
     [HttpPut("{id:int}")]
     public async Task<ActionResult> Update(int id, [FromBody] ItinerarioCreateDto dto)
     {
@@ -64,6 +95,11 @@ public class ItinerariosController : ControllerBase
         catch (Exception ex) { return BadRequest(ex.Message); }
     }
 
+    /// <summary>
+    /// Elimina un itinerario.
+    /// </summary>
+    /// <param name="id">Identificador del recurso.</param>
+    /// <returns>204 si se eliminó; 404 si no existe.</returns>
     [HttpDelete("{id:int}")]
     public async Task<ActionResult> Delete(int id)
     {
@@ -73,6 +109,12 @@ public class ItinerariosController : ControllerBase
     //==============
     // Endpoint para asignar paradas
     //==============
+    /// <summary>
+    /// Asigna paradas al itinerario con su número de orden.
+    /// </summary>
+    /// <param name="id">Identificador del recurso.</param>
+    /// <param name="dto">Paradas y orden en que se visitan.</param>
+    /// <returns>Mensaje de confirmación; 400 si la asignación no es válida.</returns>
     [HttpPost("{id:int}/paradas")]
     public async Task<ActionResult> AsignarParadas(int id, [FromBody] List<AsignarParadaAItinerarioDto> dto)
     {
@@ -82,6 +124,12 @@ public class ItinerariosController : ControllerBase
     //==============
     // Endpoint para asignar paquetes 
     //==============
+    /// <summary>
+    /// Asigna paquetes turísticos al itinerario.
+    /// </summary>
+    /// <param name="id">Identificador del recurso.</param>
+    /// <param name="dto">Paquetes a asociar.</param>
+    /// <returns>Mensaje de confirmación; 400 si la asignación no es válida.</returns>
     [HttpPost("{id:int}/paquetes")]
     public async Task<ActionResult> AsignarPaquetes(int id, [FromBody] List<AsignarPaqueteAItinerarioDto> dto)
     {
@@ -91,6 +139,12 @@ public class ItinerariosController : ControllerBase
     //==============
     // Endpoint para asignar turistas 
     //==============
+    /// <summary>
+    /// Asigna turistas al itinerario.
+    /// </summary>
+    /// <param name="id">Identificador del recurso.</param>
+    /// <param name="dto">Turistas y fecha de incorporación.</param>
+    /// <returns>Mensaje de confirmación; 404 si falta un recurso o 400 si la asignación no es válida.</returns>
     [HttpPost("{id:int}/turistas")]
     public async Task<ActionResult> AsignarTuristas(int id, [FromBody] List<AsignarTuristaAItinerarioDto> dto)
     {
@@ -112,6 +166,11 @@ public class ItinerariosController : ControllerBase
     //==============
     // Endpoint para generar itinerarios de forma automática 
     //==============
+    /// <summary>
+    /// Genera un itinerario automáticamente con los parámetros indicados.
+    /// </summary>
+    /// <param name="dto">Parámetros de generación.</param>
+    /// <returns>Itinerario generado; 400 si no se puede construir con esos parámetros.</returns>
     [HttpPost("generar-automatico")]
     public async Task<IActionResult> GenerarAutomatico([FromBody] ItineraryGenerationParametersDto dto)
     {
@@ -129,6 +188,10 @@ public class ItinerariosController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Obtiene los itinerarios del turista autenticado.
+    /// </summary>
+    /// <returns>Itinerarios del turista; 401 si no se puede identificar.</returns>
     [Authorize(Roles = "Turista")]
     [HttpGet("mis-itinerarios")]
     public async Task<ActionResult<IEnumerable<MiItinerarioDto>>> GetMisItinerarios()

@@ -5,17 +5,22 @@ using Turist.Services.Interfaces;
 
 namespace Turist.Services.Services;
 
+/// <summary>
+/// Implementación de <see cref="ITuristaService"/>.
+/// </summary>
 public class TuristaService : ITuristaService
 {
     private readonly ITuristaRepository _repository;
     private readonly IPaqueteTuristicoRepository _paqueteRepository;
 
+    /// <summary>Inicializa una nueva instancia de <see cref="TuristaService"/>.</summary>
     public TuristaService(ITuristaRepository repository, IPaqueteTuristicoRepository paqueteRepository)
     {
         _repository = repository;
         _paqueteRepository = paqueteRepository;
     }
 
+    /// <inheritdoc/>
     public async Task<IEnumerable<TuristaResponseDto>> GetAllAsync()
     {
         var usuarios = await _repository.GetAllAsync();
@@ -26,6 +31,7 @@ public class TuristaService : ITuristaService
         return turistas.Select(t => new TuristaResponseDto(t.UsuarioID, t.Nombre, t.UserName, t.Edad, t.GrupoID));
     }
 
+    /// <inheritdoc/>
     public async Task<TuristaResponseDto> GetByIdAsync(int id)
     {
         var usuario = await _repository.GetByIdAsync(id);
@@ -37,6 +43,7 @@ public class TuristaService : ITuristaService
         return new TuristaResponseDto(turista.UsuarioID, turista.Nombre, turista.UserName, turista.Edad, turista.GrupoID);
     }
 
+    /// <inheritdoc/>
     public async Task CreateAsync(TuristaCreateDto dto)
     {
         var turista = new Turista
@@ -50,6 +57,7 @@ public class TuristaService : ITuristaService
         await _repository.AddAsync(turista);
     }
 
+    /// <inheritdoc/>
     public async Task UpdateAsync(int id, TuristaCreateDto dto)
     {
         var usuario = await _repository.GetByIdAsync(id);
@@ -66,6 +74,7 @@ public class TuristaService : ITuristaService
         await _repository.UpdateAsync(turista);
     }
 
+    /// <inheritdoc/>
     public async Task DeleteAsync(int id)
     {
         var usuario = await _repository.GetByIdAsync(id);
@@ -75,6 +84,7 @@ public class TuristaService : ITuristaService
         await _repository.DeleteAsync(usuario);
     }
 
+    /// <inheritdoc/>
     public async Task AsignarPaquetesAsync(int turistaId, List<AsignarPaqueteATuristaDto> paquetes, int guiaId)
     {
         if (paquetes is null || paquetes.Count == 0)
