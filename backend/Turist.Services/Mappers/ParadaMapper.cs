@@ -4,9 +4,17 @@ using Turist.Services.DTOs.Parada;
 
 namespace Turist.Services.Mappers;
 
+/// <summary>
+/// Convierte entre las entidades de parada y sus DTO.
+/// </summary>
 public static class ParadaMapper
 {
-    // Entidad -> DTO
+    /// <summary>
+    /// Convierte una parada de dominio (atracción o actividad) en su DTO de respuesta.
+    /// </summary>
+    /// <param name="parada">Parada de dominio a convertir.</param>
+    /// <returns>DTO con los campos comunes y los específicos del tipo de parada.</returns>
+    /// <exception cref="ArgumentException">Si la parada no es una atracción ni una actividad.</exception>
     public static ParadaResponseDto ToDto(this Parada parada)
     {
         return parada switch
@@ -27,7 +35,12 @@ public static class ParadaMapper
         };
     }
 
-    // DTO -> Entidad (Para Crear)
+    /// <summary>
+    /// Crea una entidad de parada a partir de su DTO de creación.
+    /// </summary>
+    /// <param name="dto">Datos de la parada, incluido el tipo a crear.</param>
+    /// <returns>Atracción o actividad con los valores del DTO.</returns>
+    /// <exception cref="ArgumentException">Si el tipo de parada no está soportado.</exception>
     public static Parada ToEntity(this ParadaCreateDto dto)
     {
         return dto.TipoParada switch
@@ -58,7 +71,11 @@ public static class ParadaMapper
         };
     }
 
-    // Método para actualizar una entidad existente (Para el PUT)
+    /// <summary>
+    /// Actualiza una entidad de parada existente con los valores del DTO.
+    /// </summary>
+    /// <param name="dto">Datos nuevos de la parada.</param>
+    /// <param name="paradaExistente">Entidad que se actualiza en sitio.</param>
     public static void UpdateEntity(this ParadaCreateDto dto, Parada paradaExistente)
     {
         paradaExistente.Nombre = dto.Nombre;
