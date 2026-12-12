@@ -4,6 +4,9 @@ using Turist.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 namespace Turist.Api.Controllers;
 
+/// <summary>
+/// Controlador de validaciones de itinerarios.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Roles = "JefeOperaciones")]
@@ -11,8 +14,16 @@ public class ValidacionesController : ControllerBase
 {
     private readonly IValidacionService _service;
 
+    /// <summary>
+    /// Crea el controlador con sus dependencias.
+    /// </summary>
+    /// <param name="service">Servicio de lógica de negocio.</param>
     public ValidacionesController(IValidacionService service) => _service = service;
 
+    /// <summary>
+    /// Obtiene todas las validaciones.
+    /// </summary>
+    /// <returns>Lista de validaciones; 500 si ocurre un error.</returns>
     [HttpGet]
     public async Task<ActionResult<IEnumerable<ValidacionResponseDto>>> GetAll()
     {
@@ -20,6 +31,11 @@ public class ValidacionesController : ControllerBase
         catch (Exception ex) { return StatusCode(500, ex.Message); }
     }
 
+    /// <summary>
+    /// Obtiene una validación por su identificador.
+    /// </summary>
+    /// <param name="id">Identificador del recurso.</param>
+    /// <returns>Validación encontrada; 404 si no existe.</returns>
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ValidacionResponseDto>> GetById(int id)
     {
@@ -27,6 +43,11 @@ public class ValidacionesController : ControllerBase
         catch (Exception ex) { return NotFound(ex.Message); }
     }
 
+    /// <summary>
+    /// Crea una validación.
+    /// </summary>
+    /// <param name="dto">Datos de la solicitud.</param>
+    /// <returns>Mensaje de confirmación; 400 si los datos no son válidos.</returns>
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] ValidacionCreateDto dto)
     {
@@ -34,6 +55,12 @@ public class ValidacionesController : ControllerBase
         catch (Exception ex) { return BadRequest(ex.Message); }
     }
 
+    /// <summary>
+    /// Actualiza una validación existente.
+    /// </summary>
+    /// <param name="id">Identificador del recurso.</param>
+    /// <param name="dto">Datos de la solicitud.</param>
+    /// <returns>204 si se actualizó; 400 si los datos no son válidos.</returns>
     [HttpPut("{id:int}")]
     public async Task<ActionResult> Update(int id, [FromBody] ValidacionCreateDto dto)
     {
@@ -41,6 +68,11 @@ public class ValidacionesController : ControllerBase
         catch (Exception ex) { return BadRequest(ex.Message); }
     }
 
+    /// <summary>
+    /// Elimina una validación.
+    /// </summary>
+    /// <param name="id">Identificador del recurso.</param>
+    /// <returns>204 si se eliminó; 404 si no existe.</returns>
     [HttpDelete("{id:int}")]
     public async Task<ActionResult> Delete(int id)
     {
@@ -48,6 +80,12 @@ public class ValidacionesController : ControllerBase
         catch (Exception ex) { return NotFound(ex.Message); }
     }
 
+    /// <summary>
+    /// Registra la validación de un itinerario por parte de un jefe de operaciones.
+    /// </summary>
+    /// <param name="jefeId">Identificador del jefe de operaciones.</param>
+    /// <param name="request">Datos de la validación.</param>
+    /// <returns>Mensaje de confirmación; 404 si falta un recurso o 400 si la validación no es válida.</returns>
     [HttpPost("jefes/{jefeId}/validar")]
     public async Task<ActionResult> ValidarItinerario(int jefeId, [FromBody] ValidacionItinerarioDto request)
     {

@@ -6,6 +6,9 @@ using Turist.Services.Interfaces;
 
 namespace Turist.Services.Services;
 
+/// <summary>
+/// Implementación de <see cref="ITransportWebService"/>.
+/// </summary>
 public class TransportWebService : ITransportWebService
 {
     private readonly IItinerarioRepository _itinerarioRepository;
@@ -15,6 +18,7 @@ public class TransportWebService : ITransportWebService
     private readonly WeightedGraph<Weight> _graph = new();
     private readonly double _closeRadiusKm;
 
+    /// <summary>Inicializa una nueva instancia de <see cref="TransportWebService"/>.</summary>
     public TransportWebService(
         IItinerarioRepository itinerarioRepository,
         IParadaRepository paradaRepository,
@@ -40,6 +44,7 @@ public class TransportWebService : ITransportWebService
         return weight.Cost <= _closeRadiusKm;
     }
 
+    /// <inheritdoc/>
     public async Task LoadAsync()
     {
         _orderedItinerarios = await _itinerarioRepository.GetAllWithParadasOrderedAsync();
@@ -72,6 +77,7 @@ public class TransportWebService : ITransportWebService
         }
     }
 
+    /// <inheritdoc/>
     public List<int> ProposeAlternatives(
         int maxStopsCnt,
         int originId,
@@ -137,12 +143,16 @@ public class TransportWebService : ITransportWebService
                 && _paradasById.ContainsKey(destinationId);
         }
     }
+
+    /// <inheritdoc/>
     public bool TryGetParada(int paradaId, out Parada parada)
     => _paradasById.TryGetValue(paradaId, out parada!);
 
+    /// <inheritdoc/>
     public IEnumerable<int> GetGraphNodeIds()
         => _graph.Nodes;
 
+    /// <inheritdoc/>
     public bool TryGetShortestWeight(int fromParadaId, int toParadaId, out Weight weight)
     {
         weight = Weight.AdditiveIdentity;

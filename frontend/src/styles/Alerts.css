@@ -50,3 +50,10 @@
   font-size: 0.75rem;
   font-weight: 800;
 }
+
+/* Estilo para advertencias (Amarillo) */
+.alert-warning {
+  background-color: #fef3c7;
+  color: #92400e;
+  border: 1px solid #f59e0b;
+}

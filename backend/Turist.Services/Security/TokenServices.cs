@@ -8,18 +8,31 @@ using Turist.Services.Interfaces;
 
 namespace Turist.Services.Security
 {
+    /// <summary>
+    /// Genera los tokens JWT usados para autenticar usuarios y cuentas de provisión.
+    /// </summary>
     public class TokenService : ITokenService
     {
         private readonly IConfiguration _configuration;
 
+        /// <summary>
+        /// Crea el servicio con la configuración que contiene la clave, el emisor y la audiencia.
+        /// </summary>
+        /// <param name="configuration">Configuración de la aplicación.</param>
         public TokenService(IConfiguration configuration)
         {
             _configuration = configuration;
         }
 
-        /**
-         * Genera un JWT firmado para un usuario persistido en la base de datos.
-         */
+        /// <summary>
+        /// Genera un JWT firmado para un usuario persistido en la base de datos,
+        /// deduciendo el rol por herencia y con una vigencia de 8 horas.
+        /// </summary>
+        /// <param name="usuario">Usuario autenticado.</param>
+        /// <returns>Token JWT firmado con HMAC-SHA256.</returns>
+        /// <exception cref="InvalidOperationException">
+        /// Si falta la configuración JWT o la clave tiene menos de 32 bytes.
+        /// </exception>
         public string GenerateToken(Usuario usuario)
         {
             string rol = usuario switch
@@ -41,9 +54,16 @@ namespace Turist.Services.Security
             return CreateJwtToken(claims, TimeSpan.FromHours(8));
         }
 
-        /**
-         * Genera un JWT firmado para la cuenta especial de provisión configurada en entorno.
-         */
+        /// <summary>
+        /// Genera un JWT firmado para la cuenta especial de provisión configurada en el entorno,
+        /// con una vigencia de 4 horas.
+        /// </summary>
+        /// <param name="userName">Nombre de la cuenta de provisión.</param>
+        /// <param name="role">Rol que se incluirá en el token.</param>
+        /// <returns>Token JWT firmado con HMAC-SHA256.</returns>
+        /// <exception cref="InvalidOperationException">
+        /// Si falta la configuración JWT o la clave tiene menos de 32 bytes.
+        /// </exception>
         public string GenerateProvisioningToken(string userName, string role)
         {
             var claims = new[]

@@ -6,15 +6,20 @@ using Turist.Services.Security;
 
 namespace Turist.Services.Services;
 
+/// <summary>
+/// Implementación de <see cref="IJefeService"/>.
+/// </summary>
 public class JefeService : IJefeService
 {
     private readonly IUsuarioRepository _repository;
 
+    /// <summary>Inicializa una nueva instancia de <see cref="JefeService"/>.</summary>
     public JefeService(IUsuarioRepository repository)
     {
         _repository = repository;
     }
 
+    /// <inheritdoc/>
     public async Task<IEnumerable<JefeResponseDto>> GetAllAsync()
     {
         var usuarios = await _repository.GetAllAsync();
@@ -22,6 +27,7 @@ public class JefeService : IJefeService
         return jefes.Select(j => new JefeResponseDto(j.UsuarioID, j.Nombre, j.UserName));
     }
 
+    /// <inheritdoc/>
     public async Task<JefeResponseDto> GetByIdAsync(int id)
     {
         var usuario = await _repository.GetByIdAsync(id);
@@ -29,6 +35,7 @@ public class JefeService : IJefeService
         return new JefeResponseDto(jefe.UsuarioID, jefe.Nombre, jefe.UserName);
     }
 
+    /// <inheritdoc/>
     public async Task CreateAsync(JefeCreateDto dto)
     {
         var jefe = new JefeOperaciones
@@ -40,6 +47,7 @@ public class JefeService : IJefeService
         await _repository.AddAsync(jefe);
     }
 
+    /// <inheritdoc/>
     public async Task UpdateAsync(int id, JefeCreateDto dto)
     {
         var usuario = await _repository.GetByIdAsync(id);
@@ -51,6 +59,7 @@ public class JefeService : IJefeService
         await _repository.UpdateAsync(jefe);
     }
 
+    /// <inheritdoc/>
     public async Task DeleteAsync(int id)
     {
         var usuario = await _repository.GetByIdAsync(id);

@@ -6,16 +6,22 @@ using Turist.Domain.Enums;
 
 namespace Turist.Services.Services;
 
+/// <summary>
+/// Implementación de <see cref="IValidacionService"/>.
+/// </summary>
 public class ValidacionService : IValidacionService
 {
     private readonly IValidacionRepository _repository;
     private readonly IItinerarioRepository _ItinerarioRepository;
+
+    /// <summary>Inicializa una nueva instancia de <see cref="ValidacionService"/>.</summary>
     public ValidacionService(IValidacionRepository repository, IItinerarioRepository ItinerarioRepository)
     {
         _repository = repository;
         _ItinerarioRepository = ItinerarioRepository;
     }
 
+    /// <inheritdoc/>
     public async Task<IEnumerable<ValidacionResponseDto>> GetAllAsync()
     {
         var validaciones = await _repository.GetAllAsync();
@@ -24,6 +30,7 @@ public class ValidacionService : IValidacionService
         ));
     }
 
+    /// <inheritdoc/>
     public async Task<ValidacionResponseDto> GetByIdAsync(int id)
     {
         var validacion = await _repository.GetByIdAsync(id);
@@ -35,6 +42,7 @@ public class ValidacionService : IValidacionService
         );
     }
 
+    /// <inheritdoc/>
     public async Task CreateAsync(ValidacionCreateDto dto)
     {
         var validacion = new Validacion
@@ -48,6 +56,7 @@ public class ValidacionService : IValidacionService
         await _repository.AddAsync(validacion);
     }
 
+    /// <inheritdoc/>
     public async Task UpdateAsync(int id, ValidacionCreateDto dto)
     {
         var validacion = await _repository.GetByIdAsync(id);
@@ -62,22 +71,25 @@ public class ValidacionService : IValidacionService
         await _repository.UpdateAsync(validacion);
     }
 
+    /// <inheritdoc/>
     public async Task DeleteAsync(int id)
     {
         var validacion = await _repository.GetByIdAsync(id);
         if (validacion == null) throw new Exception("Validación no encontrada.");
         await _repository.DeleteAsync(validacion);
     }
+
+    /// <inheritdoc/>
     public async Task ValidacionJefeDeOperaciones(int JefeID, ValidacionItinerarioDto dto)
     {
-        //Obtenemos el itinerario con sus validaciones a través del repositorio
+        // Obtenemos el itinerario
         var itinerario = await _ItinerarioRepository.GetByIdWithValidacionesAsync(dto.ItinerarioID);
         if (itinerario == null)
         {
             throw new Exception("El itinerario especificado no existe.");
         }
 
-        //Verificamos el estado actual evaluando la última validación registrada
+        // Verificamos el estado actual
         var ultimaValidacion = itinerario.Validaciones
             .OrderByDescending(v => v.FechaValidacion)
             .FirstOrDefault();
@@ -89,7 +101,7 @@ public class ValidacionService : IValidacionService
             throw new Exception($"El itinerario ya se encuentra en estado '{ultimaValidacion.Estado}' y no puede ser modificado.");
         }
 
-        //Si pasa la regla, guardamos la nueva validación mediante su repositorio
+        // Guardamos la nueva validación
         var nuevaValidacion = new Validacion
         {
             Estado = dto.Estado,
@@ -99,11 +111,12 @@ public class ValidacionService : IValidacionService
             FechaValidacion = DateTime.UtcNow
         };
         await _repository.AddAsync(nuevaValidacion);
+
+        // Quitamos la marca de editado porque el Jefe ya lo revisó
+        itinerario.FueEditadoPorGuia = false;
+        await _ItinerarioRepository.UpdateAsync(itinerario);
     }
-    /**
- * Obtiene los itinerarios con su guía y última validación,
- * preparados para mostrarse en el panel del jefe.
- */
+    /// <inheritdoc/>
     public async Task<IEnumerable<ItinerarioParaValidarDto>>
         ObtenerItinerariosParaValidarAsync()
     {
@@ -123,7 +136,8 @@ public class ValidacionService : IValidacionService
                     itinerario.Guia?.Nombre,
                     ultimaValidacion?.Estado.ToString() ?? "EnRevision",
                     ultimaValidacion?.Observaciones ?? string.Empty,
-                    itinerario.FechaCreacion
+                    itinerario.FechaCreacion,
+                    itinerario.FueEditadoPorGuia
                 );
             })
             .OrderByDescending(itinerario => itinerario.FechaCreacion)

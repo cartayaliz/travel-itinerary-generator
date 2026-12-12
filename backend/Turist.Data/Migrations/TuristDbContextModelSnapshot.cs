@@ -94,6 +94,9 @@ namespace Turist.Data.Migrations
                     b.Property<DateTime>("FechaCreacion")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("FueEditadoPorGuia")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("GuiaID")
                         .HasColumnType("integer");
 
@@ -295,7 +298,7 @@ namespace Turist.Data.Migrations
 
                     b.ToTable("Paradas");
 
-                    b.HasDiscriminator<string>("Discriminator").HasValue("Parada");
+                    b.HasDiscriminator().HasValue("Parada");
 
                     b.UseTphMappingStrategy();
                 });
@@ -347,7 +350,7 @@ namespace Turist.Data.Migrations
 
                     b.ToTable("Usuarios");
 
-                    b.HasDiscriminator<string>("Discriminator").HasValue("Usuario");
+                    b.HasDiscriminator().HasValue("Usuario");
 
                     b.UseTphMappingStrategy();
                 });

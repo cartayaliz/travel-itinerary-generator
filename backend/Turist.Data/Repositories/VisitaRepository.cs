@@ -4,43 +4,56 @@ using Turist.Domain.Models;
 
 namespace Turist.Data.Repositories;
 
+/// <summary>
+/// Repositorio EF Core para las visitas.
+/// </summary>
 public class VisitaRepository : IVisitaRepository
 {
     private readonly TuristDbContext _context;
 
+    /// <summary>
+    /// Crea el repositorio con el contexto de base de datos indicado.
+    /// </summary>
+    /// <param name="context">Contexto de Entity Framework Core.</param>
     public VisitaRepository(TuristDbContext context)
     {
         _context = context;
     }
 
+    /// <inheritdoc/>
     public async Task<IEnumerable<Visita>> GetAllAsync()
     {
         return await _context.Visitas.ToListAsync();
     }
 
+    /// <inheritdoc/>
     public async Task<Visita?> GetByIdAsync(int id)
     {
         return await _context.Visitas.FindAsync(id);
     }
 
+    /// <inheritdoc/>
     public async Task AddAsync(Visita visita)
     {
         await _context.Visitas.AddAsync(visita);
         await _context.SaveChangesAsync();
     }
 
+    /// <inheritdoc/>
     public async Task UpdateAsync(Visita visita)
     {
         _context.Visitas.Update(visita);
         await _context.SaveChangesAsync();
     }
 
+    /// <inheritdoc/>
     public async Task DeleteAsync(Visita visita)
     {
         _context.Visitas.Remove(visita);
         await _context.SaveChangesAsync();
     }
 
+    /// <inheritdoc/>
     public async Task<bool> ExisteVisitaAsync(int itinerarioId, int turistaId, int paradaId)
     {
         return await _context.Visitas
@@ -49,6 +62,7 @@ public class VisitaRepository : IVisitaRepository
                         && v.ParadaID == paradaId);
     }
 
+    /// <inheritdoc/>
     public async Task<IEnumerable<Visita>> GetByTuristaIdAsync(int turistaId)
 {
     return await _context.Visitas
@@ -58,6 +72,7 @@ public class VisitaRepository : IVisitaRepository
         .ToListAsync();
 }
 
+    /// <inheritdoc/>
     public async Task<IEnumerable<Visita>> GetByGuiaIdAsync(int guiaId)
     {
         return await _context.Visitas

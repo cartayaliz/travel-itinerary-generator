@@ -5,16 +5,26 @@ using Turist.Services.Interfaces;
 
 namespace Turist.Api.Controllers;
 
+/// <summary>
+/// Controlador de gestión de guías turísticos.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Roles = "JefeOperaciones, admin")]
-
 public class GuiasController : ControllerBase
 {
     private readonly IGuiaService _service;
 
+    /// <summary>
+    /// Crea el controlador con sus dependencias.
+    /// </summary>
+    /// <param name="service">Servicio de lógica de negocio.</param>
     public GuiasController(IGuiaService service) => _service = service;
 
+    /// <summary>
+    /// Obtiene todos los guías turísticos.
+    /// </summary>
+    /// <returns>Lista de guías; 500 si ocurre un error.</returns>
     [HttpGet]
     public async Task<ActionResult<IEnumerable<GuiaResponseDto>>> GetAll()
     {
@@ -28,6 +38,11 @@ public class GuiasController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Registra un nuevo guía turístico.
+    /// </summary>
+    /// <param name="dto">Datos de la solicitud.</param>
+    /// <returns>Mensaje de confirmación; 400 si los datos no son válidos.</returns>
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] GuiaCreateDto dto)
     {
@@ -42,6 +57,12 @@ public class GuiasController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Asigna los paquetes autorizados a un guía.
+    /// </summary>
+    /// <param name="id">Identificador del recurso.</param>
+    /// <param name="dto">Identificadores de los paquetes a autorizar.</param>
+    /// <returns>Mensaje de confirmación; 400 si la asignación no es válida.</returns>
     [HttpPost("{id:int}/paquetes-autorizados")]
     public async Task<ActionResult> AsignarPaquetesAutorizados(
         int id,
