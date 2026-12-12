@@ -2,6 +2,7 @@ using Turist.Domain.Interfaces.Repositories;
 using Turist.Domain.Models;
 using Turist.Services.DTOs.Validacion;
 using Turist.Services.DTOs.Valoracion;
+using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 using Turist.Domain.Enums;
 namespace Turist.Services.Services;
@@ -39,7 +40,7 @@ public class ValoracionService : IValoracionService
     public async Task<ValoracionResponseDto> GetByIdAsync(int id)
     {
         var valoracion = await _repository.GetByIdAsync(id);
-        if (valoracion == null) throw new Exception("Valoración no encontrada.");
+        if (valoracion == null) throw new EntidadNoEncontradaException("Valoración no encontrada.");
 
         return new ValoracionResponseDto(
             valoracion.ValoracionID, valoracion.Comentario, valoracion.Fecha,
@@ -52,10 +53,10 @@ public class ValoracionService : IValoracionService
     {
         // Validación del Arco Exclusivo (Regla de Negocio)
         if (dto.ItinerarioID.HasValue == dto.VisitaID.HasValue)
-            throw new Exception("La valoración debe estar asociada a un Itinerario o a una Visita (no a ambos).");
+            throw new ReglaDeNegocioException("La valoración debe estar asociada a un Itinerario o a una Visita (no a ambos).");
 
         if (dto.Puntuacion < 1 || dto.Puntuacion > 5)
-            throw new Exception("La puntuación debe estar entre 1 y 5.");
+            throw new ReglaDeNegocioException("La puntuación debe estar entre 1 y 5.");
 
         var valoracion = new Valoracion
         {
@@ -73,14 +74,14 @@ public class ValoracionService : IValoracionService
     public async Task UpdateAsync(int id, ValoracionCreateDto dto)
     {
         var valoracion = await _repository.GetByIdAsync(id);
-        if (valoracion == null) throw new Exception("Valoración no encontrada.");
+        if (valoracion == null) throw new EntidadNoEncontradaException("Valoración no encontrada.");
 
         // Mismas validaciones que en el Create
         if (dto.ItinerarioID.HasValue == dto.VisitaID.HasValue)
-            throw new Exception("La valoración debe estar asociada a un Itinerario o a una Visita.");
+            throw new ReglaDeNegocioException("La valoración debe estar asociada a un Itinerario o a una Visita.");
 
         if (dto.Puntuacion < 1 || dto.Puntuacion > 5)
-            throw new Exception("La puntuación debe estar entre 1 y 5.");
+            throw new ReglaDeNegocioException("La puntuación debe estar entre 1 y 5.");
 
         valoracion.Comentario = dto.Comentario;
         valoracion.Fecha = dto.Fecha;
@@ -96,7 +97,7 @@ public class ValoracionService : IValoracionService
     public async Task DeleteAsync(int id)
     {
         var valoracion = await _repository.GetByIdAsync(id);
-        if (valoracion == null) throw new Exception("Valoración no encontrada.");
+        if (valoracion == null) throw new EntidadNoEncontradaException("Valoración no encontrada.");
         await _repository.DeleteAsync(valoracion);
     }
     //=========
@@ -108,9 +109,9 @@ public class ValoracionService : IValoracionService
     {
         //Arco exclusivo y puntuación
         if (dto.ItinerarioID.HasValue == dto.VisitaID.HasValue)
-            throw new Exception("La valoración debe estar asociada a un Itinerario o a una Visita.");
+            throw new ReglaDeNegocioException("La valoración debe estar asociada a un Itinerario o a una Visita.");
         if (dto.Puntuacion < 1 || dto.Puntuacion > 5)
-            throw new Exception("La puntuación debe estar entre 1 y 5.");
+            throw new ReglaDeNegocioException("La puntuación debe estar entre 1 y 5.");
 
         //Comprobar que lo que se valora es del turista y buscar si ya lo valoró
         Valoracion? valoracionExistente = null;
@@ -119,18 +120,18 @@ public class ValoracionService : IValoracionService
         {
             var visita = await _visitaRepository.GetByIdAsync(visitaId);
             if (visita == null)
-                throw new Exception("Visita no encontrada.");
+                throw new EntidadNoEncontradaException("Visita no encontrada.");
             if (visita.TuristaID != turistaId)
-                throw new Exception("No puedes valorar una visita que no es tuya.");
+                throw new NoAutorizadoException("No puedes valorar una visita que no es tuya.");
             if (visita.Estado != EstadoVisita.Completada)
-                throw new Exception("Solo puedes valorar visitas completadas.");
+                throw new ReglaDeNegocioException("Solo puedes valorar visitas completadas.");
             valoracionExistente = await _repository.GetByVisitaAndTuristaAsync(turistaId, visitaId);
         }
         else if (dto.ItinerarioID is int itinerarioId)
         {
             var asignado = await _itinerarioRepository.IsTuristaAssignedAsync(itinerarioId, turistaId);
             if (!asignado)
-                throw new Exception("No estás asignado a este itinerario.");
+                throw new NoAutorizadoException("No estás asignado a este itinerario.");
 
             valoracionExistente = await _repository.GetByItinerarioAndTuristaAsync(turistaId, itinerarioId);
         }

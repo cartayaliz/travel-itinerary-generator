@@ -7,6 +7,8 @@ using Turist.Services.Services.Itinerarios;
 using Xunit;
 using static Turist.Tests.Common.ItinerarioTestData;
 
+using Turist.Services.Exceptions;
+
 namespace Turist.Tests.Services;
 
 /// <summary>
@@ -44,7 +46,7 @@ public class ItinerarioAsignacionServiceTests
         var accion = () => s.Service.AsignarParadasAsync(99, [new(1, 1)]);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<KeyNotFoundException>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("No se encontró el itinerario con ID 99.", excepcion.Message);
     }
 
@@ -59,7 +61,7 @@ public class ItinerarioAsignacionServiceTests
         var accion = () => s.Service.AsignarParadasAsync(1, [new(1, 1), new(2, 1)]);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<InvalidOperationException>(accion);
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Equal("No se puede asignar el mismo número de orden a dos paradas.", excepcion.Message);
     }
 
@@ -74,7 +76,7 @@ public class ItinerarioAsignacionServiceTests
         var accion = () => s.Service.AsignarParadasAsync(1, [new(5, 1), new(5, 2)]);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<InvalidOperationException>(accion);
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Contains("ParadaID(s) duplicado(s): 5", excepcion.Message);
     }
 
@@ -110,7 +112,7 @@ public class ItinerarioAsignacionServiceTests
         var accion = () => s.Service.AsignarPaquetesAsync(99, [new(1)]);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<KeyNotFoundException>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("No se encontró el itinerario con ID 99.", excepcion.Message);
     }
 
@@ -126,7 +128,7 @@ public class ItinerarioAsignacionServiceTests
         var accion = () => s.Service.AsignarPaquetesAsync(1, [new(8)]);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<UnauthorizedAccessException>(accion);
+        var excepcion = await Assert.ThrowsAsync<NoAutorizadoException>(accion);
         Assert.Equal("El guía con ID 3 no está autorizado para el paquete 8.", excepcion.Message);
         await s.Itinerarios.DidNotReceive().LimpiarPaquetesAsync(Arg.Any<int>());
     }
@@ -164,7 +166,7 @@ public class ItinerarioAsignacionServiceTests
         var accion = () => s.Service.AsignarTuristasAsync(99, [new(1, DateTime.UtcNow)]);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<KeyNotFoundException>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("No se encontró el itinerario con ID 99.", excepcion.Message);
     }
 
@@ -183,7 +185,7 @@ public class ItinerarioAsignacionServiceTests
         ]);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<InvalidOperationException>(accion);
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Contains("TuristaID(s) duplicado(s): 4", excepcion.Message);
     }
 

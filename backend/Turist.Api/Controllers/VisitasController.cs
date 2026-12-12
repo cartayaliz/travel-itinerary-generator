@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using Turist.Services.DTOs.Visita;
+using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 
 namespace Turist.Api.Controllers;
@@ -53,14 +54,7 @@ public class VisitasController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<VisitaResponseDto>>> GetAll()
     {
-        try
-        {
-            return Ok(await _service.GetAllAsync());
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, ex.Message);
-        }
+        return Ok(await _service.GetAllAsync());
     }
     /// <summary>
     /// Obtiene una visita por su identificador.
@@ -71,14 +65,7 @@ public class VisitasController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<VisitaResponseDto>> GetById(int id)
     {
-        try
-        {
-            return Ok(await _service.GetByIdAsync(id));
-        }
-        catch (Exception ex)
-        {
-            return NotFound(ex.Message);
-        }
+        return Ok(await _service.GetByIdAsync(id));
     }
     /// <summary>
     /// Crea una visita.
@@ -89,15 +76,8 @@ public class VisitasController : ControllerBase
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] VisitaCreateDto dto)
     {
-        try
-        {
-            await _service.CreateAsync(dto);
-            return Ok(new { mensaje = "Visita creada" });
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _service.CreateAsync(dto);
+        return Ok(new { mensaje = "Visita creada" });
     }
     /// <summary>
     /// Actualiza una visita existente.
@@ -109,15 +89,8 @@ public class VisitasController : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<ActionResult> Update(int id, [FromBody] VisitaCreateDto dto)
     {
-        try
-        {
-            await _service.UpdateAsync(id, dto);
-            return NoContent();
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _service.UpdateAsync(id, dto);
+        return NoContent();
     }
     /// <summary>
     /// Elimina una visita.
@@ -128,15 +101,8 @@ public class VisitasController : ControllerBase
     [HttpDelete("{id:int}")]
     public async Task<ActionResult> Delete(int id)
     {
-        try
-        {
-            await _service.DeleteAsync(id);
-            return NoContent();
-        }
-        catch (Exception ex)
-        {
-            return NotFound(ex.Message);
-        }
+        await _service.DeleteAsync(id);
+        return NoContent();
     }
 
     /// <summary>
@@ -147,21 +113,10 @@ public class VisitasController : ControllerBase
     [HttpGet("mis-itinerarios-guia")]
     public async Task<ActionResult<IEnumerable<VisitaResponseDto>>> GetMisItinerariosGuia()
     {
-        try
-        {
-            var guiaId = ObtenerGuiaId();
-            var visitas = await _service.GetByGuiaIdAsync(guiaId);
+        var guiaId = ObtenerGuiaId();
+        var visitas = await _service.GetByGuiaIdAsync(guiaId);
 
-            return Ok(visitas);
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return Unauthorized(new { mensaje = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { mensaje = ex.Message });
-        }
+        return Ok(visitas);
     }
 
     /// <summary>
@@ -172,21 +127,10 @@ public class VisitasController : ControllerBase
     [HttpGet("mis-visitas")]
     public async Task<ActionResult<IEnumerable<VisitaResponseDto>>> GetMisVisitas()
     {
-        try
-        {
-            var turistaId = ObtenerTuristaId();
-            var visitas = await _service.GetByTuristaIdAsync(turistaId);
+        var turistaId = ObtenerTuristaId();
+        var visitas = await _service.GetByTuristaIdAsync(turistaId);
 
-            return Ok(visitas);
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return Unauthorized(new { mensaje = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { mensaje = ex.Message });
-        }
+        return Ok(visitas);
     }
 
     /// <summary>
@@ -198,35 +142,24 @@ public class VisitasController : ControllerBase
     [HttpPost("registrar")]
     public async Task<ActionResult> RegistrarVisita([FromBody] RegistrarVisitaDto dto)
     {
-        try
+        int turistaId;
+
+        if (User.IsInRole("GuiaTuristico"))
         {
-            int turistaId;
+            // Un guía registra la visita en nombre del turista indicado,
+            // siempre que esté asignado al itinerario (validado en el servicio).
+            turistaId = dto.TuristaID;
 
-            if (User.IsInRole("GuiaTuristico"))
-            {
-                // Un guía registra la visita en nombre del turista indicado,
-                // siempre que esté asignado al itinerario (validado en el servicio).
-                turistaId = dto.TuristaID;
-
-                if (turistaId <= 0)
-                    throw new ArgumentException("Debes indicar un TuristaID válido.");
-            }
-            else
-            {
-                turistaId = ObtenerTuristaId();
-            }
-
-            await _service.RegistrarVisitaAsync(dto, turistaId);
-
-            return Ok(new { mensaje = "Visita registrada exitosamente" });
+            if (turistaId <= 0)
+                throw new ReglaDeNegocioException("Debes indicar un TuristaID válido.");
         }
-        catch (UnauthorizedAccessException ex)
+        else
         {
-            return Unauthorized(new { mensaje = ex.Message });
+            turistaId = ObtenerTuristaId();
         }
-        catch (Exception ex)
-        {
-            return BadRequest(new { mensaje = ex.Message });
-        }
+
+        await _service.RegistrarVisitaAsync(dto, turistaId);
+
+        return Ok(new { mensaje = "Visita registrada exitosamente" });
     }
 }

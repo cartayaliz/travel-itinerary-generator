@@ -1,5 +1,6 @@
 using Turist.Domain.Interfaces.Repositories;
 using Turist.Services.DTOs.Parada;
+using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 using Turist.Services.Mappers;
 
@@ -29,7 +30,7 @@ public class ParadaService : IParadaService
     public async Task<ParadaResponseDto> GetByIdAsync(int id)
     {
         var parada = await _repository.GetByIdAsync(id);
-        if (parada == null) throw new Exception("Parada no encontrada.");
+        if (parada == null) throw new EntidadNoEncontradaException("Parada no encontrada.");
 
         return parada.ToDto();
     }
@@ -42,7 +43,7 @@ public class ParadaService : IParadaService
 
         if (existeNombre)
         {
-            throw new InvalidOperationException($"Ya existe una parada registrada con el nombre '{dto.Nombre}'.");
+            throw new ReglaDeNegocioException($"Ya existe una parada registrada con el nombre '{dto.Nombre}'.");
         }
         var parada = dto.ToEntity();
         await _repository.AddAsync(parada);
@@ -52,7 +53,7 @@ public class ParadaService : IParadaService
     public async Task UpdateAsync(int id, ParadaCreateDto dto)
     {
         var parada = await _repository.GetByIdAsync(id);
-        if (parada == null) throw new Exception("Parada no encontrada.");
+        if (parada == null) throw new EntidadNoEncontradaException("Parada no encontrada.");
 
         dto.UpdateEntity(parada);
         await _repository.UpdateAsync(parada);
@@ -62,7 +63,7 @@ public class ParadaService : IParadaService
     public async Task DeleteAsync(int id)
     {
         var parada = await _repository.GetByIdAsync(id);
-        if (parada == null) throw new Exception("Parada no encontrada.");
+        if (parada == null) throw new EntidadNoEncontradaException("Parada no encontrada.");
 
         await _repository.DeleteAsync(parada);
     }

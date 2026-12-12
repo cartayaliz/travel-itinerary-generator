@@ -10,6 +10,8 @@ using Turist.Services.Services.Itinerarios;
 using Xunit;
 using static Turist.Tests.Common.ItinerarioTestData;
 
+using Turist.Services.Exceptions;
+
 namespace Turist.Tests.Services;
 
 /// <summary>
@@ -50,7 +52,7 @@ public class ItinerarioReemplazoServiceTests
             new CancelarParadaItinerarioDto(99, 1));
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<KeyNotFoundException>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("No se encontró el itinerario 99.", excepcion.Message);
     }
 
@@ -69,7 +71,7 @@ public class ItinerarioReemplazoServiceTests
             new CancelarParadaItinerarioDto(1, 99));
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<InvalidOperationException>(accion);
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Equal("La parada indicada no pertenece al itinerario.", excepcion.Message);
     }
 
@@ -247,7 +249,7 @@ public class ItinerarioReemplazoServiceTests
             new CancelarParadaItinerarioDto(1, 2));
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<InvalidOperationException>(accion);
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Equal(
             "No se encontró ninguna parada alternativa disponible para reemplazar la cancelada.",
             excepcion.Message);

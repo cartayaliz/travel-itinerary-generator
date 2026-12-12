@@ -5,6 +5,8 @@ using Turist.Domain.Models;
 using Turist.Services.Services;
 using Xunit;
 
+using Turist.Services.Exceptions;
+
 namespace Turist.Tests.Services;
 
 public class UsuarioServiceTests
@@ -61,7 +63,7 @@ public class UsuarioServiceTests
         var accion = () => service.GetByIdAsync(99);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Usuario no encontrado.", excepcion.Message);
     }
 
@@ -91,7 +93,7 @@ public class UsuarioServiceTests
         var accion = () => service.DeleteAsync(99);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Usuario no encontrado.", excepcion.Message);
     }
 }

@@ -1,6 +1,7 @@
 using Turist.Domain.Interfaces.Repositories;
 using Turist.Domain.Models;
 using Turist.Services.DTOs.Paquete;
+using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 
 namespace Turist.Services.Services;
@@ -29,7 +30,7 @@ public class PaqueteTuristicoService : IPaqueteTuristicoService
     public async Task<PaqueteResponseDto> GetByIdAsync(int id)
     {
         var paquete = await _repository.GetByIdAsync(id);
-        if (paquete == null) throw new Exception("Paquete no encontrado.");
+        if (paquete == null) throw new EntidadNoEncontradaException("Paquete no encontrado.");
         return new PaqueteResponseDto(paquete.PaqueteID, paquete.Nombre, paquete.Destino);
     }
 
@@ -44,7 +45,7 @@ public class PaqueteTuristicoService : IPaqueteTuristicoService
     public async Task UpdateAsync(int id, PaqueteCreateDto dto)
     {
         var paquete = await _repository.GetByIdAsync(id);
-        if (paquete == null) throw new Exception("Paquete no encontrado.");
+        if (paquete == null) throw new EntidadNoEncontradaException("Paquete no encontrado.");
         paquete.Nombre = dto.Nombre;
         paquete.Destino = dto.Destino;
         await _repository.UpdateAsync(paquete);
@@ -54,7 +55,7 @@ public class PaqueteTuristicoService : IPaqueteTuristicoService
     public async Task DeleteAsync(int id)
     {
         var paquete = await _repository.GetByIdAsync(id);
-        if (paquete == null) throw new Exception("Paquete no encontrado.");
+        if (paquete == null) throw new EntidadNoEncontradaException("Paquete no encontrado.");
         await _repository.DeleteAsync(paquete);
     }
 

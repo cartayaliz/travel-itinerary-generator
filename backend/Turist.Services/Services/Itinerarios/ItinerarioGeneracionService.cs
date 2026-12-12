@@ -2,6 +2,7 @@ using Turist.Domain.Enums;
 using Turist.Domain.Interfaces.Repositories;
 using Turist.Domain.Models;
 using Turist.Services.DTOs.Itinerario;
+using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 using Turist.Services.Interfaces.Itinerarios;
 
@@ -31,12 +32,12 @@ public class ItinerarioGeneracionService : IItinerarioGeneracionService
     public async Task<Itinerario> GenerarItinerarioAutomaticoAsync(ItineraryGenerationParametersDto dto)
     {
         if (dto.CantidadTotal <= 0)
-            throw new ArgumentException("La cantidad total debe ser mayor a cero.");
+            throw new ReglaDeNegocioException("La cantidad total debe ser mayor a cero.");
 
         var seleccionFinal = (await _generationStrategy.GenerateAsync(dto)).ToList();
 
         if (!seleccionFinal.Any())
-            throw new InvalidOperationException("No hay actividades que cumplan con los criterios.");
+            throw new ReglaDeNegocioException("No hay actividades que cumplan con los criterios.");
 
         // Extraer las actividades de la selección.
         var actividades = seleccionFinal.OfType<Actividad>().ToList();

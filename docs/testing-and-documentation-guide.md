@@ -423,5 +423,13 @@ After that, repeat the same pattern for `ItinerarioService` and
       (`KeyNotFoundException`, `InvalidOperationException`,
       `UnauthorizedAccessException`) in the touched services; controller catch
       blocks aligned to the new contracts.
+- [x] Centralize error handling (Proposal A): add `EntidadNoEncontradaException`
+      (404), `ReglaDeNegocioException` (400) and `NoAutorizadoException` (403) in
+      `Turist.Services/Exceptions`, replace every `throw new Exception` in the
+      services with these typed exceptions, remove all try/catch blocks from the
+      14 controllers, and add a global `ExceptionMiddleware`
+      (`Turist.Api/Middlewares`) that maps typed exceptions to status codes and
+      returns a generic 500 for unexpected failures. Tests updated to assert
+      exception propagation (`_PropagaTipo` convention); 5 middleware tests added.
 - [ ] Document domain models, enums and report records.
 - [ ] Document `Turist.Data` and `Turist.Api`, then remove the `CS1591` suppression.

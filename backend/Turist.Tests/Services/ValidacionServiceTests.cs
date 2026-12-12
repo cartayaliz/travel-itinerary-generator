@@ -6,6 +6,8 @@ using Turist.Services.DTOs.Validacion;
 using Turist.Services.Services;
 using Xunit;
 
+using Turist.Services.Exceptions;
+
 namespace Turist.Tests.Services;
 
 public class ValidacionServiceTests
@@ -81,7 +83,7 @@ public class ValidacionServiceTests
         var accion = () => service.GetByIdAsync(99);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Validación no encontrada.", excepcion.Message);
     }
 
@@ -138,7 +140,7 @@ public class ValidacionServiceTests
             EstadoValidacion.Aprobado, DateTime.UtcNow, "", 1, 1));
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Validación no encontrada.", excepcion.Message);
     }
 
@@ -167,7 +169,7 @@ public class ValidacionServiceTests
         var accion = () => service.DeleteAsync(99);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Validación no encontrada.", excepcion.Message);
     }
 
@@ -183,7 +185,7 @@ public class ValidacionServiceTests
             EstadoValidacion.Aprobado, DateTime.UtcNow, "OK", 5));
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("El itinerario especificado no existe.", excepcion.Message);
     }
 
@@ -208,7 +210,7 @@ public class ValidacionServiceTests
             EstadoValidacion.Rechazado, DateTime.UtcNow, "Cambio", 5));
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Equal(
             "El itinerario ya se encuentra en estado 'Aprobado' y no puede ser modificado.",
             excepcion.Message);
@@ -231,7 +233,7 @@ public class ValidacionServiceTests
             EstadoValidacion.Aprobado, DateTime.UtcNow, "OK", 5));
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Equal(
             "El itinerario ya se encuentra en estado 'Rechazado' y no puede ser modificado.",
             excepcion.Message);

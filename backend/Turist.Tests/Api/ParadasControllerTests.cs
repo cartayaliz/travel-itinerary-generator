@@ -3,6 +3,7 @@ using NSubstitute;
 using Turist.Api.Controllers;
 using Turist.Domain.Enums;
 using Turist.Services.DTOs.Parada;
+using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 using Xunit;
 
@@ -39,7 +40,7 @@ public class ParadasControllerTests
     }
 
     [Fact]
-    public async Task GetAll_CuandoElServicioFalla_DevuelveError500()
+    public async Task GetAll_CuandoHayErrorInesperado_PropagaLaExcepcion()
     {
         // Arrange
         var service = Substitute.For<IParadaService>();
@@ -47,12 +48,8 @@ public class ParadasControllerTests
             Task.FromException<IEnumerable<ParadaResponseDto>>(new Exception("fallo")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.GetAll();
-
-        // Assert
-        var error = Assert.IsType<ObjectResult>(resultado.Result);
-        Assert.Equal(500, error.StatusCode);
+        // Act & Assert
+        await Assert.ThrowsAsync<Exception>(() => controlador.GetAll());
     }
 
     [Fact]
@@ -72,20 +69,19 @@ public class ParadasControllerTests
     }
 
     [Fact]
-    public async Task GetById_CuandoElServicioFalla_DevuelveNotFound()
+    public async Task GetById_CuandoNoExiste_PropagaEntidadNoEncontrada()
     {
         // Arrange
         var service = Substitute.For<IParadaService>();
         service.GetByIdAsync(99).Returns(
-            Task.FromException<ParadaResponseDto>(new Exception("Parada no encontrada")));
+            Task.FromException<ParadaResponseDto>(
+                new EntidadNoEncontradaException("Parada no encontrada")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.GetById(99);
-
-        // Assert
-        var notFound = Assert.IsType<NotFoundObjectResult>(resultado.Result);
-        Assert.Equal("Parada no encontrada", notFound.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.GetById(99));
+        Assert.Equal("Parada no encontrada", excepcion.Message);
     }
 
     [Fact]
@@ -106,20 +102,18 @@ public class ParadasControllerTests
     }
 
     [Fact]
-    public async Task Create_CuandoElServicioFalla_DevuelveBadRequest()
+    public async Task Create_CuandoHayReglaDeNegocio_PropagaReglaDeNegocio()
     {
         // Arrange
         var service = Substitute.For<IParadaService>();
         service.CreateAsync(Arg.Any<ParadaCreateDto>()).Returns(
-            Task.FromException(new Exception("Categoría inexistente")));
+            Task.FromException(new ReglaDeNegocioException("Categoría inexistente")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.Create(CrearCreateDto());
-
-        // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
-        Assert.Equal("Categoría inexistente", badRequest.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(
+            () => controlador.Create(CrearCreateDto()));
+        Assert.Equal("Categoría inexistente", excepcion.Message);
     }
 
     [Fact]
@@ -140,19 +134,17 @@ public class ParadasControllerTests
     }
 
     [Fact]
-    public async Task Update_CuandoElServicioFalla_DevuelveBadRequest()
+    public async Task Update_CuandoNoExiste_PropagaEntidadNoEncontrada()
     {
         // Arrange
         var service = Substitute.For<IParadaService>();
         service.UpdateAsync(Arg.Any<int>(), Arg.Any<ParadaCreateDto>()).Returns(
-            Task.FromException(new Exception("No existe")));
+            Task.FromException(new EntidadNoEncontradaException("No existe")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.Update(99, CrearCreateDto());
-
-        // Assert
-        Assert.IsType<BadRequestObjectResult>(resultado);
+        // Act & Assert
+        await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.Update(99, CrearCreateDto()));
     }
 
     [Fact]
@@ -172,19 +164,17 @@ public class ParadasControllerTests
     }
 
     [Fact]
-    public async Task Delete_CuandoElServicioFalla_DevuelveNotFound()
+    public async Task Delete_CuandoNoExiste_PropagaEntidadNoEncontrada()
     {
         // Arrange
         var service = Substitute.For<IParadaService>();
         service.DeleteAsync(99).Returns(
-            Task.FromException(new Exception("Parada no encontrada")));
+            Task.FromException(new EntidadNoEncontradaException("Parada no encontrada")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.Delete(99);
-
-        // Assert
-        var notFound = Assert.IsType<NotFoundObjectResult>(resultado);
-        Assert.Equal("Parada no encontrada", notFound.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.Delete(99));
+        Assert.Equal("Parada no encontrada", excepcion.Message);
     }
 }

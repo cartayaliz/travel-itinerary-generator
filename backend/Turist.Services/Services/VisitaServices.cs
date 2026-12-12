@@ -1,6 +1,7 @@
 using Turist.Domain.Interfaces.Repositories;
 using Turist.Domain.Models;
 using Turist.Services.DTOs.Visita;
+using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 
 namespace Turist.Services.Services;
@@ -33,7 +34,7 @@ public class VisitaService : IVisitaService
     public async Task<VisitaResponseDto> GetByIdAsync(int id)
     {
         var visita = await _repository.GetByIdAsync(id);
-        if (visita == null) throw new Exception("Visita no encontrada.");
+        if (visita == null) throw new EntidadNoEncontradaException("Visita no encontrada.");
 
         return new VisitaResponseDto(
             visita.VisitaID, visita.Fecha, visita.Estado,
@@ -59,7 +60,7 @@ public class VisitaService : IVisitaService
     public async Task UpdateAsync(int id, VisitaCreateDto dto)
     {
         var visita = await _repository.GetByIdAsync(id);
-        if (visita == null) throw new Exception("Visita no encontrada.");
+        if (visita == null) throw new EntidadNoEncontradaException("Visita no encontrada.");
 
         visita.Fecha = dto.Fecha;
         visita.Estado = dto.Estado;
@@ -74,7 +75,7 @@ public class VisitaService : IVisitaService
     public async Task DeleteAsync(int id)
     {
         var visita = await _repository.GetByIdAsync(id);
-        if (visita == null) throw new Exception("Visita no encontrada.");
+        if (visita == null) throw new EntidadNoEncontradaException("Visita no encontrada.");
         await _repository.DeleteAsync(visita);
     }
 
@@ -84,13 +85,13 @@ public class VisitaService : IVisitaService
         var itinerario = await _itinerarioRepository.GetByIdAsync(dto.ItinerarioID);
 
         if (itinerario == null)
-            throw new Exception("Itinerario no encontrado.");
+            throw new EntidadNoEncontradaException("Itinerario no encontrado.");
 
         var turistaAsignado = await _itinerarioRepository
             .IsTuristaAssignedAsync(dto.ItinerarioID, turistaId);
 
         if (!turistaAsignado)
-            throw new Exception("El turista no está asignado a este itinerario.");
+            throw new ReglaDeNegocioException("El turista no está asignado a este itinerario.");
 
         var yaVisitado = await _repository.ExisteVisitaAsync(
             dto.ItinerarioID,
@@ -99,7 +100,7 @@ public class VisitaService : IVisitaService
         );
 
         if (yaVisitado)
-            throw new Exception("El turista ya ha registrado una visita para esta parada en este itinerario.");
+            throw new ReglaDeNegocioException("El turista ya ha registrado una visita para esta parada en este itinerario.");
 
         var visita = new Visita
         {

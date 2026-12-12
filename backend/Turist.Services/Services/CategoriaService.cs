@@ -1,6 +1,7 @@
 using Turist.Domain.Interfaces.Repositories;
 using Turist.Domain.Models;
 using Turist.Services.DTOs.Categoria;
+using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 
 namespace Turist.Services.Services;
@@ -29,7 +30,7 @@ public class CategoriaService : ICategoriaService
     public async Task<CategoriaResponseDto> GetByIdAsync(int id)
     {
         var categoria = await _repository.GetByIdAsync(id);
-        if (categoria == null) throw new Exception("Categoría no encontrada.");
+        if (categoria == null) throw new EntidadNoEncontradaException("Categoría no encontrada.");
         return new CategoriaResponseDto(categoria.CategoriaID, categoria.Nombre);
     }
 
@@ -44,7 +45,7 @@ public class CategoriaService : ICategoriaService
     public async Task UpdateAsync(int id, CategoriaCreateDto dto)
     {
         var categoria = await _repository.GetByIdAsync(id);
-        if (categoria == null) throw new Exception("Categoría no encontrada.");
+        if (categoria == null) throw new EntidadNoEncontradaException("Categoría no encontrada.");
         categoria.Nombre = dto.Nombre;
         await _repository.UpdateAsync(categoria);
     }
@@ -53,7 +54,7 @@ public class CategoriaService : ICategoriaService
     public async Task DeleteAsync(int id)
     {
         var categoria = await _repository.GetByIdAsync(id);
-        if (categoria == null) throw new Exception("Categoría no encontrada.");
+        if (categoria == null) throw new EntidadNoEncontradaException("Categoría no encontrada.");
         await _repository.DeleteAsync(categoria);
     }
 }

@@ -1,6 +1,7 @@
 using Turist.Domain.Interfaces.Repositories;
 using Turist.Domain.Models;
 using Turist.Services.DTOs.Validacion;
+using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 using Turist.Domain.Enums;
 
@@ -34,7 +35,7 @@ public class ValidacionService : IValidacionService
     public async Task<ValidacionResponseDto> GetByIdAsync(int id)
     {
         var validacion = await _repository.GetByIdAsync(id);
-        if (validacion == null) throw new Exception("Validación no encontrada.");
+        if (validacion == null) throw new EntidadNoEncontradaException("Validación no encontrada.");
 
         return new ValidacionResponseDto(
             validacion.ValidacionID, validacion.Estado, validacion.FechaValidacion,
@@ -60,7 +61,7 @@ public class ValidacionService : IValidacionService
     public async Task UpdateAsync(int id, ValidacionCreateDto dto)
     {
         var validacion = await _repository.GetByIdAsync(id);
-        if (validacion == null) throw new Exception("Validación no encontrada.");
+        if (validacion == null) throw new EntidadNoEncontradaException("Validación no encontrada.");
 
         validacion.Estado = dto.Estado;
         validacion.FechaValidacion = dto.FechaValidacion;
@@ -75,7 +76,7 @@ public class ValidacionService : IValidacionService
     public async Task DeleteAsync(int id)
     {
         var validacion = await _repository.GetByIdAsync(id);
-        if (validacion == null) throw new Exception("Validación no encontrada.");
+        if (validacion == null) throw new EntidadNoEncontradaException("Validación no encontrada.");
         await _repository.DeleteAsync(validacion);
     }
 
@@ -86,7 +87,7 @@ public class ValidacionService : IValidacionService
         var itinerario = await _ItinerarioRepository.GetByIdWithValidacionesAsync(dto.ItinerarioID);
         if (itinerario == null)
         {
-            throw new Exception("El itinerario especificado no existe.");
+            throw new EntidadNoEncontradaException("El itinerario especificado no existe.");
         }
 
         // Verificamos el estado actual
@@ -98,7 +99,7 @@ public class ValidacionService : IValidacionService
             (ultimaValidacion.Estado == EstadoValidacion.Aprobado ||
             ultimaValidacion.Estado == EstadoValidacion.Rechazado))
         {
-            throw new Exception($"El itinerario ya se encuentra en estado '{ultimaValidacion.Estado}' y no puede ser modificado.");
+            throw new ReglaDeNegocioException($"El itinerario ya se encuentra en estado '{ultimaValidacion.Estado}' y no puede ser modificado.");
         }
 
         // Guardamos la nueva validación

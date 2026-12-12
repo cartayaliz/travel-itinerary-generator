@@ -7,6 +7,7 @@ using Microsoft.IdentityModel.Tokens;
 using Turist.Data;
 using Turist.Data.Repositories;
 using Turist.Domain.Interfaces.Repositories;
+using Turist.Api.Middlewares;
 using Turist.Services.Interfaces;
 using Turist.Services.Interfaces.Itinerarios;
 using Turist.Services.Security;
@@ -188,6 +189,10 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("AllowFrontend");
+
+// Los errores de negocio se traducen a HTTP una sola vez aquí (patrón de mapeo
+// de excepciones); los controladores no necesitan bloques try/catch.
+app.UseMiddleware<ExceptionMiddleware>();
 
 // La autenticación debe ejecutarse antes de la autorización.
 app.UseAuthentication();

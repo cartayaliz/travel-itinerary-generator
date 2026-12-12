@@ -3,6 +3,7 @@ using NSubstitute;
 using Turist.Api.Controllers;
 using Turist.Domain.Enums;
 using Turist.Services.DTOs.Validacion;
+using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 using Xunit;
 
@@ -40,7 +41,7 @@ public class ValidacionesControllerTests
     }
 
     [Fact]
-    public async Task GetAll_CuandoElServicioFalla_DevuelveError500()
+    public async Task GetAll_CuandoHayErrorInesperado_PropagaLaExcepcion()
     {
         // Arrange
         var service = Substitute.For<IValidacionService>();
@@ -48,12 +49,8 @@ public class ValidacionesControllerTests
             Task.FromException<IEnumerable<ValidacionResponseDto>>(new Exception("fallo")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.GetAll();
-
-        // Assert
-        var error = Assert.IsType<ObjectResult>(resultado.Result);
-        Assert.Equal(500, error.StatusCode);
+        // Act & Assert
+        await Assert.ThrowsAsync<Exception>(() => controlador.GetAll());
     }
 
     [Fact]
@@ -74,21 +71,19 @@ public class ValidacionesControllerTests
     }
 
     [Fact]
-    public async Task GetById_CuandoElServicioFalla_DevuelveNotFound()
+    public async Task GetById_CuandoNoExiste_PropagaEntidadNoEncontrada()
     {
         // Arrange
         var service = Substitute.For<IValidacionService>();
         service.GetByIdAsync(99).Returns(
             Task.FromException<ValidacionResponseDto>(
-                new Exception("Validación no encontrada")));
+                new EntidadNoEncontradaException("Validación no encontrada")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.GetById(99);
-
-        // Assert
-        var notFound = Assert.IsType<NotFoundObjectResult>(resultado.Result);
-        Assert.Equal("Validación no encontrada", notFound.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.GetById(99));
+        Assert.Equal("Validación no encontrada", excepcion.Message);
     }
 
     [Fact]
@@ -109,20 +104,18 @@ public class ValidacionesControllerTests
     }
 
     [Fact]
-    public async Task Create_CuandoElServicioFalla_DevuelveBadRequest()
+    public async Task Create_CuandoHayReglaDeNegocio_PropagaReglaDeNegocio()
     {
         // Arrange
         var service = Substitute.For<IValidacionService>();
         service.CreateAsync(Arg.Any<ValidacionCreateDto>()).Returns(
-            Task.FromException(new Exception("Itinerario inexistente")));
+            Task.FromException(new ReglaDeNegocioException("Itinerario inexistente")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.Create(CrearCreateDto());
-
-        // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
-        Assert.Equal("Itinerario inexistente", badRequest.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(
+            () => controlador.Create(CrearCreateDto()));
+        Assert.Equal("Itinerario inexistente", excepcion.Message);
     }
 
     [Fact]
@@ -143,19 +136,17 @@ public class ValidacionesControllerTests
     }
 
     [Fact]
-    public async Task Update_CuandoElServicioFalla_DevuelveBadRequest()
+    public async Task Update_CuandoNoExiste_PropagaEntidadNoEncontrada()
     {
         // Arrange
         var service = Substitute.For<IValidacionService>();
         service.UpdateAsync(Arg.Any<int>(), Arg.Any<ValidacionCreateDto>()).Returns(
-            Task.FromException(new Exception("No existe")));
+            Task.FromException(new EntidadNoEncontradaException("No existe")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.Update(99, CrearCreateDto());
-
-        // Assert
-        Assert.IsType<BadRequestObjectResult>(resultado);
+        // Act & Assert
+        await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.Update(99, CrearCreateDto()));
     }
 
     [Fact]
@@ -175,20 +166,18 @@ public class ValidacionesControllerTests
     }
 
     [Fact]
-    public async Task Delete_CuandoElServicioFalla_DevuelveNotFound()
+    public async Task Delete_CuandoNoExiste_PropagaEntidadNoEncontrada()
     {
         // Arrange
         var service = Substitute.For<IValidacionService>();
         service.DeleteAsync(99).Returns(
-            Task.FromException(new Exception("Validación no encontrada")));
+            Task.FromException(new EntidadNoEncontradaException("Validación no encontrada")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.Delete(99);
-
-        // Assert
-        var notFound = Assert.IsType<NotFoundObjectResult>(resultado);
-        Assert.Equal("Validación no encontrada", notFound.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.Delete(99));
+        Assert.Equal("Validación no encontrada", excepcion.Message);
     }
 
     [Fact]
@@ -211,47 +200,41 @@ public class ValidacionesControllerTests
     }
 
     [Fact]
-    public async Task ValidarItinerario_CuandoNoExiste_DevuelveNotFound()
+    public async Task ValidarItinerario_CuandoNoExiste_PropagaEntidadNoEncontrada()
     {
         // Arrange
         var service = Substitute.For<IValidacionService>();
         service.ValidacionJefeDeOperaciones(Arg.Any<int>(), Arg.Any<ValidacionItinerarioDto>())
             .Returns(Task.FromException(
-                new KeyNotFoundException("Itinerario no encontrado")));
+                new EntidadNoEncontradaException("Itinerario no encontrado")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.ValidarItinerario(2,
-            new ValidacionItinerarioDto(
-                EstadoValidacion.Aprobado, new DateTime(2026, 1, 10),
-                "Todo correcto", 99));
-
-        // Assert
-        var notFound = Assert.IsType<NotFoundObjectResult>(resultado);
-        Assert.Equal("Itinerario no encontrado",
-            ControllerTestHelper.Propiedad(notFound.Value, "mensaje"));
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.ValidarItinerario(2,
+                new ValidacionItinerarioDto(
+                    EstadoValidacion.Aprobado, new DateTime(2026, 1, 10),
+                    "Todo correcto", 99)));
+        Assert.Equal("Itinerario no encontrado", excepcion.Message);
     }
 
     [Fact]
-    public async Task ValidarItinerario_CuandoLaOperacionEsInvalida_DevuelveBadRequest()
+    public async Task ValidarItinerario_CuandoLaOperacionEsInvalida_PropagaReglaDeNegocio()
     {
         // Arrange
         var service = Substitute.For<IValidacionService>();
         service.ValidacionJefeDeOperaciones(Arg.Any<int>(), Arg.Any<ValidacionItinerarioDto>())
             .Returns(Task.FromException(
-                new InvalidOperationException("No se puede validar dos veces")));
+                new ReglaDeNegocioException("No se puede validar dos veces")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.ValidarItinerario(2,
-            new ValidacionItinerarioDto(
-                EstadoValidacion.Rechazado, new DateTime(2026, 1, 10),
-                "Duplicada", 1));
-
-        // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
-        Assert.Equal("No se puede validar dos veces",
-            ControllerTestHelper.Propiedad(badRequest.Value, "mensaje"));
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(
+            () => controlador.ValidarItinerario(2,
+                new ValidacionItinerarioDto(
+                    EstadoValidacion.Rechazado, new DateTime(2026, 1, 10),
+                    "Duplicada", 1)));
+        Assert.Equal("No se puede validar dos veces", excepcion.Message);
     }
 
     [Fact]
@@ -277,7 +260,7 @@ public class ValidacionesControllerTests
     }
 
     [Fact]
-    public async Task GetItinerariosParaValidar_CuandoElServicioFalla_DevuelveError500()
+    public async Task GetItinerariosParaValidar_CuandoHayErrorInesperado_PropagaLaExcepcion()
     {
         // Arrange
         var service = Substitute.For<IValidacionService>();
@@ -286,11 +269,8 @@ public class ValidacionesControllerTests
                 new Exception("fallo")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.GetItinerariosParaValidar();
-
-        // Assert
-        var error = Assert.IsType<ObjectResult>(resultado.Result);
-        Assert.Equal(500, error.StatusCode);
+        // Act & Assert
+        await Assert.ThrowsAsync<Exception>(
+            () => controlador.GetItinerariosParaValidar());
     }
 }

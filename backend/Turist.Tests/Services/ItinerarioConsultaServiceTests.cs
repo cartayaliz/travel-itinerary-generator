@@ -7,6 +7,8 @@ using Turist.Services.Services.Itinerarios;
 using Xunit;
 using static Turist.Tests.Common.ItinerarioTestData;
 
+using Turist.Services.Exceptions;
+
 namespace Turist.Tests.Services;
 
 /// <summary>
@@ -87,7 +89,7 @@ public class ItinerarioConsultaServiceTests
         var accion = () => s.Service.GetParadasAsync(99);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<KeyNotFoundException>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Itinerario con ID 99 no encontrado", excepcion.Message);
     }
 

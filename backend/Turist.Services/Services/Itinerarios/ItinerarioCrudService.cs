@@ -1,6 +1,7 @@
 using Turist.Domain.Interfaces.Repositories;
 using Turist.Domain.Models;
 using Turist.Services.DTOs.Itinerario;
+using Turist.Services.Exceptions;
 using Turist.Services.Interfaces.Itinerarios;
 using Turist.Services.Mappers;
 
@@ -50,7 +51,7 @@ public class ItinerarioCrudService : IItinerarioCrudService
     public async Task<ItinerarioResponseDto> GetByIdAsync(int id)
     {
         var itinerario = await _repository.GetByIdWithValidacionesAsync(id)
-            ?? throw new KeyNotFoundException("Itinerario no encontrado.");
+            ?? throw new EntidadNoEncontradaException("Itinerario no encontrado.");
 
         var guia = await _guiaRepository.GetByIdAsync(itinerario.GuiaID);
 
@@ -80,7 +81,7 @@ public class ItinerarioCrudService : IItinerarioCrudService
     public async Task UpdateAsync(int id, ItinerarioCreateDto dto)
     {
         var itinerario = await _repository.GetByIdAsync(id)
-            ?? throw new KeyNotFoundException("Itinerario no encontrado.");
+            ?? throw new EntidadNoEncontradaException("Itinerario no encontrado.");
 
         itinerario.Nombre = dto.Nombre;
         itinerario.Origen = dto.Origen;
@@ -106,7 +107,7 @@ public class ItinerarioCrudService : IItinerarioCrudService
     public async Task DeleteAsync(int id)
     {
         var itinerario = await _repository.GetByIdAsync(id)
-            ?? throw new KeyNotFoundException("Itinerario no encontrado.");
+            ?? throw new EntidadNoEncontradaException("Itinerario no encontrado.");
 
         await _repository.DeleteAsync(itinerario);
     }

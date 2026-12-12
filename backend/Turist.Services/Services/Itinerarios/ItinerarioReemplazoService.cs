@@ -4,6 +4,7 @@ using Turist.Domain.Graph;
 using Turist.Domain.Interfaces.Repositories;
 using Turist.Domain.Models;
 using Turist.Services.DTOs.Itinerario;
+using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 using Turist.Services.Interfaces.Itinerarios;
 using Turist.Services.Mappers;
@@ -43,7 +44,7 @@ public class ItinerarioReemplazoService : IItinerarioReemplazoService
     public async Task<CancelarParadaRespuestaDto> ReemplazarParadaCanceladaAsync(CancelarParadaItinerarioDto dto)
     {
         var itinerario = await _repository.GetByIdWithParadasAsync(dto.ItinerarioId)
-            ?? throw new KeyNotFoundException($"No se encontró el itinerario {dto.ItinerarioId}.");
+            ?? throw new EntidadNoEncontradaException($"No se encontró el itinerario {dto.ItinerarioId}.");
 
         var paradasOrdenadas = itinerario.ItinerarioParadas
             .OrderBy(p => p.Orden)
@@ -51,7 +52,7 @@ public class ItinerarioReemplazoService : IItinerarioReemplazoService
 
         int indice = paradasOrdenadas.FindIndex(p => p.ParadaID == dto.ParadaCanceladaId);
         if (indice < 0)
-            throw new InvalidOperationException("La parada indicada no pertenece al itinerario.");
+            throw new ReglaDeNegocioException("La parada indicada no pertenece al itinerario.");
 
         await _transportWebService.LoadAsync();
 
@@ -96,7 +97,7 @@ public class ItinerarioReemplazoService : IItinerarioReemplazoService
                 .FirstOrDefault();
 
             if (candidataCercana == null)
-                throw new InvalidOperationException("No se encontró ninguna parada alternativa disponible para reemplazar la cancelada.");
+                throw new ReglaDeNegocioException("No se encontró ninguna parada alternativa disponible para reemplazar la cancelada.");
 
             nuevaParadaId = candidataCercana.ParadaID;
         }

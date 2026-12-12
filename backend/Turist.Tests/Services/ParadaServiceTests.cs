@@ -6,6 +6,8 @@ using Turist.Services.DTOs.Parada;
 using Turist.Services.Services;
 using Xunit;
 
+using Turist.Services.Exceptions;
+
 namespace Turist.Tests.Services;
 
 public class ParadaServiceTests
@@ -105,7 +107,7 @@ public class ParadaServiceTests
         var accion = () => service.GetByIdAsync(99);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Parada no encontrada.", excepcion.Message);
     }
 
@@ -124,7 +126,7 @@ public class ParadaServiceTests
         var accion = () => service.CreateAsync(DtoAtraccion("ESTATUA"));
 
         // Assert
-        await Assert.ThrowsAsync<InvalidOperationException>(accion);
+        await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         await repositorio.DidNotReceive().AddAsync(Arg.Any<Parada>());
     }
 
@@ -199,7 +201,7 @@ public class ParadaServiceTests
         var accion = () => service.UpdateAsync(99, DtoAtraccion());
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Parada no encontrada.", excepcion.Message);
     }
 
@@ -229,7 +231,7 @@ public class ParadaServiceTests
         var accion = () => service.DeleteAsync(99);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Parada no encontrada.", excepcion.Message);
     }
 }

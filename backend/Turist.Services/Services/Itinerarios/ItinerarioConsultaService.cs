@@ -1,6 +1,7 @@
 using Turist.Domain.Interfaces.Repositories;
 using Turist.Services.DTOs.Itinerario;
 using Turist.Services.DTOs.Parada;
+using Turist.Services.Exceptions;
 using Turist.Services.Interfaces.Itinerarios;
 using Turist.Services.Mappers;
 
@@ -48,7 +49,7 @@ public class ItinerarioConsultaService : IItinerarioConsultaService
     public async Task<IEnumerable<ParadaResponseDto>> GetParadasAsync(int itinerarioId)
     {
         var itinerario = await _repository.GetByIdWithParadasAsync(itinerarioId)
-            ?? throw new KeyNotFoundException($"Itinerario con ID {itinerarioId} no encontrado");
+            ?? throw new EntidadNoEncontradaException($"Itinerario con ID {itinerarioId} no encontrado");
 
         return itinerario.ItinerarioParadas
             .OrderBy(ip => ip.Orden)

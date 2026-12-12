@@ -1,6 +1,7 @@
 using Turist.Domain.Interfaces.Repositories;
 using Turist.Domain.Models;
 using Turist.Services.DTOs.Usuario.Turista;
+using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 
 namespace Turist.Services.Services;
@@ -38,7 +39,7 @@ public class TuristaService : ITuristaService
 
         // Verificamos que sea un Turista
         if (usuario is not Turista turista)
-            throw new Exception("El usuario no es un Turista o no existe.");
+            throw new EntidadNoEncontradaException("El usuario no es un Turista o no existe.");
 
         return new TuristaResponseDto(turista.UsuarioID, turista.Nombre, turista.UserName, turista.Edad, turista.GrupoID);
     }
@@ -62,7 +63,7 @@ public class TuristaService : ITuristaService
     {
         var usuario = await _repository.GetByIdAsync(id);
         if (usuario is not Turista turista)
-            throw new Exception("El usuario no es un Turista o no existe.");
+            throw new EntidadNoEncontradaException("El usuario no es un Turista o no existe.");
 
         turista.Nombre = dto.Nombre;
         turista.UserName = dto.UserName;
@@ -79,7 +80,7 @@ public class TuristaService : ITuristaService
     {
         var usuario = await _repository.GetByIdAsync(id);
         if (usuario is not Turista)
-            throw new Exception("El usuario no es un Turista o no existe.");
+            throw new EntidadNoEncontradaException("El usuario no es un Turista o no existe.");
 
         await _repository.DeleteAsync(usuario);
     }
@@ -89,7 +90,7 @@ public class TuristaService : ITuristaService
     {
         if (paquetes is null || paquetes.Count == 0)
         {
-            throw new ArgumentException("Debe enviar al menos un paquete para asignar.", nameof(paquetes));
+            throw new ReglaDeNegocioException("Debe enviar al menos un paquete para asignar.");
         }
 
         var paqueteIdsSolicitados = paquetes
@@ -106,7 +107,7 @@ public class TuristaService : ITuristaService
 
         if (noAutorizados.Count > 0)
         {
-            throw new UnauthorizedAccessException(
+            throw new NoAutorizadoException(
                 $"El guía no está autorizado para asignar los paquetes: {string.Join(", ", noAutorizados)}."
             );
         }

@@ -1,6 +1,7 @@
 using Turist.Domain.Interfaces.Repositories;
 using Turist.Domain.Models;
 using Turist.Services.DTOs.Grupo;
+using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 
 namespace Turist.Services.Services;
@@ -29,7 +30,7 @@ public class GrupoService : IGrupoService
     public async Task<GrupoResponseDto> GetByIdAsync(int id)
     {
         var grupo = await _repository.GetByIdAsync(id);
-        if (grupo == null) throw new Exception("Grupo no encontrado.");
+        if (grupo == null) throw new EntidadNoEncontradaException("Grupo no encontrado.");
         return new GrupoResponseDto(grupo.GrupoID, grupo.Nombre);
     }
 
@@ -44,7 +45,7 @@ public class GrupoService : IGrupoService
     public async Task UpdateAsync(int id, GrupoCreateDto dto)
     {
         var grupo = await _repository.GetByIdAsync(id);
-        if (grupo == null) throw new Exception("Grupo no encontrado.");
+        if (grupo == null) throw new EntidadNoEncontradaException("Grupo no encontrado.");
 
         grupo.Nombre = dto.Nombre;
         await _repository.UpdateAsync(grupo);
@@ -54,7 +55,7 @@ public class GrupoService : IGrupoService
     public async Task DeleteAsync(int id)
     {
         var grupo = await _repository.GetByIdAsync(id);
-        if (grupo == null) throw new Exception("Grupo no encontrado.");
+        if (grupo == null) throw new EntidadNoEncontradaException("Grupo no encontrado.");
 
         await _repository.DeleteAsync(grupo);
     }

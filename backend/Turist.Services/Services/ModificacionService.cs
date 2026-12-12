@@ -1,6 +1,7 @@
 using Turist.Domain.Interfaces.Repositories;
 using Turist.Domain.Models;
 using Turist.Services.DTOs.Modificacion;
+using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 using Turist.Domain.Enums;
 
@@ -41,7 +42,7 @@ public class ModificacionService : IModificacionService
     public async Task<ModificacionResponseDto> GetByIdAsync(int id)
     {
         var modificacion = await _repository.GetByIdAsync(id);
-        if (modificacion == null) throw new Exception("Modificación no encontrada.");
+        if (modificacion == null) throw new EntidadNoEncontradaException("Modificación no encontrada.");
 
         return new ModificacionResponseDto(
             modificacion.ModificacionID,
@@ -75,7 +76,7 @@ public class ModificacionService : IModificacionService
     public async Task UpdateAsync(int id, ModificacionCreateDto dto)
     {
         var modificacion = await _repository.GetByIdAsync(id);
-        if (modificacion == null) throw new Exception("Modificación no encontrada.");
+        if (modificacion == null) throw new EntidadNoEncontradaException("Modificación no encontrada.");
 
         modificacion.FechaSolicitud = dto.FechaSolicitud;
         modificacion.FechaRespuesta = dto.FechaRespuesta;
@@ -92,7 +93,7 @@ public class ModificacionService : IModificacionService
     public async Task DeleteAsync(int id)
     {
         var modificacion = await _repository.GetByIdAsync(id);
-        if (modificacion == null) throw new Exception("Modificación no encontrada.");
+        if (modificacion == null) throw new EntidadNoEncontradaException("Modificación no encontrada.");
         await _repository.DeleteAsync(modificacion);
     }
    
@@ -139,18 +140,18 @@ public class ModificacionService : IModificacionService
         EstadoModificacion estado)
     {
         if (estado != EstadoModificacion.Aprobada && estado != EstadoModificacion.Rechazada)
-            throw new ArgumentException("El estado debe ser Aprobada o Rechazada.");
+            throw new ReglaDeNegocioException("El estado debe ser Aprobada o Rechazada.");
 
         var modificacion = await _repository.GetByIdAsync(modificacionID);
         if (modificacion == null)
-            throw new KeyNotFoundException("Modificación no encontrada.");
+            throw new EntidadNoEncontradaException("Modificación no encontrada.");
 
         var itinerario = await _itinerarioRepository.GetByIdAsync(modificacion.ItinerarioID);
         if (itinerario == null)
-            throw new KeyNotFoundException("Itinerario no encontrado.");
+            throw new EntidadNoEncontradaException("Itinerario no encontrado.");
 
         if (itinerario.GuiaID != guiaID)
-            throw new UnauthorizedAccessException("No puedes responder solicitudes de itinerarios de otro guía.");
+            throw new NoAutorizadoException("No puedes responder solicitudes de itinerarios de otro guía.");
 
         modificacion.Estado = estado;
         modificacion.FechaRespuesta = DateTime.UtcNow;
@@ -169,13 +170,13 @@ public class ModificacionService : IModificacionService
         var itinerario = await _itinerarioRepository.GetByIdAsync(dto.ItinerarioID);
 
         if (itinerario == null)
-            throw new Exception("Itinerario no encontrado.");
+            throw new EntidadNoEncontradaException("Itinerario no encontrado.");
 
         var turistaAsignado = await _itinerarioRepository
             .IsTuristaAssignedAsync(dto.ItinerarioID, turistaId);
  // Validar que el turista esté asignado al itinerario 
         if (!turistaAsignado)
-            throw new Exception("El turista no está asignado a este itinerario.");
+            throw new ReglaDeNegocioException("El turista no está asignado a este itinerario.");
   // Crear la Modificación
         var modificacion = new Modificacion
         {

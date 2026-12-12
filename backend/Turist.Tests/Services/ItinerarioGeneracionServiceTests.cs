@@ -9,6 +9,8 @@ using Turist.Services.Services.Itinerarios;
 using Xunit;
 using static Turist.Tests.Common.ItinerarioTestData;
 
+using Turist.Services.Exceptions;
+
 namespace Turist.Tests.Services;
 
 /// <summary>
@@ -42,7 +44,7 @@ public class ItinerarioGeneracionServiceTests
         var accion = () => s.Service.GenerarItinerarioAutomaticoAsync(Parametros(0));
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<ArgumentException>(accion);
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Equal("La cantidad total debe ser mayor a cero.", excepcion.Message);
     }
 
@@ -58,7 +60,7 @@ public class ItinerarioGeneracionServiceTests
         var accion = () => s.Service.GenerarItinerarioAutomaticoAsync(Parametros());
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<InvalidOperationException>(accion);
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Equal("No hay actividades que cumplan con los criterios.", excepcion.Message);
     }
 

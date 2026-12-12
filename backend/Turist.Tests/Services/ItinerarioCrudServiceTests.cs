@@ -9,6 +9,8 @@ using Turist.Tests.Common;
 using Xunit;
 using static Turist.Tests.Common.ItinerarioTestData;
 
+using Turist.Services.Exceptions;
+
 namespace Turist.Tests.Services;
 
 /// <summary>
@@ -114,7 +116,7 @@ public class ItinerarioCrudServiceTests
         var accion = () => s.Service.GetByIdAsync(99);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<KeyNotFoundException>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Itinerario no encontrado.", excepcion.Message);
     }
 
@@ -180,7 +182,7 @@ public class ItinerarioCrudServiceTests
         var accion = () => s.Service.UpdateAsync(99, Dto());
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<KeyNotFoundException>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Itinerario no encontrado.", excepcion.Message);
     }
 
@@ -213,7 +215,7 @@ public class ItinerarioCrudServiceTests
         var accion = () => s.Service.DeleteAsync(99);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<KeyNotFoundException>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Itinerario no encontrado.", excepcion.Message);
     }
 }
