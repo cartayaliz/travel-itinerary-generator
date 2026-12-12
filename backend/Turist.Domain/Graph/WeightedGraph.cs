@@ -149,8 +149,12 @@ public class WeightedGraph<TWeight> where TWeight :
             parents = [];
             distances = [];
             hasDistance = [];
-            distances[source] = TWeight.AdditiveIdentity;
-            parents[source] = -1;
+            foreach (var item in Nodes)
+            {
+                distances[item] = TWeight.AdditiveIdentity;
+                parents[item] = -1;
+                hasDistance[item] = false;
+            }
             hasDistance[source] = _adj.ContainsKey(source);
         }
     }

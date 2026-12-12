@@ -28,11 +28,15 @@ public class TransportWebService : ITransportWebService
     private bool TryWeightFunc(int from, int to, out Weight weight)
     {
         weight = Weight.AdditiveIdentity;
+        if (!_paradasById.TryGetValue(from, out var fromParada)
+            || !_paradasById.TryGetValue(to, out var toParada))
+            return false;
+
         weight = new(GeodesicCalculator.HaversineKm(
-            _paradasById[from].Latitud,
-            _paradasById[from].Longitud,
-            _paradasById[to].Latitud,
-            _paradasById[to].Longitud));
+            fromParada.Latitud,
+            fromParada.Longitud,
+            toParada.Latitud,
+            toParada.Longitud));
         return weight.Cost <= _closeRadiusKm;
     }
 
@@ -86,9 +90,7 @@ public class TransportWebService : ITransportWebService
         var fDijkstra = _graph.Dijkstra(originId);
         var bDijkstra = _graph.Dijkstra(destinationId);
 
-        var queueComparer = Comparer<Weight>
-            .Create((left, right) => left.Cost.CompareTo(right));
-        var altersQueue = new PriorityQueue<int, Weight>(queueComparer);
+        var candidates = new List<(int Id, Weight TotalWeight)>();
 
         foreach (var id in _graph.Nodes)
         {
@@ -109,17 +111,17 @@ public class TransportWebService : ITransportWebService
             if (totalWeight.CompareTo(maxWeight) > 0)
                 continue;
 
-            altersQueue.Enqueue(id, totalWeight);
-            if (altersQueue.Count > maxStopsCnt)
-                altersQueue.Dequeue();
+            candidates.Add((id, totalWeight));
         }
 
-        List<int> altersArr = new List<int>();
-        for (int i = altersQueue.Count - 1; i >= 0; i--)
-        {
-            altersArr.Add(altersQueue.Dequeue());
-        }
-        return altersArr;
+        // Conserva las alternativas más cercanas y las devuelve de mayor a menor
+        // peso, de modo que la última (la que consumen los llamadores) sea la mejor.
+        return candidates
+            .OrderBy(candidate => candidate.TotalWeight)
+            .Take(maxStopsCnt)
+            .OrderByDescending(candidate => candidate.TotalWeight)
+            .Select(candidate => candidate.Id)
+            .ToList();
 
         bool IsValidInput(
             int maxStopsCnt,
