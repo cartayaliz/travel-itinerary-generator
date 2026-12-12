@@ -189,6 +189,46 @@ public class ValoracionServiceTests
     }
 
     [Fact]
+    public async Task UpdateAsync_ConItinerarioYVisita_LanzaExcepcion()
+    {
+        // Arrange
+        var (valoraciones, _, _, service) = CrearServicio();
+        valoraciones.GetByIdAsync(1).Returns(
+            Task.FromResult<Valoracion?>(CrearValoracion(1, 2, 10, 1, null)));
+
+        // Act
+        var accion = () => service.UpdateAsync(1, new ValoracionCreateDto(
+            "Comentario", DateTime.UtcNow, 5, 10, 1, 2));
+
+        // Assert
+        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        Assert.Equal(
+            "La valoración debe estar asociada a un Itinerario o a una Visita.",
+            excepcion.Message);
+        await valoraciones.DidNotReceive().UpdateAsync(Arg.Any<Valoracion>());
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(6)]
+    public async Task UpdateAsync_ConPuntuacionFueraDeRango_LanzaExcepcion(int puntuacion)
+    {
+        // Arrange
+        var (valoraciones, _, _, service) = CrearServicio();
+        valoraciones.GetByIdAsync(1).Returns(
+            Task.FromResult<Valoracion?>(CrearValoracion(1, 2, 10, 1, null)));
+
+        // Act
+        var accion = () => service.UpdateAsync(1, new ValoracionCreateDto(
+            "Comentario", DateTime.UtcNow, puntuacion, 10, 1, null));
+
+        // Assert
+        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        Assert.Equal("La puntuación debe estar entre 1 y 5.", excepcion.Message);
+        await valoraciones.DidNotReceive().UpdateAsync(Arg.Any<Valoracion>());
+    }
+
+    [Fact]
     public async Task UpdateAsync_ConDatosValidos_ActualizaLaValoracion()
     {
         // Arrange
@@ -236,6 +276,55 @@ public class ValoracionServiceTests
         // Assert
         var excepcion = await Assert.ThrowsAsync<Exception>(accion);
         Assert.Equal("Valoración no encontrada.", excepcion.Message);
+    }
+
+    [Fact]
+    public async Task ValorarAsync_ConItinerarioYVisita_LanzaExcepcion()
+    {
+        // Arrange
+        var (_, _, _, service) = CrearServicio();
+
+        // Act
+        var accion = () => service.ValorarAsync(new ValorarDto(1, 5, 4, "Bien"), 10);
+
+        // Assert
+        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        Assert.Equal(
+            "La valoración debe estar asociada a un Itinerario o a una Visita.",
+            excepcion.Message);
+    }
+
+    [Fact]
+    public async Task ValorarAsync_SinItinerarioNiVisita_LanzaExcepcion()
+    {
+        // Arrange
+        var (_, _, _, service) = CrearServicio();
+
+        // Act
+        var accion = () => service.ValorarAsync(new ValorarDto(null, null, 4, "Bien"), 10);
+
+        // Assert
+        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        Assert.Equal(
+            "La valoración debe estar asociada a un Itinerario o a una Visita.",
+            excepcion.Message);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(6)]
+    public async Task ValorarAsync_ConPuntuacionFueraDeRango_LanzaExcepcion(int puntuacion)
+    {
+        // Arrange
+        var (_, _, _, service) = CrearServicio();
+
+        // Act
+        var accion = () => service.ValorarAsync(
+            new ValorarDto(1, null, puntuacion, "Bien"), 10);
+
+        // Assert
+        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        Assert.Equal("La puntuación debe estar entre 1 y 5.", excepcion.Message);
     }
 
     [Fact]

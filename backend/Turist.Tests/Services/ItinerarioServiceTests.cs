@@ -721,6 +721,53 @@ public class ItinerarioServiceTests
     }
 
     [Fact]
+    public async Task ReemplazarParadaCanceladaAsync_ConParadasEnTransporte_RecalculaSinConsultarElRepositorio()
+    {
+        // Arrange
+        var s = CrearServicio();
+        var itinerario = CrearItinerario(1, "Ruta", 1);
+        var act1 = CrearActividad(1, "Primera", categoriaId: 1);
+        var cancelada = CrearActividad(2, "Cancelada", TipoActividad.Excursion, categoriaId: 2);
+        var act3 = CrearActividad(3, "Tercera", TipoActividad.Taller, categoriaId: 1);
+
+        itinerario.ItinerarioParadas =
+        [
+            CrearParadaEnItinerario(itinerario, act1, 1),
+            CrearParadaEnItinerario(itinerario, cancelada, 2),
+            CrearParadaEnItinerario(itinerario, act3, 3)
+        ];
+
+        s.Itinerarios.GetByIdWithParadasAsync(1).Returns(Task.FromResult<Itinerario?>(itinerario));
+        s.Transporte.ProposeAlternatives(
+                Arg.Any<int>(),
+                Arg.Any<int>(),
+                Arg.Any<int>(),
+                Arg.Any<Weight>(),
+                Arg.Any<Func<Parada, bool>>())
+            .Returns([21]);
+        s.Transporte.TryGetParada(Arg.Any<int>(), out Arg.Any<Parada>())
+            .Returns(call =>
+            {
+                call[1] = act1;
+                return true;
+            });
+        s.Guias.GetByIdAsync(1).Returns(Task.FromResult<Usuario?>(CrearGuia(1, "Guía 1")));
+
+        // Act
+        var resultado = await s.Service.ReemplazarParadaCanceladaAsync(
+            new CancelarParadaItinerarioDto(1, 2));
+
+        // Assert
+        Assert.Equal(21, resultado.NuevaParadaId);
+        Assert.Equal(3, itinerario.CantidadActividades);
+        Assert.Equal(3, itinerario.ProporcionVisitas);
+        Assert.Equal(0, itinerario.ProporcionExcursiones);
+        Assert.Equal(0, itinerario.ProporcionTalleres);
+        Assert.Equal(1, itinerario.CoberturaCategorias);
+        await s.Paradas.DidNotReceive().GetByIdAsync(Arg.Any<int>());
+    }
+
+    [Fact]
     public async Task ReemplazarParadaCanceladaAsync_SinCandidatas_LanzaExcepcion()
     {
         // Arrange
