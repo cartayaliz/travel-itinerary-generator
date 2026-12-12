@@ -1,12 +1,21 @@
-
 using Turist.Services.DTOs.Itinerario;
 using Turist.Domain.Models;
 using Turist.Domain.Enums;
 
 namespace Turist.Services.Mappers
 {
+    /// <summary>
+    /// Convierte itinerarios de dominio en los DTO que expone la API.
+    /// </summary>
     public static class ItinerarioMapper
     {
+        /// <summary>
+        /// Convierte un itinerario en su DTO de respuesta, calculando las estadísticas
+        /// que falten y resolviendo la última validación.
+        /// </summary>
+        /// <param name="itinerario">Itinerario de dominio a convertir.</param>
+        /// <param name="nombreGuia">Nombre del guía; si es nulo se toma de la entidad.</param>
+        /// <returns>DTO con datos, estadísticas y estado de validación del itinerario.</returns>
         public static ItinerarioResponseDto ToResponseDto(Itinerario itinerario, string? nombreGuia = null)
         {
             if (itinerario == null) return null!;
@@ -43,6 +52,12 @@ namespace Turist.Services.Mappers
                 FueEditadoPorGuia: itinerario.FueEditadoPorGuia
             );
         }
+
+        /// <summary>
+        /// Convierte un itinerario en la vista que consume un turista, con sus paradas ordenadas.
+        /// </summary>
+        /// <param name="itinerario">Itinerario de dominio a convertir.</param>
+        /// <returns>DTO con las paradas en orden de recorrido.</returns>
         public static MiItinerarioDto ToMiItinerarioDto(Itinerario itinerario)
         {
             var paradas = (itinerario.ItinerarioParadas ?? new List<Itinerario_Parada>())

@@ -4,8 +4,16 @@ using DotNetEnv;
 
 namespace Turist.Data;
 
+/// <summary>
+/// Fábrica de contexto usada por las herramientas de Entity Framework en tiempo de diseño.
+/// </summary>
 public class TuristDbContextFactory : IDesignTimeDbContextFactory<TuristDbContext>
 {
+    /// <summary>
+    /// Construye un contexto a partir de la cadena de conexión definida en el archivo <c>.env</c>.
+    /// </summary>
+    /// <param name="args">Argumentos de línea de comandos; no se utilizan.</param>
+    /// <returns>Contexto configurado para el proveedor PostgreSQL.</returns>
     public TuristDbContext CreateDbContext(string[] args)
     {
         // 1. Cargar el archivo .env (Ajusta la ruta si es necesario)

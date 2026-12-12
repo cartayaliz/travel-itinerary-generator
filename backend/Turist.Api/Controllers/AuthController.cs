@@ -8,6 +8,9 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace Turist.Api.Controllers
 {
+    /// <summary>
+    /// Controlador de autenticación de usuarios.
+    /// </summary>
     [ApiController]
     [Route("api/[controller]")]
     public class AuthController : ControllerBase
@@ -16,12 +19,23 @@ namespace Turist.Api.Controllers
         private readonly ITokenService _tokenService;
         private readonly IConfiguration _configuration;
         
+        /// <summary>
+        /// Crea el controlador con sus dependencias.
+        /// </summary>
+        /// <param name="context">Contexto de Entity Framework Core.</param>
+        /// <param name="tokenService">Servicio de generación de tokens JWT.</param>
+        /// <param name="configuration">Configuración de la aplicación.</param>
         public AuthController(TuristDbContext context, ITokenService tokenService, IConfiguration configuration)
         {
             _context = context;
             _tokenService = tokenService;
             _configuration = configuration;
         }
+        /// <summary>
+        /// Autentica a un usuario y devuelve un token JWT.
+        /// </summary>
+        /// <param name="dto">Credenciales de inicio de sesión.</param>
+        /// <returns>Token y datos del usuario si las credenciales son válidas; 401 en caso contrario.</returns>
         [AllowAnonymous]
         [HttpPost("login")]
         public IActionResult Login([FromBody] LoginDto dto)

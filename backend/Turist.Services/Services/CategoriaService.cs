@@ -5,21 +5,27 @@ using Turist.Services.Interfaces;
 
 namespace Turist.Services.Services;
 
+/// <summary>
+/// Implementación de <see cref="ICategoriaService"/>.
+/// </summary>
 public class CategoriaService : ICategoriaService
 {
     private readonly ICategoriaRepository _repository;
 
+    /// <summary>Inicializa una nueva instancia de <see cref="CategoriaService"/>.</summary>
     public CategoriaService(ICategoriaRepository repository)
     {
         _repository = repository;
     }
 
+    /// <inheritdoc/>
     public async Task<IEnumerable<CategoriaResponseDto>> GetAllAsync()
     {
         var categorias = await _repository.GetAllAsync();
         return categorias.Select(c => new CategoriaResponseDto(c.CategoriaID, c.Nombre));
     }
 
+    /// <inheritdoc/>
     public async Task<CategoriaResponseDto> GetByIdAsync(int id)
     {
         var categoria = await _repository.GetByIdAsync(id);
@@ -27,12 +33,14 @@ public class CategoriaService : ICategoriaService
         return new CategoriaResponseDto(categoria.CategoriaID, categoria.Nombre);
     }
 
+    /// <inheritdoc/>
     public async Task CreateAsync(CategoriaCreateDto dto)
     {
         var categoria = new Categoria { Nombre = dto.Nombre };
         await _repository.AddAsync(categoria);
     }
 
+    /// <inheritdoc/>
     public async Task UpdateAsync(int id, CategoriaCreateDto dto)
     {
         var categoria = await _repository.GetByIdAsync(id);
@@ -41,6 +49,7 @@ public class CategoriaService : ICategoriaService
         await _repository.UpdateAsync(categoria);
     }
 
+    /// <inheritdoc/>
     public async Task DeleteAsync(int id)
     {
         var categoria = await _repository.GetByIdAsync(id);

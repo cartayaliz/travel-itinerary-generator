@@ -5,17 +5,22 @@ using Turist.Services.Interfaces;
 
 namespace Turist.Services.Services;
 
+/// <summary>
+/// Implementación de <see cref="IReporteService"/>.
+/// </summary>
 public class ReporteService : IReporteService
 {
     private readonly IReporteRepository _repository;
     private readonly IDistributedCache _cache;
     
+    /// <summary>Inicializa una nueva instancia de <see cref="ReporteService"/>.</summary>
     public ReporteService(IReporteRepository repository, IDistributedCache cache)
     {
         _repository = repository;
         _cache = cache;
     }
 
+    /// <inheritdoc/>
     public Task<IEnumerable<ReporteItinerariosAutomaticosPorPaqueteDto>> GetItinerariosAutomaticosPorPaqueteAsync(int paqueteId)
         => _cache.GetOrCreateAsync<IEnumerable<ReporteItinerariosAutomaticosPorPaqueteDto>>(
                 $"reportes:auto:{paqueteId}",
@@ -31,6 +36,7 @@ public class ReporteService : IReporteService
                         m.CoberturaCategorias))],
                 TimeSpan.FromMinutes(10));
 
+    /// <inheritdoc/>
     public Task<IEnumerable<ReporteActividadesUsadasDto>> GetActividadesMasUsadasAsync()
         => _cache.GetOrCreateAsync<IEnumerable<ReporteActividadesUsadasDto>>(
                 "reportes:actividades-mas-usadas",
@@ -38,6 +44,7 @@ public class ReporteService : IReporteService
                     .Select(m => new ReporteActividadesUsadasDto(m.Nombre, m.Categoria, m.Esfuerzo, m.Cantidad))],
                 TimeSpan.FromMinutes(10));
 
+    /// <inheritdoc/>
     public Task<IEnumerable<ReporteItinerariosPorRevisorDto>> GetItinerariosValidadosPorJefeAsync(int jefeId)
         => _cache.GetOrCreateAsync<IEnumerable<ReporteItinerariosPorRevisorDto>>(
             $"reportes:validados:{jefeId}",
@@ -50,6 +57,7 @@ public class ReporteService : IReporteService
                     m.EstadoValidacion))],
             TimeSpan.FromMinutes(10));
 
+    /// <inheritdoc/>
     public Task<IEnumerable<ReporteSatisfaccionEsfuerzoDto>> GetSatisfaccionPorEsfuerzoAsync()
         => _cache.GetOrCreateAsync<IEnumerable<ReporteSatisfaccionEsfuerzoDto>>(
                 "reportes:satisfaccion-esfuerzo",
@@ -57,6 +65,7 @@ public class ReporteService : IReporteService
                     .Select(m => new ReporteSatisfaccionEsfuerzoDto(m.NombreActividad, m.Esfuerzo, m.Promedio, m.Total))],
                 TimeSpan.FromMinutes(10));
 
+    /// <inheritdoc/>
     public Task<IEnumerable<ReporteComparacionPaquetesDto>> GetComparacionPaquetesAsync()
         => _cache.GetOrCreateAsync<IEnumerable<ReporteComparacionPaquetesDto>>(
                 "reportes:comparacion-paquetes",
@@ -69,6 +78,7 @@ public class ReporteService : IReporteService
                         m.DistribucionEsfuerzo))],
             TimeSpan.FromMinutes(10));
 
+    /// <inheritdoc/>
     public Task<IEnumerable<ReporteCorrelacionEsfuerzoValoracionDto>> GetCorrelacionEsfuerzoValoracionAsync()
         => _cache.GetOrCreateAsync<IEnumerable<ReporteCorrelacionEsfuerzoValoracionDto>>(
                 "reportes:correlacion-esfuerzo-valoracion",
@@ -80,6 +90,7 @@ public class ReporteService : IReporteService
                         m.TotalValoraciones))],
             TimeSpan.FromMinutes(10));
 
+    /// <inheritdoc/>
     public Task<IEnumerable<ReporteActividadAbandonoDto>> GetTop10ActividadesAbandonoAsync()
         => _cache.GetOrCreateAsync<IEnumerable<ReporteActividadAbandonoDto>>(
                 "reportes:top-10-actividades-abandono",
@@ -93,6 +104,7 @@ public class ReporteService : IReporteService
                             m.VisitasAbandonadas))],
                 TimeSpan.FromMinutes(10));
 
+    /// <inheritdoc/>
     public Task<IEnumerable<ReporteComparacionModificacionDto>> GetComparacionModificacionesGrupoAsync()
         => _cache.GetOrCreateAsync<IEnumerable<ReporteComparacionModificacionDto>>(
                 "reportes:comparacion-modificaciones-grupo",
