@@ -20,18 +20,21 @@ public class ItinerarioService : IItinerarioService
     private readonly IItineraryGenerationStrategy _generationStrategy;
     private readonly IParadaRepository _paradaRepository;
     private readonly ITransportWebService _transportWebService;
+    private readonly IValidacionRepository _validacionRepository;
 
     /// <summary>Inicializa una nueva instancia de <see cref="ItinerarioService"/>.</summary>
     public ItinerarioService(
          IItinerarioRepository repository,
          IGuiaRepository guiaRepository, IItineraryGenerationStrategy generationStrategy,
-         IParadaRepository paradaRepository, ITransportWebService transportWebService)
+         IParadaRepository paradaRepository, ITransportWebService transportWebService,
+         IValidacionRepository validacionRepository)
     {
         _repository = repository;
         _guiaRepository = guiaRepository;
         _generationStrategy = generationStrategy;
         _paradaRepository = paradaRepository;
         _transportWebService = transportWebService;
+        _validacionRepository = validacionRepository;
     }
 
     /// <inheritdoc/>
@@ -50,7 +53,8 @@ public class ItinerarioService : IItinerarioService
             i.CantidadActividades, i.ProporcionVisitas, i.ProporcionExcursiones,
             i.ProporcionTalleres, i.CoberturaCategorias,
             "Pendiente",
-            ""
+            "",
+            i.FueEditadoPorGuia
 
         ));
     }
@@ -61,22 +65,35 @@ public class ItinerarioService : IItinerarioService
         var itinerarios = await _repository.GetByGuiaIdAsync(guiaId);
         var guia = await _guiaRepository.GetByIdAsync(guiaId);
 
-        return itinerarios.Select(i => new ItinerarioResponseDto(
-            i.ItinerarioID,
-            i.Nombre,
-            i.Origen,
-            i.FechaCreacion,
-            i.GuiaID,
-            guia?.Nombre,
-            i.CantidadActividades,
-            i.ProporcionVisitas,
-            i.ProporcionExcursiones,
-            i.ProporcionTalleres,
-            i.CoberturaCategorias,
-            "Pendiente",
-            ""
+        return itinerarios.Select(i =>
+        {
+            // Buscamos la última validación del itinerario
+            var ultimaValidacion = i.Validaciones?
+                .OrderByDescending(v => v.FechaValidacion)
+                .FirstOrDefault();
 
-        ));
+            //  Resolvemos el estado
+            var estadoResuelto = ultimaValidacion != null
+                ? ultimaValidacion.Estado.ToString()
+                : "Pendiente";
+
+            return new ItinerarioResponseDto(
+                i.ItinerarioID,
+                i.Nombre,
+                i.Origen,
+                i.FechaCreacion,
+                i.GuiaID,
+                guia?.Nombre,
+                i.CantidadActividades,
+                i.ProporcionVisitas,
+                i.ProporcionExcursiones,
+                i.ProporcionTalleres,
+                i.CoberturaCategorias,
+                estadoResuelto,
+                ultimaValidacion?.Observaciones ?? "",
+                i.FueEditadoPorGuia
+            );
+        });
     }
 
     /// <inheritdoc/>
@@ -99,8 +116,9 @@ public class ItinerarioService : IItinerarioService
             itinerario.CantidadActividades, itinerario.ProporcionVisitas,
             itinerario.ProporcionExcursiones, itinerario.ProporcionTalleres,
             itinerario.CoberturaCategorias,
-            ultimaValidacion?.Estado.ToString() ?? "Pendiente", // <-- Estado
-            ultimaValidacion?.Observaciones ?? ""               // <-- Observaciones
+            ultimaValidacion?.Estado.ToString() ?? "Pendiente", // Estado
+            ultimaValidacion?.Observaciones ?? "",              // Observaciones
+            itinerario.FueEditadoPorGuia
         );
     }
 
@@ -137,6 +155,14 @@ public class ItinerarioService : IItinerarioService
         itinerario.ProporcionExcursiones = dto.ProporcionExcursiones;
         itinerario.ProporcionTalleres = dto.ProporcionTalleres;
         itinerario.CoberturaCategorias = dto.CoberturaCategorias;
+
+        // Actualizamos fecha
+        itinerario.FechaCreacion = DateTime.UtcNow;
+
+        itinerario.FueEditadoPorGuia = true;
+
+        // Borramos las validaciones anteriores para que vuelva a estar Pendiente
+        await _validacionRepository.EliminarValidacionesPorItinerarioIdAsync(id);
 
         await _repository.UpdateAsync(itinerario);
     }

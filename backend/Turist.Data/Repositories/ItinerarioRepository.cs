@@ -224,6 +224,7 @@ public class ItinerarioRepository : IItinerarioRepository
     {
         return await _context.Itinerarios
             .Where(itinerario => itinerario.GuiaID == guiaId)
+            .Include(i => i.Validaciones)
             .ToListAsync();
     }
 

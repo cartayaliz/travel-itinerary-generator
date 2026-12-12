@@ -37,4 +37,8 @@ public interface IValidacionRepository
     /// </summary>
     /// <param name="validacion">Validación a eliminar.</param>
     Task DeleteAsync(Validacion validacion);
+
+  
+    Task EliminarValidacionesPorItinerarioIdAsync(int itinerarioId);
 }
+

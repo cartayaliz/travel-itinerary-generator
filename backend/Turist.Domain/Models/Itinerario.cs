@@ -27,9 +27,13 @@ public class Itinerario
     /// </summary>
     public int GuiaID { get; set; }
 
+
+    public bool FueEditadoPorGuia { get; set; } = false;
+
     /// <summary>
     /// Indica si el itinerario se creó manualmente o de forma automática.
     /// </summary>
+
     public OrigenItinerario Origen { get; set; }
 
     /// <summary>
