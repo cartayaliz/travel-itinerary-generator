@@ -5,6 +5,9 @@ using Turist.Services.Interfaces;
 
 namespace Turist.Api.Controllers;
 
+/// <summary>
+/// Controlador de gestión de grupos de turistas.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
@@ -12,11 +15,19 @@ public class GruposController : ControllerBase
 {
     private readonly IGrupoService _service;
 
+    /// <summary>
+    /// Crea el controlador con sus dependencias.
+    /// </summary>
+    /// <param name="service">Servicio de lógica de negocio.</param>
     public GruposController(IGrupoService service)
     {
         _service = service;
     }
 
+    /// <summary>
+    /// Obtiene todos los grupos.
+    /// </summary>
+    /// <returns>Lista de grupos; 500 si ocurre un error.</returns>
     [HttpGet]
     public async Task<ActionResult<IEnumerable<GrupoResponseDto>>> GetAll()
     {
@@ -30,6 +41,11 @@ public class GruposController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Obtiene un grupo por su identificador.
+    /// </summary>
+    /// <param name="id">Identificador del recurso.</param>
+    /// <returns>Grupo encontrado; 404 si no existe.</returns>
     [HttpGet("{id:int}")]
     public async Task<ActionResult<GrupoResponseDto>> GetById(int id)
     {
@@ -43,6 +59,11 @@ public class GruposController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Crea un grupo.
+    /// </summary>
+    /// <param name="dto">Datos de la solicitud.</param>
+    /// <returns>Mensaje de confirmación; 400 si los datos no son válidos.</returns>
     [Authorize(Roles = "JefeOperaciones")]
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] GrupoCreateDto dto)
@@ -58,6 +79,12 @@ public class GruposController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Actualiza un grupo existente.
+    /// </summary>
+    /// <param name="id">Identificador del recurso.</param>
+    /// <param name="dto">Datos de la solicitud.</param>
+    /// <returns>204 si se actualizó; 400 si los datos no son válidos.</returns>
     [Authorize(Roles = "JefeOperaciones")]
     [HttpPut("{id:int}")]
     public async Task<ActionResult> Update(int id, [FromBody] GrupoCreateDto dto)
@@ -73,6 +100,11 @@ public class GruposController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Elimina un grupo.
+    /// </summary>
+    /// <param name="id">Identificador del recurso.</param>
+    /// <returns>204 si se eliminó; 404 si no existe.</returns>
     [Authorize(Roles = "JefeOperaciones")]
     [HttpDelete("{id:int}")]
     public async Task<ActionResult> Delete(int id)

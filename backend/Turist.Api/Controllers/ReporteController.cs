@@ -5,6 +5,9 @@ using Turist.Services.Interfaces;
 
 namespace Turist.Api.Controllers;
 
+/// <summary>
+/// Controlador de reportes operativos.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Roles = "JefeOperaciones")]
@@ -12,8 +15,17 @@ public class ReportesController : ControllerBase
 {
     private readonly IReporteService _service;
 
+    /// <summary>
+    /// Crea el controlador con sus dependencias.
+    /// </summary>
+    /// <param name="service">Servicio de lógica de negocio.</param>
     public ReportesController(IReporteService service) => _service = service;
 
+    /// <summary>
+    /// Obtiene los itinerarios automáticos de un paquete.
+    /// </summary>
+    /// <param name="paqueteId">Identificador del paquete turístico.</param>
+    /// <returns>Filas del reporte; 500 si ocurre un error.</returns>
     [HttpGet("paquete/{paqueteId:int}/itinerarios-automaticos")]
     public async Task<ActionResult<IEnumerable<ReporteItinerariosAutomaticosPorPaqueteDto>>>
         GetItinerariosAutomaticosPorPaquete(int paqueteId)
@@ -30,6 +42,10 @@ public class ReportesController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Obtiene las actividades más usadas en los itinerarios.
+    /// </summary>
+    /// <returns>Filas del reporte ordenadas por uso; 500 si ocurre un error.</returns>
     [HttpGet("actividades-mas-usadas")]
     public async Task<ActionResult<IEnumerable<ReporteActividadesUsadasDto>>>
         GetActividadesMasUsadas()
@@ -44,6 +60,11 @@ public class ReportesController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Obtiene los itinerarios validados por un jefe.
+    /// </summary>
+    /// <param name="jefeId">Identificador del jefe de operaciones.</param>
+    /// <returns>Filas del reporte; 500 si ocurre un error.</returns>
     [HttpGet("jefe/{jefeId:int}/itinerarios-validados")]
     public async Task<ActionResult<IEnumerable<ReporteItinerariosPorRevisorDto>>>
         GetItinerariosValidadosPorJefe(int jefeId)
@@ -60,6 +81,10 @@ public class ReportesController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Obtiene la satisfacción agrupada por nivel de esfuerzo.
+    /// </summary>
+    /// <returns>Filas del reporte; 500 si ocurre un error.</returns>
     [HttpGet("satisfaccion-esfuerzo")]
     public async Task<ActionResult<IEnumerable<ReporteSatisfaccionEsfuerzoDto>>>
         GetSatisfaccionEsfuerzo()
@@ -74,6 +99,10 @@ public class ReportesController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Compara los paquetes por itinerarios, paradas y distribución.
+    /// </summary>
+    /// <returns>Filas del reporte; 500 si ocurre un error.</returns>
     [HttpGet("comparacion-paquetes")]
     public async Task<ActionResult<IEnumerable<ReporteComparacionPaquetesDto>>>
         GetComparacionPaquetes()
@@ -88,6 +117,10 @@ public class ReportesController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Correlaciona el nivel de esfuerzo con la valoración promedio.
+    /// </summary>
+    /// <returns>Filas del reporte; 500 si ocurre un error.</returns>
     [HttpGet("correlacion-esfuerzo-valoracion")]
     public async Task<ActionResult<IEnumerable<ReporteCorrelacionEsfuerzoValoracionDto>>>
         GetCorrelacionEsfuerzoValoracion()
@@ -102,6 +135,10 @@ public class ReportesController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Obtiene las diez actividades con mayor tasa de abandono.
+    /// </summary>
+    /// <returns>Filas del reporte; 500 si ocurre un error.</returns>
     [HttpGet("actividades-mayor-abandono")]
     public async Task<ActionResult<IEnumerable<ReporteActividadAbandonoDto>>>
         GetTop10ActividadesAbandono()
@@ -116,6 +153,10 @@ public class ReportesController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Compara las modificaciones de cada turista con su grupo.
+    /// </summary>
+    /// <returns>Filas del reporte; 500 si ocurre un error.</returns>
     [HttpGet("comparacion-modificaciones")]
     public async Task<ActionResult<IEnumerable<ReporteComparacionModificacionDto>>>
         GetComparacionModificacionesGrupo()
