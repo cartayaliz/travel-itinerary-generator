@@ -40,4 +40,16 @@ public class ValidacionRepository : IValidacionRepository
         _context.Validaciones.Remove(validacion);
         await _context.SaveChangesAsync();
     }
+    public async Task EliminarValidacionesPorItinerarioIdAsync(int itinerarioId)
+    {
+        var validaciones = await _context.Validaciones
+            .Where(v => v.ItinerarioID == itinerarioId)
+            .ToListAsync();
+
+        if (validaciones.Any())
+        {
+            _context.Validaciones.RemoveRange(validaciones);
+            await _context.SaveChangesAsync();
+        }
+    }
 }

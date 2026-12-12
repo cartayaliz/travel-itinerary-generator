@@ -8,6 +8,8 @@ public class Itinerario
     public string Nombre { get; set; } = string.Empty;
     public int GuiaID { get; set; }
 
+    public bool FueEditadoPorGuia { get; set; } = false;
+
     //Campos para guardar estadisticas de la generacion automatica 
     public OrigenItinerario Origen { get; set; }
     public int? CantidadActividades { get; set; }
