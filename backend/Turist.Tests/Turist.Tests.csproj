@@ -25,6 +25,7 @@
     <ProjectReference Include="..\Turist.Domain\Turist.Domain.csproj" />
     <ProjectReference Include="..\Turist.Data\Turist.Data.csproj" />
     <ProjectReference Include="..\Turist.Services\Turist.Services.csproj" />
+    <ProjectReference Include="..\Turist.Api\Turist.Api.csproj" />
   </ItemGroup>
 
 </Project>
