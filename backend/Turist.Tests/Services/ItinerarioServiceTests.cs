@@ -72,6 +72,7 @@ public class ItinerarioServiceTests
         IItineraryGenerationStrategy Estrategia,
         IParadaRepository Paradas,
         ITransportWebService Transporte,
+        IValidacionRepository Validacion,
         ItinerarioService Service);
 
     private static Servicio CrearServicio()
@@ -81,6 +82,7 @@ public class ItinerarioServiceTests
         var estrategia = Substitute.For<IItineraryGenerationStrategy>();
         var paradas = Substitute.For<IParadaRepository>();
         var transporte = Substitute.For<ITransportWebService>();
+        var validacion = Substitute.For<IValidacionRepository>();
 
         return new Servicio(
             itinerarios,
@@ -88,7 +90,8 @@ public class ItinerarioServiceTests
             estrategia,
             paradas,
             transporte,
-            new ItinerarioService(itinerarios, guias, estrategia, paradas, transporte));
+            validacion,
+            new ItinerarioService(itinerarios, guias, estrategia, paradas, transporte, validacion));
     }
 
     // ==========================================
@@ -235,6 +238,23 @@ public class ItinerarioServiceTests
         Assert.Equal(7, itinerario.GuiaID);
         Assert.Equal(5, itinerario.CantidadActividades);
         Assert.Equal(3, itinerario.CoberturaCategorias);
+        await s.Itinerarios.Received(1).UpdateAsync(itinerario);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_CuandoExiste_MarcaElItinerarioComoEditadoYBorraLasValidaciones()
+    {
+        // Arrange
+        var s = CrearServicio();
+        var itinerario = CrearItinerario(1, "Antigua", 1);
+        s.Itinerarios.GetByIdAsync(1).Returns(Task.FromResult<Itinerario?>(itinerario));
+
+        // Act
+        await s.Service.UpdateAsync(1, Dto("Nueva", 7));
+
+        // Assert
+        Assert.True(itinerario.FueEditadoPorGuia);
+        await s.Validacion.Received(1).EliminarValidacionesPorItinerarioIdAsync(1);
         await s.Itinerarios.Received(1).UpdateAsync(itinerario);
     }
 
