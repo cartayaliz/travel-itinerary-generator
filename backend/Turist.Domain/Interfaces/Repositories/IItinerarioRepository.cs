@@ -6,39 +6,8 @@ namespace Turist.Domain.Interfaces.Repositories;
 /// Operaciones de persistencia para los itinerarios y sus relaciones
 /// (paradas, paquetes y turistas).
 /// </summary>
-public interface IItinerarioRepository
+public interface IItinerarioRepository : ICrudRepository<Itinerario>
 {
-    /// <summary>
-    /// Obtiene todos los itinerarios registrados.
-    /// </summary>
-    /// <returns>Colección de itinerarios; vacía si no hay ninguno.</returns>
-    Task<IEnumerable<Itinerario>> GetAllAsync();
-
-    /// <summary>
-    /// Obtiene un itinerario por su identificador.
-    /// </summary>
-    /// <param name="id">Identificador del itinerario.</param>
-    /// <returns>El itinerario encontrado o <c>null</c> si no existe.</returns>
-    Task<Itinerario?> GetByIdAsync(int id);
-
-    /// <summary>
-    /// Agrega un nuevo itinerario y persiste los cambios.
-    /// </summary>
-    /// <param name="itinerario">Itinerario a agregar.</param>
-    Task AddAsync(Itinerario itinerario);
-
-    /// <summary>
-    /// Actualiza un itinerario existente y persiste los cambios.
-    /// </summary>
-    /// <param name="itinerario">Itinerario con los valores actualizados.</param>
-    Task UpdateAsync(Itinerario itinerario);
-
-    /// <summary>
-    /// Elimina un itinerario y persiste los cambios.
-    /// </summary>
-    /// <param name="itinerario">Itinerario a eliminar.</param>
-    Task DeleteAsync(Itinerario itinerario);
-
     /// <summary>
     /// Elimina todas las paradas asociadas a un itinerario.
     /// </summary>

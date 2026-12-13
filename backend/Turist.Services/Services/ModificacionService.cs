@@ -8,43 +8,29 @@ using Turist.Domain.Enums;
 namespace Turist.Services.Services;
 
 /// <summary>
-/// Implementación de <see cref="IModificacionService"/>.
+/// Implementación de <see cref="IModificacionService"/> sobre
+/// <see cref="CrudServiceBase{TEntity, TCreateDto, TResponseDto}"/>.
 /// </summary>
-public class ModificacionService : IModificacionService
+public class ModificacionService
+    : CrudServiceBase<Modificacion, ModificacionCreateDto, ModificacionResponseDto>,
+      IModificacionService
 {
     private readonly IModificacionRepository _repository;
     private readonly IItinerarioRepository _itinerarioRepository;
 
     /// <summary>Inicializa una nueva instancia de <see cref="ModificacionService"/>.</summary>
+    /// <param name="repository">Repositorio de modificaciones.</param>
+    /// <param name="itinerarioRepository">Repositorio de itinerarios, para solicitar y responder.</param>
     public ModificacionService(IModificacionRepository repository, IItinerarioRepository itinerarioRepository)
+        : base(repository)
     {
         _repository = repository;
         _itinerarioRepository = itinerarioRepository;
     }
 
     /// <inheritdoc/>
-    public async Task<IEnumerable<ModificacionResponseDto>> GetAllAsync()
-    {
-        var modificaciones = await _repository.GetAllAsync();
-        return modificaciones.Select(m => new ModificacionResponseDto(
-            m.ModificacionID,
-            m.FechaSolicitud,
-            m.FechaRespuesta,
-            m.Estado,
-            m.Resultado,
-            m.ItinerarioID,
-            m.TuristaID,
-            m.GuiaID
-        ));
-    }
-
-    /// <inheritdoc/>
-    public async Task<ModificacionResponseDto> GetByIdAsync(int id)
-    {
-        var modificacion = await _repository.GetByIdAsync(id);
-        if (modificacion == null) throw new EntidadNoEncontradaException("Modificación no encontrada.");
-
-        return new ModificacionResponseDto(
+    protected override ModificacionResponseDto MapearARespuesta(Modificacion modificacion) =>
+        new(
             modificacion.ModificacionID,
             modificacion.FechaSolicitud,
             modificacion.FechaRespuesta,
@@ -54,12 +40,10 @@ public class ModificacionService : IModificacionService
             modificacion.TuristaID,
             modificacion.GuiaID
         );
-    }
 
     /// <inheritdoc/>
-    public async Task CreateAsync(ModificacionCreateDto dto)
-    {
-        var modificacion = new Modificacion
+    protected override Modificacion CrearEntidad(ModificacionCreateDto dto) =>
+        new()
         {
             FechaSolicitud = dto.FechaSolicitud,
             FechaRespuesta = dto.FechaRespuesta,
@@ -69,15 +53,10 @@ public class ModificacionService : IModificacionService
             TuristaID = dto.TuristaID,
             GuiaID = dto.GuiaID
         };
-        await _repository.AddAsync(modificacion);
-    }
 
     /// <inheritdoc/>
-    public async Task UpdateAsync(int id, ModificacionCreateDto dto)
+    protected override void AplicarActualizacion(Modificacion modificacion, ModificacionCreateDto dto)
     {
-        var modificacion = await _repository.GetByIdAsync(id);
-        if (modificacion == null) throw new EntidadNoEncontradaException("Modificación no encontrada.");
-
         modificacion.FechaSolicitud = dto.FechaSolicitud;
         modificacion.FechaRespuesta = dto.FechaRespuesta;
         modificacion.Estado = dto.Estado;
@@ -85,52 +64,23 @@ public class ModificacionService : IModificacionService
         modificacion.ItinerarioID = dto.ItinerarioID;
         modificacion.TuristaID = dto.TuristaID;
         modificacion.GuiaID = dto.GuiaID;
-
-        await _repository.UpdateAsync(modificacion);
     }
 
     /// <inheritdoc/>
-    public async Task DeleteAsync(int id)
-    {
-        var modificacion = await _repository.GetByIdAsync(id);
-        if (modificacion == null) throw new EntidadNoEncontradaException("Modificación no encontrada.");
-        await _repository.DeleteAsync(modificacion);
-    }
-   
-    //nuevo para filtrar por turista id, revisar si las funciones anteriores siguen siendo necesarias
+    protected override string MensajeNoEncontrado => "Modificación no encontrada.";
 
     /// <inheritdoc/>
     public async Task<IEnumerable<ModificacionResponseDto>> GetByTuristaIdAsync(int turistaId)
     {
         var modificaciones = await _repository.GetByTuristaIdAsync(turistaId);
-
-        return modificaciones.Select(m => new ModificacionResponseDto(
-            m.ModificacionID,
-            m.FechaSolicitud,
-            m.FechaRespuesta,
-            m.Estado,
-            m.Resultado,
-            m.ItinerarioID,
-            m.TuristaID,
-            m.GuiaID
-        ));
+        return modificaciones.Select(MapearARespuesta);
     }
 
     /// <inheritdoc/>
     public async Task<IEnumerable<ModificacionResponseDto>> GetByGuiaIdAsync(int guiaId)
     {
         var modificaciones = await _repository.GetByGuiaIdAsync(guiaId);
-
-        return modificaciones.Select(m => new ModificacionResponseDto(
-            m.ModificacionID,
-            m.FechaSolicitud,
-            m.FechaRespuesta,
-            m.Estado,
-            m.Resultado,
-            m.ItinerarioID,
-            m.TuristaID,
-            m.GuiaID
-        ));
+        return modificaciones.Select(MapearARespuesta);
     }
 
     /// <inheritdoc/>
@@ -159,14 +109,10 @@ public class ModificacionService : IModificacionService
         await _repository.UpdateAsync(modificacion);
     }
 
-    //=============
-    //Solicita una modificacion de un itinerario por un turista
-    //===============
-
     /// <inheritdoc/>
     public async Task SolicitarModificacionAsync(SolicitarModificacionDto dto, int turistaId)
     {
-         // Validar que el itinerario existe
+        // Validar que el itinerario existe
         var itinerario = await _itinerarioRepository.GetByIdAsync(dto.ItinerarioID);
 
         if (itinerario == null)
@@ -174,10 +120,12 @@ public class ModificacionService : IModificacionService
 
         var turistaAsignado = await _itinerarioRepository
             .IsTuristaAssignedAsync(dto.ItinerarioID, turistaId);
- // Validar que el turista esté asignado al itinerario 
+
+        // Validar que el turista esté asignado al itinerario 
         if (!turistaAsignado)
             throw new ReglaDeNegocioException("El turista no está asignado a este itinerario.");
-  // Crear la Modificación
+
+        // Crear la Modificación
         var modificacion = new Modificacion
         {
             FechaSolicitud = DateTime.UtcNow,

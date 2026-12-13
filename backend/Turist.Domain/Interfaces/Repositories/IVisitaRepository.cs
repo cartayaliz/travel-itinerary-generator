@@ -5,39 +5,8 @@ namespace Turist.Domain.Interfaces.Repositories;
 /// <summary>
 /// Operaciones de persistencia para las visitas de los turistas a las paradas.
 /// </summary>
-public interface IVisitaRepository
+public interface IVisitaRepository : ICrudRepository<Visita>
 {
-    /// <summary>
-    /// Obtiene todas las visitas registradas.
-    /// </summary>
-    /// <returns>Colección de visitas; vacía si no hay ninguna.</returns>
-    Task<IEnumerable<Visita>> GetAllAsync();
-
-    /// <summary>
-    /// Obtiene una visita por su identificador.
-    /// </summary>
-    /// <param name="id">Identificador de la visita.</param>
-    /// <returns>La visita encontrada o <c>null</c> si no existe.</returns>
-    Task<Visita?> GetByIdAsync(int id);
-
-    /// <summary>
-    /// Agrega una nueva visita y persiste los cambios.
-    /// </summary>
-    /// <param name="visita">Visita a agregar.</param>
-    Task AddAsync(Visita visita);
-
-    /// <summary>
-    /// Actualiza una visita existente y persiste los cambios.
-    /// </summary>
-    /// <param name="visita">Visita con los valores actualizados.</param>
-    Task UpdateAsync(Visita visita);
-
-    /// <summary>
-    /// Elimina una visita y persiste los cambios.
-    /// </summary>
-    /// <param name="visita">Visita a eliminar.</param>
-    Task DeleteAsync(Visita visita);
-
     /// <summary>
     /// Comprueba si un turista ya registró una visita a una parada en un itinerario.
     /// </summary>

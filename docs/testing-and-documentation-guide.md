@@ -431,5 +431,19 @@ After that, repeat the same pattern for `ItinerarioService` and
       (`Turist.Api/Middlewares`) that maps typed exceptions to status codes and
       returns a generic 500 for unexpected failures. Tests updated to assert
       exception propagation (`_PropagaTipo` convention); 5 middleware tests added.
+- [x] Extract the duplicated CRUD skeleton into
+      `Turist.Services/Services/CrudServiceBase<TEntity, TCreateDto, TResponseDto>`
+      (Template Method over the existing `ICrudService<TResponse, TCreate>`):
+      the not-found check, the create/update/delete flow and the mapping calls
+      live once in the base, while each service only overrides
+      `MapearARespuesta`, `CrearEntidad`, `AplicarActualizacion` and optionally
+      `MensajeNoEncontrado` / `ValidarCreacionAsync` /
+      `ValidarActualizacionAsync`. Added `ICrudRepository<TEntity>` in
+      `Turist.Domain/Interfaces/Repositories` (the 10 entity repositories now
+      inherit it instead of re-declaring the same five methods). Converted
+      services: Categoría, Grupo, Parada, Paquete, Visita, Validación,
+      Valoración and Modificación; Guía/Turista/Jefe (their repository returns
+      `Usuario` and the services filter by runtime type) and Itinerario
+      (enriched queries and side effects) keep their explicit implementations.
 - [ ] Document domain models, enums and report records.
 - [ ] Document `Turist.Data` and `Turist.Api`, then remove the `CS1591` suppression.

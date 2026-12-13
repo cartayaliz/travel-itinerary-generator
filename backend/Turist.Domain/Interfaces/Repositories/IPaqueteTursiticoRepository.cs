@@ -5,39 +5,8 @@ namespace Turist.Domain.Interfaces.Repositories;
 /// <summary>
 /// Operaciones de persistencia para los paquetes turísticos y sus categorías.
 /// </summary>
-public interface IPaqueteTuristicoRepository
+public interface IPaqueteTuristicoRepository : ICrudRepository<PaqueteTuristico>
 {
-    /// <summary>
-    /// Obtiene todos los paquetes turísticos registrados.
-    /// </summary>
-    /// <returns>Colección de paquetes; vacía si no hay ninguno.</returns>
-    Task<IEnumerable<PaqueteTuristico>> GetAllAsync();
-
-    /// <summary>
-    /// Obtiene un paquete turístico por su identificador.
-    /// </summary>
-    /// <param name="id">Identificador del paquete.</param>
-    /// <returns>El paquete encontrado o <c>null</c> si no existe.</returns>
-    Task<PaqueteTuristico?> GetByIdAsync(int id);
-
-    /// <summary>
-    /// Agrega un nuevo paquete turístico y persiste los cambios.
-    /// </summary>
-    /// <param name="paquete">Paquete a agregar.</param>
-    Task AddAsync(PaqueteTuristico paquete);
-
-    /// <summary>
-    /// Actualiza un paquete turístico existente y persiste los cambios.
-    /// </summary>
-    /// <param name="paquete">Paquete con los valores actualizados.</param>
-    Task UpdateAsync(PaqueteTuristico paquete);
-
-    /// <summary>
-    /// Elimina un paquete turístico y persiste los cambios.
-    /// </summary>
-    /// <param name="paquete">Paquete a eliminar.</param>
-    Task DeleteAsync(PaqueteTuristico paquete);
-
     /// <summary>
     /// Elimina todas las categorías asociadas a un paquete.
     /// </summary>
