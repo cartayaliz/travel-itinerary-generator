@@ -52,6 +52,8 @@ public class ValidacionRepository : IValidacionRepository
         _context.Validaciones.Remove(validacion);
         await _context.SaveChangesAsync();
     }
+
+    /// <inheritdoc/>
     public async Task EliminarValidacionesPorItinerarioIdAsync(int itinerarioId)
     {
         var validaciones = await _context.Validaciones
