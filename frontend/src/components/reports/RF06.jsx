@@ -5,6 +5,7 @@ import {
   obtenerAbandonoActividades,
   obtenerCorrelacionEsfuerzoValoracion,
 } from '../../services/reportesService';
+import ExportButton from '../ExportButton';
 import "./Reports.css";
 
 /**
@@ -133,8 +134,15 @@ function RF06() {
   }, []);
 
   return (
+  <div id="Reporte6">
     <div className="report-card">
+      <div className="section-header">
       <h2>RF-06: Advanced Analysis (Correlation, Abandonment &amp; Performance)</h2>
+        <ExportButton
+                elementId="Reporte6"
+                fileName="Advanced-Analysis.pdf"
+              />
+      </div>
 
       {loading && <p>Loading report data...</p>}
       {error && <p style={{ color: "#b91c1c" }}>Error: {error}</p>}
@@ -238,6 +246,7 @@ function RF06() {
         </>
       )}
     </div>
+  </div>
   );
 }
 

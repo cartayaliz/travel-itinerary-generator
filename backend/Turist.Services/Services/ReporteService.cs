@@ -2,106 +2,87 @@ using Microsoft.Extensions.Caching.Distributed;
 using Turist.Domain.Interfaces.Repositories;
 using Turist.Services.DTOs.Reporte;
 using Turist.Services.Interfaces;
+using Turist.Services.Mappers;
 
 namespace Turist.Services.Services;
 
-public class ReporteService : IReporteService
+/// <summary>
+/// Implementación de <see cref="IReporteService"/>: sirve los reportes RC-1 a RC-6
+/// sobre <see cref="ReporteServiceBase"/> (caché + mapeo en plantilla), delegando
+/// la conversión a DTO en <see cref="ReporteMapper"/>.
+/// </summary>
+/// <remarks>
+/// Cada reporte se declara en una línea: clave de caché, consulta al
+/// repositorio y mapeador. Agregar un reporte nuevo no toca la lógica de
+/// caché ni la de mapeo existente.
+/// </remarks>
+public class ReporteService : ReporteServiceBase, IReporteService
 {
-    private readonly IReporteRepository _repository;
-    private readonly IDistributedCache _cache;
-    
+    /// <summary>Inicializa una nueva instancia de <see cref="ReporteService"/>.</summary>
+    /// <param name="repository">Repositorio de consultas de reportes.</param>
+    /// <param name="cache">Caché distribuida donde se almacenan los resultados.</param>
     public ReporteService(IReporteRepository repository, IDistributedCache cache)
+        : base(repository, cache)
     {
-        _repository = repository;
-        _cache = cache;
     }
 
-    public Task<IEnumerable<ReporteItinerariosAutomaticosPorPaqueteDto>> GetItinerariosAutomaticosPorPaqueteAsync(int paqueteId)
-        => _cache.GetOrCreateAsync<IEnumerable<ReporteItinerariosAutomaticosPorPaqueteDto>>(
-                $"reportes:auto:{paqueteId}",
-                async () => [.. (await _repository.GetAutomaticosByPaqueteIdAsync(paqueteId))
-                    .Select(m => new ReporteItinerariosAutomaticosPorPaqueteDto(m.ItinerarioID,
-                        m.Nombre,
-                        m.FechaCreacion,
-                        m.NombreCreador,
-                        m.CantidadActividades,
-                        m.ProporcionVisitas,
-                        m.ProporcionExcursiones,
-                        m.ProporcionTalleres,
-                        m.CoberturaCategorias))],
-                TimeSpan.FromMinutes(10));
+    /// <inheritdoc/>
+    public Task<IEnumerable<ReporteItinerariosAutomaticosPorPaqueteDto>>
+        GetItinerariosAutomaticosPorPaqueteAsync(int paqueteId) =>
+        ObtenerReporteAsync(
+            $"auto:{paqueteId}",
+            () => Repository.GetAutomaticosByPaqueteIdAsync(paqueteId),
+            ReporteMapper.ToItinerariosAutomaticos);
 
-    public Task<IEnumerable<ReporteActividadesUsadasDto>> GetActividadesMasUsadasAsync()
-        => _cache.GetOrCreateAsync<IEnumerable<ReporteActividadesUsadasDto>>(
-                "reportes:actividades-mas-usadas",
-                async () => [.. (await _repository.GetActividadesMasUsadasAsync())
-                    .Select(m => new ReporteActividadesUsadasDto(m.Nombre, m.Categoria, m.Esfuerzo, m.Cantidad))],
-                TimeSpan.FromMinutes(10));
+    /// <inheritdoc/>
+    public Task<IEnumerable<ReporteActividadesUsadasDto>> GetActividadesMasUsadasAsync() =>
+        ObtenerReporteAsync(
+            "actividades-mas-usadas",
+            Repository.GetActividadesMasUsadasAsync,
+            ReporteMapper.ToActividadesUsadas);
 
-    public Task<IEnumerable<ReporteItinerariosPorRevisorDto>> GetItinerariosValidadosPorJefeAsync(int jefeId)
-        => _cache.GetOrCreateAsync<IEnumerable<ReporteItinerariosPorRevisorDto>>(
-            $"reportes:validados:{jefeId}",
-            async () => [.. (await _repository.GetItinerariosValidadosByJefeIdAsync(jefeId))
-                .Select(m => new ReporteItinerariosPorRevisorDto(
-                    m.ItinerarioID,m.NombreItinerario,
-                    m.FechaCreacion,
-                    m.FechaValidacion,
-                    m.Observaciones,
-                    m.EstadoValidacion))],
-            TimeSpan.FromMinutes(10));
+    /// <inheritdoc/>
+    public Task<IEnumerable<ReporteItinerariosPorRevisorDto>>
+        GetItinerariosValidadosPorJefeAsync(int jefeId) =>
+        ObtenerReporteAsync(
+            $"validados:{jefeId}",
+            () => Repository.GetItinerariosValidadosByJefeIdAsync(jefeId),
+            ReporteMapper.ToItinerariosValidados);
 
-    public Task<IEnumerable<ReporteSatisfaccionEsfuerzoDto>> GetSatisfaccionPorEsfuerzoAsync()
-        => _cache.GetOrCreateAsync<IEnumerable<ReporteSatisfaccionEsfuerzoDto>>(
-                "reportes:satisfaccion-esfuerzo",
-                async () => [.. (await _repository.GetSatisfaccionPorEsfuerzoAsync())
-                    .Select(m => new ReporteSatisfaccionEsfuerzoDto(m.NombreActividad, m.Esfuerzo, m.Promedio, m.Total))],
-                TimeSpan.FromMinutes(10));
+    /// <inheritdoc/>
+    public Task<IEnumerable<ReporteSatisfaccionEsfuerzoDto>> GetSatisfaccionPorEsfuerzoAsync() =>
+        ObtenerReporteAsync(
+            "satisfaccion-esfuerzo",
+            Repository.GetSatisfaccionPorEsfuerzoAsync,
+            ReporteMapper.ToSatisfaccionEsfuerzo);
 
-    public Task<IEnumerable<ReporteComparacionPaquetesDto>> GetComparacionPaquetesAsync()
-        => _cache.GetOrCreateAsync<IEnumerable<ReporteComparacionPaquetesDto>>(
-                "reportes:comparacion-paquetes",
-                async () => [.. (await _repository.GetComparacionPaquetesAsync())
-                    .Select(m => new ReporteComparacionPaquetesDto(
-                        m.Paquete,
-                        m.TotalItinerarios,
-                        m.TotalParadas,
-                        m.DistribucionCategorias,
-                        m.DistribucionEsfuerzo))],
-            TimeSpan.FromMinutes(10));
+    /// <inheritdoc/>
+    public Task<IEnumerable<ReporteComparacionPaquetesDto>> GetComparacionPaquetesAsync() =>
+        ObtenerReporteAsync(
+            "comparacion-paquetes",
+            Repository.GetComparacionPaquetesAsync,
+            ReporteMapper.ToComparacionPaquetes);
 
-    public Task<IEnumerable<ReporteCorrelacionEsfuerzoValoracionDto>> GetCorrelacionEsfuerzoValoracionAsync()
-        => _cache.GetOrCreateAsync<IEnumerable<ReporteCorrelacionEsfuerzoValoracionDto>>(
-                "reportes:correlacion-esfuerzo-valoracion",
-                async () => [.. (await _repository.GetCorrelacionEsfuerzoValoracionAsync())
-                    .Select(m => new ReporteCorrelacionEsfuerzoValoracionDto(
-                        m.NombrePaquete,
-                        m.NivelEsfuerzo,
-                        Math.Round(m.PromedioValoracion, 2),
-                        m.TotalValoraciones))],
-            TimeSpan.FromMinutes(10));
+    /// <inheritdoc/>
+    public Task<IEnumerable<ReporteCorrelacionEsfuerzoValoracionDto>>
+        GetCorrelacionEsfuerzoValoracionAsync() =>
+        ObtenerReporteAsync(
+            "correlacion-esfuerzo-valoracion",
+            Repository.GetCorrelacionEsfuerzoValoracionAsync,
+            ReporteMapper.ToCorrelacionEsfuerzoValoracion);
 
-    public Task<IEnumerable<ReporteActividadAbandonoDto>> GetTop10ActividadesAbandonoAsync()
-        => _cache.GetOrCreateAsync<IEnumerable<ReporteActividadAbandonoDto>>(
-                "reportes:top-10-actividades-abandono",
-                async () => [.. (await _repository.GetTop10ActividadesAbandonoAsync())
-                    .Select(m => new ReporteActividadAbandonoDto(
-                            m.NombreActividad,
-                            m.NombreGuia,
-                            m.NombrePaquete,
-                            Math.Round(m.TasaAbandono, 2),
-                            m.TotalVisitas,
-                            m.VisitasAbandonadas))],
-                TimeSpan.FromMinutes(10));
+    /// <inheritdoc/>
+    public Task<IEnumerable<ReporteActividadAbandonoDto>> GetTop10ActividadesAbandonoAsync() =>
+        ObtenerReporteAsync(
+            "top-10-actividades-abandono",
+            Repository.GetTop10ActividadesAbandonoAsync,
+            ReporteMapper.ToActividadAbandono);
 
-    public Task<IEnumerable<ReporteComparacionModificacionDto>> GetComparacionModificacionesGrupoAsync()
-        => _cache.GetOrCreateAsync<IEnumerable<ReporteComparacionModificacionDto>>(
-                "reportes:comparacion-modificaciones-grupo",
-                async () => [.. (await _repository.GetComparacionModificacionesGrupoAsync())
-                    .Select(m => new ReporteComparacionModificacionDto(
-                        m.TuristaID,
-                        m.TuristaNombre,
-                        m.PaqueteNombre,
-                        m.PromedioTuristaModificado,
-                        m.PromedioGrupo))],
-                TimeSpan.FromMinutes(10));
+    /// <inheritdoc/>
+    public Task<IEnumerable<ReporteComparacionModificacionDto>>
+        GetComparacionModificacionesGrupoAsync() =>
+        ObtenerReporteAsync(
+            "comparacion-modificaciones-grupo",
+            Repository.GetComparacionModificacionesGrupoAsync,
+            ReporteMapper.ToComparacionModificacion);
 }

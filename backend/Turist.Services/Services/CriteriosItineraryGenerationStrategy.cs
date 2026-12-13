@@ -4,18 +4,25 @@ using Turist.Services.DTOs.Itinerario;
 using Turist.Services.Interfaces;
 using Turist.Domain.Graph;
 using Turist.Domain.Distances;
+using Turist.Services.Exceptions;
 namespace Turist.Services.Services;
+
+/// <summary>
+/// Implementación de <see cref="IItineraryGenerationStrategy"/>.
+/// </summary>
 public class CriteriosItineraryGenerationStrategy : IItineraryGenerationStrategy
     {
         private readonly IParadaRepository _paradaRepository;
         private readonly ITransportWebService _transportWebService;
 
+        /// <summary>Inicializa una nueva instancia de <see cref="CriteriosItineraryGenerationStrategy"/>.</summary>
         public CriteriosItineraryGenerationStrategy(IParadaRepository paradaRepository, ITransportWebService transportWebService)
         {
             _paradaRepository = paradaRepository;
             _transportWebService = transportWebService;
         }
 
+        /// <inheritdoc/>
         public async Task<IEnumerable<Parada>> GenerateAsync(ItineraryGenerationParametersDto dto)
         {
             //Obtener todas las paradas (incluye actividades y atracciones)
@@ -23,7 +30,7 @@ public class CriteriosItineraryGenerationStrategy : IItineraryGenerationStrategy
 
             if (paradasDisponibles == null || !paradasDisponibles.Any())
             {
-                throw new InvalidOperationException("No hay paradas registradas en el sistema.");
+                throw new ReglaDeNegocioException("No hay paradas registradas en el sistema.");
             }
 
             //Filtrar utilizando los valores del DTO recibido
@@ -33,7 +40,7 @@ public class CriteriosItineraryGenerationStrategy : IItineraryGenerationStrategy
 
             if (!paradasFiltradas.Any())
             {
-                throw new InvalidOperationException("Ninguna parada cumple con los criterios especificados.");
+                throw new ReglaDeNegocioException("Ninguna parada cumple con los criterios especificados.");
             }
 
             await _transportWebService.LoadAsync();

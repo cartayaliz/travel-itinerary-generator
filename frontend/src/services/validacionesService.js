@@ -40,6 +40,10 @@ export async function obtenerItinerariosParaValidar() {
       fechaCreacion:
         itinerario.fechaCreacion
         ?? itinerario.FechaCreacion,
+      fueEditadoPorGuia: 
+        itinerario.fueEditadoPorGuia 
+        ?? itinerario.FueEditadoPorGuia ?? false,
+      
     };
   });
 }

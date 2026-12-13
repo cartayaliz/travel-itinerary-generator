@@ -1,11 +1,9 @@
 using Turist.Domain.Models;
 namespace Turist.Domain.Interfaces.Repositories;
 
-public interface IGrupoRepository
+/// <summary>
+/// Operaciones de persistencia para los grupos de turistas.
+/// </summary>
+public interface IGrupoRepository : ICrudRepository<Grupo>
 {
-    Task<IEnumerable<Grupo>> GetAllAsync();
-    Task<Grupo?> GetByIdAsync(int id);
-    Task AddAsync(Grupo grupo);
-    Task UpdateAsync(Grupo grupo);
-    Task DeleteAsync(Grupo grupo);
 }

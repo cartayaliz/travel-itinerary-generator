@@ -1,43 +1,45 @@
 using Turist.Domain.Interfaces.Repositories;
 using Turist.Domain.Models;
 using Turist.Services.DTOs.Validacion;
+using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 using Turist.Domain.Enums;
 
 namespace Turist.Services.Services;
 
-public class ValidacionService : IValidacionService
+/// <summary>
+/// Implementación de <see cref="IValidacionService"/> sobre
+/// <see cref="CrudServiceBase{TEntity, TCreateDto, TResponseDto}"/>.
+/// </summary>
+public class ValidacionService
+    : CrudServiceBase<Validacion, ValidacionCreateDto, ValidacionResponseDto>,
+      IValidacionService
 {
-    private readonly IValidacionRepository _repository;
     private readonly IItinerarioRepository _ItinerarioRepository;
-    public ValidacionService(IValidacionRepository repository, IItinerarioRepository ItinerarioRepository)
+    private readonly IItinerarioValidacionRepository _itinerarioValidaciones;
+
+    /// <summary>Inicializa una nueva instancia de <see cref="ValidacionService"/>.</summary>
+    /// <param name="repository">Repositorio de validaciones.</param>
+    /// <param name="ItinerarioRepository">Repositorio de itinerarios, para el flujo del jefe.</param>
+    /// <param name="itinerarioValidaciones">Repositorio de itinerarios con sus validaciones (ISP).</param>
+    public ValidacionService(
+        IValidacionRepository repository,
+        IItinerarioRepository ItinerarioRepository,
+        IItinerarioValidacionRepository itinerarioValidaciones)
+        : base(repository)
     {
-        _repository = repository;
         _ItinerarioRepository = ItinerarioRepository;
+        _itinerarioValidaciones = itinerarioValidaciones;
     }
 
-    public async Task<IEnumerable<ValidacionResponseDto>> GetAllAsync()
-    {
-        var validaciones = await _repository.GetAllAsync();
-        return validaciones.Select(v => new ValidacionResponseDto(
-            v.ValidacionID, v.Estado, v.FechaValidacion, v.Observaciones, v.ItinerarioID, v.JefeID
-        ));
-    }
+    /// <inheritdoc/>
+    protected override ValidacionResponseDto MapearARespuesta(Validacion validacion) =>
+        new(validacion.ValidacionID, validacion.Estado, validacion.FechaValidacion,
+            validacion.Observaciones, validacion.ItinerarioID, validacion.JefeID);
 
-    public async Task<ValidacionResponseDto> GetByIdAsync(int id)
-    {
-        var validacion = await _repository.GetByIdAsync(id);
-        if (validacion == null) throw new Exception("Validación no encontrada.");
-
-        return new ValidacionResponseDto(
-            validacion.ValidacionID, validacion.Estado, validacion.FechaValidacion,
-            validacion.Observaciones, validacion.ItinerarioID, validacion.JefeID
-        );
-    }
-
-    public async Task CreateAsync(ValidacionCreateDto dto)
-    {
-        var validacion = new Validacion
+    /// <inheritdoc/>
+    protected override Validacion CrearEntidad(ValidacionCreateDto dto) =>
+        new()
         {
             Estado = dto.Estado,
             FechaValidacion = dto.FechaValidacion,
@@ -45,39 +47,31 @@ public class ValidacionService : IValidacionService
             ItinerarioID = dto.ItinerarioID,
             JefeID = dto.JefeID
         };
-        await _repository.AddAsync(validacion);
-    }
 
-    public async Task UpdateAsync(int id, ValidacionCreateDto dto)
+    /// <inheritdoc/>
+    protected override void AplicarActualizacion(Validacion validacion, ValidacionCreateDto dto)
     {
-        var validacion = await _repository.GetByIdAsync(id);
-        if (validacion == null) throw new Exception("Validación no encontrada.");
-
         validacion.Estado = dto.Estado;
         validacion.FechaValidacion = dto.FechaValidacion;
         validacion.Observaciones = dto.Observaciones;
         validacion.ItinerarioID = dto.ItinerarioID;
         validacion.JefeID = dto.JefeID;
-
-        await _repository.UpdateAsync(validacion);
     }
 
-    public async Task DeleteAsync(int id)
-    {
-        var validacion = await _repository.GetByIdAsync(id);
-        if (validacion == null) throw new Exception("Validación no encontrada.");
-        await _repository.DeleteAsync(validacion);
-    }
+    /// <inheritdoc/>
+    protected override string MensajeNoEncontrado => "Validación no encontrada.";
+
+    /// <inheritdoc/>
     public async Task ValidacionJefeDeOperaciones(int JefeID, ValidacionItinerarioDto dto)
     {
-        //Obtenemos el itinerario con sus validaciones a través del repositorio
-        var itinerario = await _ItinerarioRepository.GetByIdWithValidacionesAsync(dto.ItinerarioID);
+        // Obtenemos el itinerario
+        var itinerario = await _itinerarioValidaciones.GetByIdWithValidacionesAsync(dto.ItinerarioID);
         if (itinerario == null)
         {
-            throw new Exception("El itinerario especificado no existe.");
+            throw new EntidadNoEncontradaException("El itinerario especificado no existe.");
         }
 
-        //Verificamos el estado actual evaluando la última validación registrada
+        // Verificamos el estado actual
         var ultimaValidacion = itinerario.Validaciones
             .OrderByDescending(v => v.FechaValidacion)
             .FirstOrDefault();
@@ -86,10 +80,10 @@ public class ValidacionService : IValidacionService
             (ultimaValidacion.Estado == EstadoValidacion.Aprobado ||
             ultimaValidacion.Estado == EstadoValidacion.Rechazado))
         {
-            throw new Exception($"El itinerario ya se encuentra en estado '{ultimaValidacion.Estado}' y no puede ser modificado.");
+            throw new ReglaDeNegocioException($"El itinerario ya se encuentra en estado '{ultimaValidacion.Estado}' y no puede ser modificado.");
         }
 
-        //Si pasa la regla, guardamos la nueva validación mediante su repositorio
+        // Guardamos la nueva validación
         var nuevaValidacion = new Validacion
         {
             Estado = dto.Estado,
@@ -98,16 +92,18 @@ public class ValidacionService : IValidacionService
             JefeID = JefeID,
             FechaValidacion = DateTime.UtcNow
         };
-        await _repository.AddAsync(nuevaValidacion);
+        await Repository.AddAsync(nuevaValidacion);
+
+        // Quitamos la marca de editado porque el Jefe ya lo revisó
+        itinerario.FueEditadoPorGuia = false;
+        await _ItinerarioRepository.UpdateAsync(itinerario);
     }
-    /**
- * Obtiene los itinerarios con su guía y última validación,
- * preparados para mostrarse en el panel del jefe.
- */
+
+    /// <inheritdoc/>
     public async Task<IEnumerable<ItinerarioParaValidarDto>>
         ObtenerItinerariosParaValidarAsync()
     {
-        var itinerarios = await _ItinerarioRepository
+        var itinerarios = await _itinerarioValidaciones
             .GetAllWithUltimaValidacionAsync();
 
         return itinerarios
@@ -123,7 +119,8 @@ public class ValidacionService : IValidacionService
                     itinerario.Guia?.Nombre,
                     ultimaValidacion?.Estado.ToString() ?? "EnRevision",
                     ultimaValidacion?.Observaciones ?? string.Empty,
-                    itinerario.FechaCreacion
+                    itinerario.FechaCreacion,
+                    itinerario.FueEditadoPorGuia
                 );
             })
             .OrderByDescending(itinerario => itinerario.FechaCreacion)

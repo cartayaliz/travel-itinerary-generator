@@ -1,15 +1,20 @@
-using Turist.Domain.Reportes;
-
 namespace Turist.Domain.Interfaces.Repositories;
 
-public interface IReporteRepository
+/// <summary>
+/// Agrupador de todas las familias de consultas de reportes del sistema.
+/// </summary>
+/// <remarks>
+/// Es un agregado de las cuatro interfaces estrechas de familia
+/// (<see cref="IReporteActividadRepository"/>, <see cref="IReporteItinerarioRepository"/>,
+/// <see cref="IReporteValoracionRepository"/> y <see cref="IReporteComparacionRepository"/>):
+/// el servicio de reportes, que sirve las cuatro familias, depende de este
+/// agregado, mientras que cualquier consumidor parcial puede inyectar solo la
+/// familia que necesita (ISP).
+/// </remarks>
+public interface IReporteRepository :
+    IReporteActividadRepository,
+    IReporteItinerarioRepository,
+    IReporteValoracionRepository,
+    IReporteComparacionRepository
 {
-    Task<IEnumerable<ReporteActividad>> GetActividadesMasUsadasAsync();
-    Task<IEnumerable<ReporteSatisfaccion>> GetSatisfaccionPorEsfuerzoAsync();
-    Task<IEnumerable<ReporteComparacionInterPaquete>> GetComparacionPaquetesAsync();
-    Task<IEnumerable<ReporteItinerario>> GetAutomaticosByPaqueteIdAsync(int paqueteId);
-    Task<IEnumerable<ReporteItinerarioRevisor>> GetItinerariosValidadosByJefeIdAsync(int jefeId);
-    Task<IEnumerable<ReporteCorrelacionEsfuerzoValoracion>> GetCorrelacionEsfuerzoValoracionAsync();
-    Task<IEnumerable<ReporteActividadAbandono>> GetTop10ActividadesAbandonoAsync();
-    Task<IEnumerable<ReporteComparacionModificacion>> GetComparacionModificacionesGrupoAsync();
 }

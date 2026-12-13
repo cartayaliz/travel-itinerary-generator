@@ -1,3 +1,30 @@
+/* Estilos para el layout con menú lateral */
+.app-layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+.main-content {
+  flex: 1;
+  padding: 2rem;
+  background-color: #f3f4f6; /* El mismo fondo gris que tenías */
+}
+
+/* Para el título de la página */
+.main-header {
+  margin-bottom: 2rem;
+}
+
+.main-header h1 {
+  margin: 0;
+  color: #111827;
+}
+
+.main-header p {
+  color: #6b7280;
+  margin-top: 0.5rem;
+}
+
 .reports-layout {
     padding: 2rem;
     background-color: #f3f4f6;

@@ -2,11 +2,9 @@ using Turist.Domain.Models;
 
 namespace Turist.Domain.Interfaces.Repositories;
 
-public interface IUsuarioRepository
+/// <summary>
+/// Operaciones de persistencia comunes para todos los usuarios del sistema.
+/// </summary>
+public interface IUsuarioRepository : ICrudRepository<Usuario>
 {
-    Task<IEnumerable<Usuario>> GetAllAsync();
-    Task<Usuario?> GetByIdAsync(int id);
-    Task AddAsync(Usuario usuario);
-    Task UpdateAsync(Usuario usuario);
-    Task DeleteAsync(Usuario usuario);
 }
