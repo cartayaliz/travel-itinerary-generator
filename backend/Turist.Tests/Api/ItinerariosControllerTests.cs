@@ -14,7 +14,7 @@ public class ItinerariosControllerTests
 {
     private static ItinerarioResponseDto CrearDto(int id = 1) =>
         new(id, "Ruta 1", OrigenItinerario.Manual, new DateTime(2026, 1, 1),
-            1, "Guía 1", 2, 1, 1, 0, 2, "Pendiente", "");
+            1, "Guía 1", 2, 1, 1, 0, 2, "Pendiente", "", false);
 
     private static ItinerarioCreateDto CrearCreateDto() =>
         new("Ruta 1", OrigenItinerario.Manual, 1, 2, 1, 1, 0, 2);

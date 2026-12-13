@@ -72,6 +72,7 @@ public class ItinerarioServiceTests
         IItineraryGenerationStrategy Estrategia,
         IParadaRepository Paradas,
         ITransportWebService Transporte,
+        IValidacionRepository Validacion,
         ItinerarioService Service);
 
     private static Servicio CrearServicio()
@@ -81,6 +82,7 @@ public class ItinerarioServiceTests
         var estrategia = Substitute.For<IItineraryGenerationStrategy>();
         var paradas = Substitute.For<IParadaRepository>();
         var transporte = Substitute.For<ITransportWebService>();
+        var validacion = Substitute.For<IValidacionRepository>();
 
         return new Servicio(
             itinerarios,
@@ -88,7 +90,8 @@ public class ItinerarioServiceTests
             estrategia,
             paradas,
             transporte,
-            new ItinerarioService(itinerarios, guias, estrategia, paradas, transporte));
+            validacion,
+            new ItinerarioService(itinerarios, guias, estrategia, paradas, transporte, validacion));
     }
 
     // ==========================================
