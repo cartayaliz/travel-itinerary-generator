@@ -242,6 +242,23 @@ public class ItinerarioServiceTests
     }
 
     [Fact]
+    public async Task UpdateAsync_CuandoExiste_MarcaElItinerarioComoEditadoYBorraLasValidaciones()
+    {
+        // Arrange
+        var s = CrearServicio();
+        var itinerario = CrearItinerario(1, "Antigua", 1);
+        s.Itinerarios.GetByIdAsync(1).Returns(Task.FromResult<Itinerario?>(itinerario));
+
+        // Act
+        await s.Service.UpdateAsync(1, Dto("Nueva", 7));
+
+        // Assert
+        Assert.True(itinerario.FueEditadoPorGuia);
+        await s.Validacion.Received(1).EliminarValidacionesPorItinerarioIdAsync(1);
+        await s.Itinerarios.Received(1).UpdateAsync(itinerario);
+    }
+
+    [Fact]
     public async Task UpdateAsync_CuandoNoExiste_LanzaExcepcion()
     {
         // Arrange
