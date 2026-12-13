@@ -18,6 +18,7 @@ namespace Turist.Services.DTOs.Itinerario;
 /// <param name="CoberturaCategorias">Cantidad de categorías distintas cubiertas; puede ser nula.</param>
 /// <param name="Estado">Estado de la última validación, o <c>Pendiente</c> si no existe.</param>
 /// <param name="Observaciones">Observaciones de la última validación, o cadena vacía si no existe.</param>
+/// <param name="FueEditadoPorGuia">Indica si el itinerario fue editado por el guía y está pendiente de revisión.</param>
 public record ItinerarioResponseDto(
     int ItinerarioID,
     string Nombre,
