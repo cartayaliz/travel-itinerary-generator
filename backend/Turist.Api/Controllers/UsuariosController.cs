@@ -31,14 +31,7 @@ public class UsuariosController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<UsuarioResponseDto>>> GetAll()
     {
-        try
-        {
-            return Ok(await _usuarioService.GetAllAsync());
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, ex.Message);
-        }
+        return Ok(await _usuarioService.GetAllAsync());
     }
 
     /// <summary>
@@ -49,14 +42,7 @@ public class UsuariosController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<UsuarioResponseDto>> GetById(int id)
     {
-        try
-        {
-            return Ok(await _usuarioService.GetByIdAsync(id));
-        }
-        catch (Exception ex)
-        {
-            return NotFound(ex.Message);
-        }
+        return Ok(await _usuarioService.GetByIdAsync(id));
     }
 
     /// <summary>
@@ -67,14 +53,7 @@ public class UsuariosController : ControllerBase
     [HttpDelete("{id:int}")]
     public async Task<ActionResult> Delete(int id)
     {
-        try
-        {
-            await _usuarioService.DeleteAsync(id);
-            return NoContent();
-        }
-        catch (Exception ex)
-        {
-            return NotFound(ex.Message);
-        }
+        await _usuarioService.DeleteAsync(id);
+        return NoContent();
     }
 }

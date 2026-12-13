@@ -5,6 +5,8 @@ using Turist.Services.DTOs.Usuario.Jefe;
 using Turist.Services.Services;
 using Xunit;
 
+using Turist.Services.Exceptions;
+
 namespace Turist.Tests.Services;
 
 public class JefeServiceTests
@@ -64,7 +66,7 @@ public class JefeServiceTests
         var accion = () => service.GetByIdAsync(2);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Jefe no encontrado.", excepcion.Message);
     }
 
@@ -136,7 +138,7 @@ public class JefeServiceTests
         var accion = () => service.UpdateAsync(2, new JefeCreateDto("X", "x", "y"));
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Jefe no encontrado.", excepcion.Message);
     }
 
@@ -169,7 +171,7 @@ public class JefeServiceTests
         var accion = () => service.DeleteAsync(2);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Jefe no encontrado.", excepcion.Message);
     }
 }

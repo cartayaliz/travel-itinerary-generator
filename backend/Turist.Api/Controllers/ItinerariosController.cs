@@ -1,12 +1,12 @@
 using Microsoft.AspNetCore.Mvc;
 using Turist.Services.DTOs.Itinerario;
-using Turist.Services.Interfaces;
+using Turist.Services.Interfaces.Itinerarios;
 using Turist.Services.Mappers;
 using Turist.Services.DTOs.Parada;
 using Microsoft.AspNetCore.Authorization;
+
 namespace Turist.Api.Controllers;
 
-using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 /// <summary>
 /// Controlador de gestión de itinerarios.
@@ -33,8 +33,7 @@ public class ItinerariosController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<ItinerarioResponseDto>>> GetAll()
     {
-        try { return Ok(await _service.GetAllAsync()); }
-        catch (Exception ex) { return StatusCode(500, ex.Message); }
+        return Ok(await _service.GetAllAsync());
     }
 
     /// <summary>
@@ -45,8 +44,7 @@ public class ItinerariosController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ItinerarioResponseDto>> GetById(int id)
     {
-        try { return Ok(await _service.GetByIdAsync(id)); }
-        catch (Exception ex) { return NotFound(ex.Message); }
+        return Ok(await _service.GetByIdAsync(id));
     }
 
     /// <summary>
@@ -57,18 +55,7 @@ public class ItinerariosController : ControllerBase
     [HttpGet("{id:int}/paradas")]
     public async Task<ActionResult<IEnumerable<ParadaResponseDto>>> GetParadas(int id)
     {
-        try
-        {
-            return Ok(await _service.GetParadasAsync(id));
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(ex.Message);
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, ex.Message);
-        }
+        return Ok(await _service.GetParadasAsync(id));
     }
     /// <summary>
     /// Crea un itinerario.
@@ -78,8 +65,8 @@ public class ItinerariosController : ControllerBase
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] ItinerarioCreateDto dto)
     {
-        try { await _service.CreateAsync(dto); return Ok(new { mensaje = "Itinerario creado" }); }
-        catch (Exception ex) { return BadRequest(ex.Message); }
+        await _service.CreateAsync(dto);
+        return Ok(new { mensaje = "Itinerario creado" });
     }
 
     /// <summary>
@@ -91,8 +78,8 @@ public class ItinerariosController : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<ActionResult> Update(int id, [FromBody] ItinerarioCreateDto dto)
     {
-        try { await _service.UpdateAsync(id, dto); return NoContent(); }
-        catch (Exception ex) { return BadRequest(ex.Message); }
+        await _service.UpdateAsync(id, dto);
+        return NoContent();
     }
 
     /// <summary>
@@ -103,8 +90,8 @@ public class ItinerariosController : ControllerBase
     [HttpDelete("{id:int}")]
     public async Task<ActionResult> Delete(int id)
     {
-        try { await _service.DeleteAsync(id); return NoContent(); }
-        catch (Exception ex) { return NotFound(ex.Message); }
+        await _service.DeleteAsync(id);
+        return NoContent();
     }
     //==============
     // Endpoint para asignar paradas
@@ -118,8 +105,8 @@ public class ItinerariosController : ControllerBase
     [HttpPost("{id:int}/paradas")]
     public async Task<ActionResult> AsignarParadas(int id, [FromBody] List<AsignarParadaAItinerarioDto> dto)
     {
-        try { await _service.AsignarParadasAsync(id, dto); return Ok(new { mensaje = "Paradas asignadas" }); }
-        catch (Exception ex) { return BadRequest(ex.Message); }
+        await _service.AsignarParadasAsync(id, dto);
+        return Ok(new { mensaje = "Paradas asignadas" });
     }
     //==============
     // Endpoint para asignar paquetes 
@@ -133,8 +120,8 @@ public class ItinerariosController : ControllerBase
     [HttpPost("{id:int}/paquetes")]
     public async Task<ActionResult> AsignarPaquetes(int id, [FromBody] List<AsignarPaqueteAItinerarioDto> dto)
     {
-        try { await _service.AsignarPaquetesAsync(id, dto); return Ok(new { mensaje = "Paquetes asignados" }); }
-        catch (Exception ex) { return BadRequest(ex.Message); }
+        await _service.AsignarPaquetesAsync(id, dto);
+        return Ok(new { mensaje = "Paquetes asignados" });
     }
     //==============
     // Endpoint para asignar turistas 
@@ -148,20 +135,9 @@ public class ItinerariosController : ControllerBase
     [HttpPost("{id:int}/turistas")]
     public async Task<ActionResult> AsignarTuristas(int id, [FromBody] List<AsignarTuristaAItinerarioDto> dto)
     {
-        try
-        {
-            // El controlador recibe la petición HTTP y la delega al Service
-            await _service.AsignarTuristasAsync(id, dto);
-            return Ok(new { mensaje = "Turistas asignados exitosamente" });
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(ex.Message);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        // El controlador recibe la petición HTTP y la delega al Service
+        await _service.AsignarTuristasAsync(id, dto);
+        return Ok(new { mensaje = "Turistas asignados exitosamente" });
     }
     //==============
     // Endpoint para generar itinerarios de forma automática 
@@ -174,18 +150,11 @@ public class ItinerariosController : ControllerBase
     [HttpPost("generar-automatico")]
     public async Task<IActionResult> GenerarAutomatico([FromBody] ItineraryGenerationParametersDto dto)
     {
-        try
-        {
-            var itinerarioCreado = await _service.GenerarItinerarioAutomaticoAsync(dto);
+        var itinerarioCreado = await _service.GenerarItinerarioAutomaticoAsync(dto);
 
-            var responseDto = ItinerarioMapper.ToResponseDto(itinerarioCreado);
+        var responseDto = ItinerarioMapper.ToResponseDto(itinerarioCreado);
 
-            return Ok(responseDto);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(new { mensaje = ex.Message });
-        }
+        return Ok(responseDto);
     }
 
     /// <summary>
@@ -218,19 +187,8 @@ public class ItinerariosController : ControllerBase
     [HttpPost("cancelar-parada")]
     public async Task<IActionResult> CancelarParada([FromBody] CancelarParadaItinerarioDto dto)
     {
-        try
-        {
-            var itinerarioActualizado = await _service.ReemplazarParadaCanceladaAsync(dto);
-            return Ok(itinerarioActualizado);
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(new { message = ex.Message });
-        }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(new { message = ex.Message });
-        }
+        var itinerarioActualizado = await _service.ReemplazarParadaCanceladaAsync(dto);
+        return Ok(itinerarioActualizado);
     }
 
     /**

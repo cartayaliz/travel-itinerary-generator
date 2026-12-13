@@ -4,6 +4,8 @@ using Turist.Services.DTOs.Categoria;
 using Turist.Services.Services;
 using Xunit;
 
+using Turist.Services.Exceptions;
+
 namespace Turist.Tests.Services;
 
 public class CategoriaServiceTests
@@ -71,7 +73,7 @@ public class CategoriaServiceTests
         var accion = () => service.GetByIdAsync(99);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Categoría no encontrada.", excepcion.Message);
     }
 
@@ -116,7 +118,7 @@ public class CategoriaServiceTests
         var accion = () => service.UpdateAsync(99, new CategoriaCreateDto("Histórico"));
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Categoría no encontrada.", excepcion.Message);
     }
 
@@ -145,7 +147,7 @@ public class CategoriaServiceTests
         var accion = () => service.DeleteAsync(99);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Categoría no encontrada.", excepcion.Message);
     }
 

@@ -28,14 +28,7 @@ public class GuiasController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<GuiaResponseDto>>> GetAll()
     {
-        try
-        {
-            return Ok(await _service.GetAllAsync());
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, ex.Message);
-        }
+        return Ok(await _service.GetAllAsync());
     }
 
     /// <summary>
@@ -46,15 +39,8 @@ public class GuiasController : ControllerBase
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] GuiaCreateDto dto)
     {
-        try
-        {
-            await _service.CreateAsync(dto);
-            return Ok(new { mensaje = "Guía creado" });
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _service.CreateAsync(dto);
+        return Ok(new { mensaje = "Guía creado" });
     }
 
     /// <summary>
@@ -68,14 +54,7 @@ public class GuiasController : ControllerBase
         int id,
         [FromBody] List<AsignarPaqueteAGuiaDto> dto)
     {
-        try
-        {
-            await _service.AsignarPaquetesAutorizadosAsync(id, dto);
-            return Ok(new { mensaje = "Paquetes autorizados asignados" });
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _service.AsignarPaquetesAutorizadosAsync(id, dto);
+        return Ok(new { mensaje = "Paquetes autorizados asignados" });
     }
 }

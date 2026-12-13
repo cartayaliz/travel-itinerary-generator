@@ -30,16 +30,9 @@ public class ReportesController : ControllerBase
     public async Task<ActionResult<IEnumerable<ReporteItinerariosAutomaticosPorPaqueteDto>>>
         GetItinerariosAutomaticosPorPaquete(int paqueteId)
     {
-        try
-        {
-            return Ok(
-                await _service.GetItinerariosAutomaticosPorPaqueteAsync(paqueteId)
-            );
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, ex.Message);
-        }
+        return Ok(
+            await _service.GetItinerariosAutomaticosPorPaqueteAsync(paqueteId)
+        );
     }
 
     /// <summary>
@@ -50,14 +43,7 @@ public class ReportesController : ControllerBase
     public async Task<ActionResult<IEnumerable<ReporteActividadesUsadasDto>>>
         GetActividadesMasUsadas()
     {
-        try
-        {
-            return Ok(await _service.GetActividadesMasUsadasAsync());
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, ex.Message);
-        }
+        return Ok(await _service.GetActividadesMasUsadasAsync());
     }
 
     /// <summary>
@@ -69,16 +55,9 @@ public class ReportesController : ControllerBase
     public async Task<ActionResult<IEnumerable<ReporteItinerariosPorRevisorDto>>>
         GetItinerariosValidadosPorJefe(int jefeId)
     {
-        try
-        {
-            return Ok(
-                await _service.GetItinerariosValidadosPorJefeAsync(jefeId)
-            );
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, ex.Message);
-        }
+        return Ok(
+            await _service.GetItinerariosValidadosPorJefeAsync(jefeId)
+        );
     }
 
     /// <summary>
@@ -89,14 +68,7 @@ public class ReportesController : ControllerBase
     public async Task<ActionResult<IEnumerable<ReporteSatisfaccionEsfuerzoDto>>>
         GetSatisfaccionEsfuerzo()
     {
-        try
-        {
-            return Ok(await _service.GetSatisfaccionPorEsfuerzoAsync());
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, ex.Message);
-        }
+        return Ok(await _service.GetSatisfaccionPorEsfuerzoAsync());
     }
 
     /// <summary>
@@ -107,14 +79,7 @@ public class ReportesController : ControllerBase
     public async Task<ActionResult<IEnumerable<ReporteComparacionPaquetesDto>>>
         GetComparacionPaquetes()
     {
-        try
-        {
-            return Ok(await _service.GetComparacionPaquetesAsync());
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, ex.Message);
-        }
+        return Ok(await _service.GetComparacionPaquetesAsync());
     }
 
     /// <summary>
@@ -125,14 +90,7 @@ public class ReportesController : ControllerBase
     public async Task<ActionResult<IEnumerable<ReporteCorrelacionEsfuerzoValoracionDto>>>
         GetCorrelacionEsfuerzoValoracion()
     {
-        try
-        {
-            return Ok(await _service.GetCorrelacionEsfuerzoValoracionAsync());
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, ex.Message);
-        }
+        return Ok(await _service.GetCorrelacionEsfuerzoValoracionAsync());
     }
 
     /// <summary>
@@ -143,14 +101,7 @@ public class ReportesController : ControllerBase
     public async Task<ActionResult<IEnumerable<ReporteActividadAbandonoDto>>>
         GetTop10ActividadesAbandono()
     {
-        try
-        {
-            return Ok(await _service.GetTop10ActividadesAbandonoAsync());
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, ex.Message);
-        }
+        return Ok(await _service.GetTop10ActividadesAbandonoAsync());
     }
 
     /// <summary>
@@ -161,14 +112,7 @@ public class ReportesController : ControllerBase
     public async Task<ActionResult<IEnumerable<ReporteComparacionModificacionDto>>>
         GetComparacionModificacionesGrupo()
     {
-        try
-        {
-            var resultado = await _service.GetComparacionModificacionesGrupoAsync();
-            return Ok(resultado);
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, ex.Message);
-        }
+        var resultado = await _service.GetComparacionModificacionesGrupoAsync();
+        return Ok(resultado);
     }
 }

@@ -11,7 +11,7 @@ namespace Turist.Services.Services;
 /// </summary>
 public class TransportWebService : ITransportWebService
 {
-    private readonly IItinerarioRepository _itinerarioRepository;
+    private readonly IItinerarioParadasRepository _itinerarioRepository;
     private readonly IParadaRepository _paradaRepository;
     private IEnumerable<Itinerario> _orderedItinerarios = [];
     private readonly Dictionary<int, Parada> _paradasById = [];
@@ -20,7 +20,7 @@ public class TransportWebService : ITransportWebService
 
     /// <summary>Inicializa una nueva instancia de <see cref="TransportWebService"/>.</summary>
     public TransportWebService(
-        IItinerarioRepository itinerarioRepository,
+        IItinerarioParadasRepository itinerarioRepository,
         IParadaRepository paradaRepository,
         double closeRadiusKm)
     {

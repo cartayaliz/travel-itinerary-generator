@@ -3,6 +3,7 @@ using NSubstitute;
 using Turist.Api.Controllers;
 using Turist.Domain.Enums;
 using Turist.Services.DTOs.Visita;
+using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 using Xunit;
 
@@ -39,7 +40,7 @@ public class VisitasControllerTests
     }
 
     [Fact]
-    public async Task GetAll_CuandoElServicioFalla_DevuelveError500()
+    public async Task GetAll_CuandoHayErrorInesperado_PropagaLaExcepcion()
     {
         // Arrange
         var service = Substitute.For<IVisitaService>();
@@ -47,12 +48,8 @@ public class VisitasControllerTests
             Task.FromException<IEnumerable<VisitaResponseDto>>(new Exception("fallo")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.GetAll();
-
-        // Assert
-        var error = Assert.IsType<ObjectResult>(resultado.Result);
-        Assert.Equal(500, error.StatusCode);
+        // Act & Assert
+        await Assert.ThrowsAsync<Exception>(() => controlador.GetAll());
     }
 
     [Fact]
@@ -72,20 +69,19 @@ public class VisitasControllerTests
     }
 
     [Fact]
-    public async Task GetById_CuandoElServicioFalla_DevuelveNotFound()
+    public async Task GetById_CuandoNoExiste_PropagaEntidadNoEncontrada()
     {
         // Arrange
         var service = Substitute.For<IVisitaService>();
         service.GetByIdAsync(99).Returns(
-            Task.FromException<VisitaResponseDto>(new Exception("Visita no encontrada")));
+            Task.FromException<VisitaResponseDto>(
+                new EntidadNoEncontradaException("Visita no encontrada")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.GetById(99);
-
-        // Assert
-        var notFound = Assert.IsType<NotFoundObjectResult>(resultado.Result);
-        Assert.Equal("Visita no encontrada", notFound.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.GetById(99));
+        Assert.Equal("Visita no encontrada", excepcion.Message);
     }
 
     [Fact]
@@ -106,20 +102,18 @@ public class VisitasControllerTests
     }
 
     [Fact]
-    public async Task Create_CuandoElServicioFalla_DevuelveBadRequest()
+    public async Task Create_CuandoHayReglaDeNegocio_PropagaReglaDeNegocio()
     {
         // Arrange
         var service = Substitute.For<IVisitaService>();
         service.CreateAsync(Arg.Any<VisitaCreateDto>()).Returns(
-            Task.FromException(new Exception("Visita duplicada")));
+            Task.FromException(new ReglaDeNegocioException("Visita duplicada")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.Create(CrearCreateDto());
-
-        // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
-        Assert.Equal("Visita duplicada", badRequest.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(
+            () => controlador.Create(CrearCreateDto()));
+        Assert.Equal("Visita duplicada", excepcion.Message);
     }
 
     [Fact]
@@ -140,19 +134,17 @@ public class VisitasControllerTests
     }
 
     [Fact]
-    public async Task Update_CuandoElServicioFalla_DevuelveBadRequest()
+    public async Task Update_CuandoNoExiste_PropagaEntidadNoEncontrada()
     {
         // Arrange
         var service = Substitute.For<IVisitaService>();
         service.UpdateAsync(Arg.Any<int>(), Arg.Any<VisitaCreateDto>()).Returns(
-            Task.FromException(new Exception("No existe")));
+            Task.FromException(new EntidadNoEncontradaException("No existe")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.Update(99, CrearCreateDto());
-
-        // Assert
-        Assert.IsType<BadRequestObjectResult>(resultado);
+        // Act & Assert
+        await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.Update(99, CrearCreateDto()));
     }
 
     [Fact]
@@ -172,20 +164,18 @@ public class VisitasControllerTests
     }
 
     [Fact]
-    public async Task Delete_CuandoElServicioFalla_DevuelveNotFound()
+    public async Task Delete_CuandoNoExiste_PropagaEntidadNoEncontrada()
     {
         // Arrange
         var service = Substitute.For<IVisitaService>();
         service.DeleteAsync(99).Returns(
-            Task.FromException(new Exception("Visita no encontrada")));
+            Task.FromException(new EntidadNoEncontradaException("Visita no encontrada")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.Delete(99);
-
-        // Assert
-        var notFound = Assert.IsType<NotFoundObjectResult>(resultado);
-        Assert.Equal("Visita no encontrada", notFound.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.Delete(99));
+        Assert.Equal("Visita no encontrada", excepcion.Message);
     }
 
     [Fact]
@@ -208,23 +198,20 @@ public class VisitasControllerTests
     }
 
     [Fact]
-    public async Task GetMisItinerariosGuia_SinIdentificador_DevuelveUnauthorized()
+    public async Task GetMisItinerariosGuia_SinIdentificador_PropagaUnauthorizedAccessException()
     {
         // Arrange
         var service = Substitute.For<IVisitaService>();
         var controlador = new VisitasController(service).SinAutenticar();
 
-        // Act
-        var resultado = await controlador.GetMisItinerariosGuia();
-
-        // Assert
-        var unauthorized = Assert.IsType<UnauthorizedObjectResult>(resultado.Result);
-        Assert.Contains("No se pudo identificar",
-            (string)ControllerTestHelper.Propiedad(unauthorized.Value, "mensaje")!);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<UnauthorizedAccessException>(
+            () => controlador.GetMisItinerariosGuia());
+        Assert.Contains("No se pudo identificar", excepcion.Message);
     }
 
     [Fact]
-    public async Task GetMisItinerariosGuia_CuandoElServicioFalla_DevuelveError500()
+    public async Task GetMisItinerariosGuia_CuandoHayErrorInesperado_PropagaLaExcepcion()
     {
         // Arrange
         var service = Substitute.For<IVisitaService>();
@@ -232,12 +219,8 @@ public class VisitasControllerTests
             Task.FromException<IEnumerable<VisitaResponseDto>>(new Exception("fallo")));
         var controlador = new VisitasController(service).ConUsuario(7, "GuiaTuristico");
 
-        // Act
-        var resultado = await controlador.GetMisItinerariosGuia();
-
-        // Assert
-        var error = Assert.IsType<ObjectResult>(resultado.Result);
-        Assert.Equal(500, error.StatusCode);
+        // Act & Assert
+        await Assert.ThrowsAsync<Exception>(() => controlador.GetMisItinerariosGuia());
     }
 
     [Fact]
@@ -260,21 +243,20 @@ public class VisitasControllerTests
     }
 
     [Fact]
-    public async Task GetMisVisitas_SinIdentificador_DevuelveUnauthorized()
+    public async Task GetMisVisitas_SinIdentificador_PropagaUnauthorizedAccessException()
     {
         // Arrange
         var service = Substitute.For<IVisitaService>();
         var controlador = new VisitasController(service).SinAutenticar();
 
-        // Act
-        var resultado = await controlador.GetMisVisitas();
-
-        // Assert
-        Assert.IsType<UnauthorizedObjectResult>(resultado.Result);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<UnauthorizedAccessException>(
+            () => controlador.GetMisVisitas());
+        Assert.Contains("No se pudo identificar", excepcion.Message);
     }
 
     [Fact]
-    public async Task GetMisVisitas_CuandoElServicioFalla_DevuelveError500()
+    public async Task GetMisVisitas_CuandoHayErrorInesperado_PropagaLaExcepcion()
     {
         // Arrange
         var service = Substitute.For<IVisitaService>();
@@ -282,12 +264,8 @@ public class VisitasControllerTests
             Task.FromException<IEnumerable<VisitaResponseDto>>(new Exception("fallo")));
         var controlador = new VisitasController(service).ConUsuario(10, "Turista");
 
-        // Act
-        var resultado = await controlador.GetMisVisitas();
-
-        // Assert
-        var error = Assert.IsType<ObjectResult>(resultado.Result);
-        Assert.Equal(500, error.StatusCode);
+        // Act & Assert
+        await Assert.ThrowsAsync<Exception>(() => controlador.GetMisVisitas());
     }
 
     [Fact]
@@ -308,18 +286,17 @@ public class VisitasControllerTests
     }
 
     [Fact]
-    public async Task RegistrarVisita_ConTuristaSinIdentificador_DevuelveUnauthorized()
+    public async Task RegistrarVisita_ConTuristaSinIdentificador_PropagaUnauthorizedAccessException()
     {
         // Arrange
         var service = Substitute.For<IVisitaService>();
         var controlador = new VisitasController(service).SinAutenticar();
 
-        // Act
-        var resultado = await controlador.RegistrarVisita(
-            new RegistrarVisitaDto(1, 10, 1, EstadoVisita.Completada));
-
-        // Assert
-        Assert.IsType<UnauthorizedObjectResult>(resultado);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<UnauthorizedAccessException>(
+            () => controlador.RegistrarVisita(
+                new RegistrarVisitaDto(1, 10, 1, EstadoVisita.Completada)));
+        Assert.Contains("No se pudo identificar", excepcion.Message);
         await service.DidNotReceive().RegistrarVisitaAsync(
             Arg.Any<RegistrarVisitaDto>(), Arg.Any<int>());
     }
@@ -342,40 +319,34 @@ public class VisitasControllerTests
     }
 
     [Fact]
-    public async Task RegistrarVisita_ConGuiaYTuristaInvalido_DevuelveBadRequest()
+    public async Task RegistrarVisita_ConGuiaYTuristaInvalido_PropagaReglaDeNegocio()
     {
         // Arrange
         var service = Substitute.For<IVisitaService>();
         var controlador = new VisitasController(service).ConUsuario(7, "GuiaTuristico");
 
-        // Act
-        var resultado = await controlador.RegistrarVisita(
-            new RegistrarVisitaDto(1, 0, 1, EstadoVisita.Completada));
-
-        // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
-        Assert.Contains("TuristaID válido",
-            (string)ControllerTestHelper.Propiedad(badRequest.Value, "mensaje")!);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(
+            () => controlador.RegistrarVisita(
+                new RegistrarVisitaDto(1, 0, 1, EstadoVisita.Completada)));
+        Assert.Contains("TuristaID válido", excepcion.Message);
         await service.DidNotReceive().RegistrarVisitaAsync(
             Arg.Any<RegistrarVisitaDto>(), Arg.Any<int>());
     }
 
     [Fact]
-    public async Task RegistrarVisita_CuandoElServicioFalla_DevuelveBadRequest()
+    public async Task RegistrarVisita_CuandoHayReglaDeNegocio_PropagaReglaDeNegocio()
     {
         // Arrange
         var service = Substitute.For<IVisitaService>();
         service.RegistrarVisitaAsync(Arg.Any<RegistrarVisitaDto>(), Arg.Any<int>())
-            .Returns(Task.FromException(new Exception("Visita duplicada")));
+            .Returns(Task.FromException(new ReglaDeNegocioException("Visita duplicada")));
         var controlador = new VisitasController(service).ConUsuario(10, "Turista");
 
-        // Act
-        var resultado = await controlador.RegistrarVisita(
-            new RegistrarVisitaDto(1, 10, 1, EstadoVisita.Completada));
-
-        // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
-        Assert.Equal("Visita duplicada",
-            ControllerTestHelper.Propiedad(badRequest.Value, "mensaje"));
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(
+            () => controlador.RegistrarVisita(
+                new RegistrarVisitaDto(1, 10, 1, EstadoVisita.Completada)));
+        Assert.Equal("Visita duplicada", excepcion.Message);
     }
 }

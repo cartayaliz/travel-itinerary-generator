@@ -2,6 +2,7 @@ using Turist.Domain.Enums;
 using Turist.Domain.Interfaces.Repositories;
 using Turist.Domain.Models;
 using Turist.Services.DTOs.Usuario;
+using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 
 namespace Turist.Services.Services;
@@ -39,7 +40,7 @@ public class UsuarioService : IUsuarioService
     public async Task<UsuarioResponseDto> GetByIdAsync(int id)
     {
         var usuario = await _repository.GetByIdAsync(id);
-        if (usuario == null) throw new Exception("Usuario no encontrado.");
+        if (usuario == null) throw new EntidadNoEncontradaException("Usuario no encontrado.");
 
         return new UsuarioResponseDto(
             usuario.UsuarioID,
@@ -55,7 +56,7 @@ public class UsuarioService : IUsuarioService
     public async Task DeleteAsync(int id)
     {
         var usuario = await _repository.GetByIdAsync(id);
-        if (usuario == null) throw new Exception("Usuario no encontrado.");
+        if (usuario == null) throw new EntidadNoEncontradaException("Usuario no encontrado.");
 
         await _repository.DeleteAsync(usuario);
     }

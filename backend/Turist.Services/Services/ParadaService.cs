@@ -1,69 +1,57 @@
 using Turist.Domain.Interfaces.Repositories;
+using Turist.Domain.Models;
 using Turist.Services.DTOs.Parada;
+using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 using Turist.Services.Mappers;
 
 namespace Turist.Services.Services;
 
 /// <summary>
-/// Implementación de <see cref="IParadaService"/>.
+/// Implementación de <see cref="IParadaService"/> sobre
+/// <see cref="CrudServiceBase{TEntity, TCreateDto, TResponseDto}"/>.
 /// </summary>
-public class ParadaService : IParadaService
+public class ParadaService
+    : CrudServiceBase<Parada, ParadaCreateDto, ParadaResponseDto>, IParadaService
 {
-    private readonly IParadaRepository _repository;
-
     /// <summary>Inicializa una nueva instancia de <see cref="ParadaService"/>.</summary>
+    /// <param name="repository">Repositorio de paradas.</param>
     public ParadaService(IParadaRepository repository)
+        : base(repository)
     {
-        _repository = repository;
     }
 
     /// <inheritdoc/>
-    public async Task<IEnumerable<ParadaResponseDto>> GetAllAsync()
-    {
-        var paradas = await _repository.GetAllAsync();
-        return paradas.Select(p => p.ToDto());
-    }
+    protected override ParadaResponseDto MapearARespuesta(Parada parada) => parada.ToDto();
 
     /// <inheritdoc/>
-    public async Task<ParadaResponseDto> GetByIdAsync(int id)
-    {
-        var parada = await _repository.GetByIdAsync(id);
-        if (parada == null) throw new Exception("Parada no encontrada.");
-
-        return parada.ToDto();
-    }
+    protected override Parada CrearEntidad(ParadaCreateDto dto) => dto.ToEntity();
 
     /// <inheritdoc/>
-    public async Task CreateAsync(ParadaCreateDto dto)
+    protected override void AplicarActualizacion(Parada parada, ParadaCreateDto dto) =>
+        dto.UpdateEntity(parada);
+
+    /// <inheritdoc/>
+    protected override string MensajeNoEncontrado => "Parada no encontrada.";
+
+    /// <summary>
+    /// Impide crear dos paradas con el mismo nombre (ignorando mayúsculas).
+    /// </summary>
+    /// <param name="dto">Datos de la parada a crear.</param>
+    /// <returns>Tarea asincrónica de la validación.</returns>
+    /// <exception cref="ReglaDeNegocioException">
+    /// Si ya existe una parada con ese nombre.
+    /// </exception>
+    protected override async Task ValidarCreacionAsync(ParadaCreateDto dto)
     {
-        var paradasExistentes = await _repository.GetAllAsync();
-        var existeNombre = paradasExistentes.Any(p => p.Nombre.Equals(dto.Nombre, StringComparison.OrdinalIgnoreCase));
+        var paradasExistentes = await Repository.GetAllAsync();
+        var existeNombre = paradasExistentes
+            .Any(p => p.Nombre.Equals(dto.Nombre, StringComparison.OrdinalIgnoreCase));
 
         if (existeNombre)
         {
-            throw new InvalidOperationException($"Ya existe una parada registrada con el nombre '{dto.Nombre}'.");
+            throw new ReglaDeNegocioException(
+                $"Ya existe una parada registrada con el nombre '{dto.Nombre}'.");
         }
-        var parada = dto.ToEntity();
-        await _repository.AddAsync(parada);
-    }
-
-    /// <inheritdoc/>
-    public async Task UpdateAsync(int id, ParadaCreateDto dto)
-    {
-        var parada = await _repository.GetByIdAsync(id);
-        if (parada == null) throw new Exception("Parada no encontrada.");
-
-        dto.UpdateEntity(parada);
-        await _repository.UpdateAsync(parada);
-    }
-
-    /// <inheritdoc/>
-    public async Task DeleteAsync(int id)
-    {
-        var parada = await _repository.GetByIdAsync(id);
-        if (parada == null) throw new Exception("Parada no encontrada.");
-
-        await _repository.DeleteAsync(parada);
     }
 }

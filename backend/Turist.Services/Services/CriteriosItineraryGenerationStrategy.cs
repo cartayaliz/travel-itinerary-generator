@@ -4,6 +4,7 @@ using Turist.Services.DTOs.Itinerario;
 using Turist.Services.Interfaces;
 using Turist.Domain.Graph;
 using Turist.Domain.Distances;
+using Turist.Services.Exceptions;
 namespace Turist.Services.Services;
 
 /// <summary>
@@ -29,7 +30,7 @@ public class CriteriosItineraryGenerationStrategy : IItineraryGenerationStrategy
 
             if (paradasDisponibles == null || !paradasDisponibles.Any())
             {
-                throw new InvalidOperationException("No hay paradas registradas en el sistema.");
+                throw new ReglaDeNegocioException("No hay paradas registradas en el sistema.");
             }
 
             //Filtrar utilizando los valores del DTO recibido
@@ -39,7 +40,7 @@ public class CriteriosItineraryGenerationStrategy : IItineraryGenerationStrategy
 
             if (!paradasFiltradas.Any())
             {
-                throw new InvalidOperationException("Ninguna parada cumple con los criterios especificados.");
+                throw new ReglaDeNegocioException("Ninguna parada cumple con los criterios especificados.");
             }
 
             await _transportWebService.LoadAsync();

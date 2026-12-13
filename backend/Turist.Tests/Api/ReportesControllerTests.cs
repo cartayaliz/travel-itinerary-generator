@@ -36,7 +36,7 @@ public class ReportesControllerTests
     }
 
     [Fact]
-    public async Task GetItinerariosAutomaticosPorPaquete_CuandoFalla_DevuelveError500()
+    public async Task GetItinerariosAutomaticosPorPaquete_CuandoHayErrorInesperado_PropagaLaExcepcion()
     {
         // Arrange
         var service = Substitute.For<IReporteService>();
@@ -45,12 +45,9 @@ public class ReportesControllerTests
                 new Exception("fallo")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.GetItinerariosAutomaticosPorPaquete(1);
-
-        // Assert
-        var error = Assert.IsType<ObjectResult>(resultado.Result);
-        Assert.Equal(500, error.StatusCode);
+        // Act & Assert
+        await Assert.ThrowsAsync<Exception>(
+            () => controlador.GetItinerariosAutomaticosPorPaquete(1));
     }
 
     [Fact]
@@ -75,7 +72,7 @@ public class ReportesControllerTests
     }
 
     [Fact]
-    public async Task GetActividadesMasUsadas_CuandoFalla_DevuelveError500()
+    public async Task GetActividadesMasUsadas_CuandoHayErrorInesperado_PropagaLaExcepcion()
     {
         // Arrange
         var service = Substitute.For<IReporteService>();
@@ -84,12 +81,9 @@ public class ReportesControllerTests
                 new Exception("fallo")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.GetActividadesMasUsadas();
-
-        // Assert
-        var error = Assert.IsType<ObjectResult>(resultado.Result);
-        Assert.Equal(500, error.StatusCode);
+        // Act & Assert
+        await Assert.ThrowsAsync<Exception>(
+            () => controlador.GetActividadesMasUsadas());
     }
 
     [Fact]
@@ -117,7 +111,7 @@ public class ReportesControllerTests
     }
 
     [Fact]
-    public async Task GetItinerariosValidadosPorJefe_CuandoFalla_DevuelveError500()
+    public async Task GetItinerariosValidadosPorJefe_CuandoHayErrorInesperado_PropagaLaExcepcion()
     {
         // Arrange
         var service = Substitute.For<IReporteService>();
@@ -126,12 +120,9 @@ public class ReportesControllerTests
                 new Exception("fallo")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.GetItinerariosValidadosPorJefe(2);
-
-        // Assert
-        var error = Assert.IsType<ObjectResult>(resultado.Result);
-        Assert.Equal(500, error.StatusCode);
+        // Act & Assert
+        await Assert.ThrowsAsync<Exception>(
+            () => controlador.GetItinerariosValidadosPorJefe(2));
     }
 
     [Fact]
@@ -156,7 +147,7 @@ public class ReportesControllerTests
     }
 
     [Fact]
-    public async Task GetSatisfaccionEsfuerzo_CuandoFalla_DevuelveError500()
+    public async Task GetSatisfaccionEsfuerzo_CuandoHayErrorInesperado_PropagaLaExcepcion()
     {
         // Arrange
         var service = Substitute.For<IReporteService>();
@@ -165,12 +156,9 @@ public class ReportesControllerTests
                 new Exception("fallo")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.GetSatisfaccionEsfuerzo();
-
-        // Assert
-        var error = Assert.IsType<ObjectResult>(resultado.Result);
-        Assert.Equal(500, error.StatusCode);
+        // Act & Assert
+        await Assert.ThrowsAsync<Exception>(
+            () => controlador.GetSatisfaccionEsfuerzo());
     }
 
     [Fact]
@@ -198,7 +186,7 @@ public class ReportesControllerTests
     }
 
     [Fact]
-    public async Task GetComparacionPaquetes_CuandoFalla_DevuelveError500()
+    public async Task GetComparacionPaquetes_CuandoHayErrorInesperado_PropagaLaExcepcion()
     {
         // Arrange
         var service = Substitute.For<IReporteService>();
@@ -207,12 +195,9 @@ public class ReportesControllerTests
                 new Exception("fallo")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.GetComparacionPaquetes();
-
-        // Assert
-        var error = Assert.IsType<ObjectResult>(resultado.Result);
-        Assert.Equal(500, error.StatusCode);
+        // Act & Assert
+        await Assert.ThrowsAsync<Exception>(
+            () => controlador.GetComparacionPaquetes());
     }
 
     [Fact]
@@ -237,7 +222,7 @@ public class ReportesControllerTests
     }
 
     [Fact]
-    public async Task GetCorrelacionEsfuerzoValoracion_CuandoFalla_DevuelveError500()
+    public async Task GetCorrelacionEsfuerzoValoracion_CuandoHayErrorInesperado_PropagaLaExcepcion()
     {
         // Arrange
         var service = Substitute.For<IReporteService>();
@@ -246,12 +231,9 @@ public class ReportesControllerTests
                 new Exception("fallo")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.GetCorrelacionEsfuerzoValoracion();
-
-        // Assert
-        var error = Assert.IsType<ObjectResult>(resultado.Result);
-        Assert.Equal(500, error.StatusCode);
+        // Act & Assert
+        await Assert.ThrowsAsync<Exception>(
+            () => controlador.GetCorrelacionEsfuerzoValoracion());
     }
 
     [Fact]
@@ -277,7 +259,7 @@ public class ReportesControllerTests
     }
 
     [Fact]
-    public async Task GetTop10ActividadesAbandono_CuandoFalla_DevuelveError500()
+    public async Task GetTop10ActividadesAbandono_CuandoHayErrorInesperado_PropagaLaExcepcion()
     {
         // Arrange
         var service = Substitute.For<IReporteService>();
@@ -286,12 +268,9 @@ public class ReportesControllerTests
                 new Exception("fallo")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.GetTop10ActividadesAbandono();
-
-        // Assert
-        var error = Assert.IsType<ObjectResult>(resultado.Result);
-        Assert.Equal(500, error.StatusCode);
+        // Act & Assert
+        await Assert.ThrowsAsync<Exception>(
+            () => controlador.GetTop10ActividadesAbandono());
     }
 
     [Fact]
@@ -316,7 +295,7 @@ public class ReportesControllerTests
     }
 
     [Fact]
-    public async Task GetComparacionModificacionesGrupo_CuandoFalla_DevuelveError500()
+    public async Task GetComparacionModificacionesGrupo_CuandoHayErrorInesperado_PropagaLaExcepcion()
     {
         // Arrange
         var service = Substitute.For<IReporteService>();
@@ -325,11 +304,8 @@ public class ReportesControllerTests
                 new Exception("fallo")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.GetComparacionModificacionesGrupo();
-
-        // Assert
-        var error = Assert.IsType<ObjectResult>(resultado.Result);
-        Assert.Equal(500, error.StatusCode);
+        // Act & Assert
+        await Assert.ThrowsAsync<Exception>(
+            () => controlador.GetComparacionModificacionesGrupo());
     }
 }

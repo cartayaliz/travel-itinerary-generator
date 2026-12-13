@@ -28,6 +28,9 @@ public class Itinerario
     public int GuiaID { get; set; }
 
 
+    /// <summary>
+    /// Indica si el itinerario fue modificado por su guía después de generarse.
+    /// </summary>
     public bool FueEditadoPorGuia { get; set; } = false;
 
     /// <summary>

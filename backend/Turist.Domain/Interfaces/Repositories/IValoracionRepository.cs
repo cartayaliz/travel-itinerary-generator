@@ -5,39 +5,8 @@ namespace Turist.Domain.Interfaces.Repositories;
 /// <summary>
 /// Operaciones de persistencia para las valoraciones de visitas e itinerarios.
 /// </summary>
-public interface IValoracionRepository
+public interface IValoracionRepository : ICrudRepository<Valoracion>
 {
-    /// <summary>
-    /// Obtiene todas las valoraciones registradas.
-    /// </summary>
-    /// <returns>Colección de valoraciones; vacía si no hay ninguna.</returns>
-    Task<IEnumerable<Valoracion>> GetAllAsync();
-
-    /// <summary>
-    /// Obtiene una valoración por su identificador.
-    /// </summary>
-    /// <param name="id">Identificador de la valoración.</param>
-    /// <returns>La valoración encontrada o <c>null</c> si no existe.</returns>
-    Task<Valoracion?> GetByIdAsync(int id);
-
-    /// <summary>
-    /// Agrega una nueva valoración y persiste los cambios.
-    /// </summary>
-    /// <param name="valoracion">Valoración a agregar.</param>
-    Task AddAsync(Valoracion valoracion);
-
-    /// <summary>
-    /// Actualiza una valoración existente y persiste los cambios.
-    /// </summary>
-    /// <param name="valoracion">Valoración con los valores actualizados.</param>
-    Task UpdateAsync(Valoracion valoracion);
-
-    /// <summary>
-    /// Elimina una valoración y persiste los cambios.
-    /// </summary>
-    /// <param name="valoracion">Valoración a eliminar.</param>
-    Task DeleteAsync(Valoracion valoracion);
-
     /// <summary>
     /// Comprueba si un turista ya valoró una visita concreta.
     /// </summary>

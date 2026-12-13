@@ -7,9 +7,12 @@ using Microsoft.IdentityModel.Tokens;
 using Turist.Data;
 using Turist.Data.Repositories;
 using Turist.Domain.Interfaces.Repositories;
+using Turist.Api.Middlewares;
 using Turist.Services.Interfaces;
+using Turist.Services.Interfaces.Itinerarios;
 using Turist.Services.Security;
 using Turist.Services.Services;
+using Turist.Services.Services.Itinerarios;
 
 // Carga las variables del archivo .env antes de configurar la aplicación.
 DotNetEnv.Env.Load("../../.env");
@@ -110,6 +113,9 @@ builder.Services.AddScoped<IParadaRepository, ParadaRepository>();
 builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
 builder.Services.AddScoped<IPaqueteTuristicoRepository, PaqueteTuristicoRepository>();
 builder.Services.AddScoped<IItinerarioRepository, ItinerarioRepository>();
+builder.Services.AddScoped<IItinerarioAsignacionRepository, ItinerarioRepository>();
+builder.Services.AddScoped<IItinerarioParadasRepository, ItinerarioRepository>();
+builder.Services.AddScoped<IItinerarioValidacionRepository, ItinerarioRepository>();
 builder.Services.AddScoped<ICategoriaRepository, CategoriaRepository>();
 builder.Services.AddScoped<IGrupoRepository, GrupoRepository>();
 builder.Services.AddScoped<IVisitaRepository, VisitaRepository>();
@@ -119,6 +125,10 @@ builder.Services.AddScoped<IValoracionRepository, ValoracionRepository>();
 builder.Services.AddScoped<ITuristaRepository, TuristaRepository>();
 builder.Services.AddScoped<IGuiaRepository, GuiaRepository>();
 builder.Services.AddScoped<IReporteRepository, ReporteRepository>();
+builder.Services.AddScoped<IReporteActividadRepository, ReporteActividadRepository>();
+builder.Services.AddScoped<IReporteItinerarioRepository, ReporteItinerarioRepository>();
+builder.Services.AddScoped<IReporteValoracionRepository, ReporteValoracionRepository>();
+builder.Services.AddScoped<IReporteComparacionRepository, ReporteComparacionRepository>();
 
 // 6. Registro de servicios
 builder.Services.AddScoped<IParadaService, ParadaService>();
@@ -129,6 +139,11 @@ builder.Services.AddScoped<ITuristaService, TuristaService>();
 builder.Services.AddScoped<IGuiaService, GuiaService>();
 builder.Services.AddScoped<IJefeService, JefeService>();
 builder.Services.AddScoped<IPaqueteTuristicoService, PaqueteTuristicoService>();
+builder.Services.AddScoped<IItinerarioCrudService, ItinerarioCrudService>();
+builder.Services.AddScoped<IItinerarioConsultaService, ItinerarioConsultaService>();
+builder.Services.AddScoped<IItinerarioAsignacionService, ItinerarioAsignacionService>();
+builder.Services.AddScoped<IItinerarioGeneracionService, ItinerarioGeneracionService>();
+builder.Services.AddScoped<IItinerarioReemplazoService, ItinerarioReemplazoService>();
 builder.Services.AddScoped<IItinerarioService, ItinerarioService>();
 builder.Services.AddScoped<IVisitaService, VisitaService>();
 builder.Services.AddScoped<IModificacionService, ModificacionService>();
@@ -140,7 +155,7 @@ builder.Services.AddScoped<ITokenService, TokenService>();
 
 builder.Services.AddScoped<ITransportWebService>(sp =>
 {
-    var itinerarioRepo = sp.GetRequiredService<IItinerarioRepository>();
+    var itinerarioRepo = sp.GetRequiredService<IItinerarioParadasRepository>();
     var paradaRepo = sp.GetRequiredService<IParadaRepository>();
     var configuration = sp.GetRequiredService<IConfiguration>();
 
@@ -181,6 +196,10 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("AllowFrontend");
+
+// Los errores de negocio se traducen a HTTP una sola vez aquí (patrón de mapeo
+// de excepciones); los controladores no necesitan bloques try/catch.
+app.UseMiddleware<ExceptionMiddleware>();
 
 // La autenticación debe ejecutarse antes de la autorización.
 app.UseAuthentication();

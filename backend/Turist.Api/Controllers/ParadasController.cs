@@ -31,14 +31,7 @@ public class ParadasController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<ParadaResponseDto>>> GetAll()
     {
-        try
-        {
-            return Ok(await _paradaService.GetAllAsync());
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, ex.Message);
-        }
+        return Ok(await _paradaService.GetAllAsync());
     }
 
     /// <summary>
@@ -49,14 +42,7 @@ public class ParadasController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ParadaResponseDto>> GetById(int id)
     {
-        try
-        {
-            return Ok(await _paradaService.GetByIdAsync(id));
-        }
-        catch (Exception ex)
-        {
-            return NotFound(ex.Message);
-        }
+        return Ok(await _paradaService.GetByIdAsync(id));
     }
 
     /// <summary>
@@ -68,15 +54,8 @@ public class ParadasController : ControllerBase
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] ParadaCreateDto dto)
     {
-        try
-        {
-            await _paradaService.CreateAsync(dto);
-            return Ok(new { mensaje = "Parada creada exitosamente" });
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _paradaService.CreateAsync(dto);
+        return Ok(new { mensaje = "Parada creada exitosamente" });
     }
 
     /// <summary>
@@ -89,15 +68,8 @@ public class ParadasController : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<ActionResult> Update(int id, [FromBody] ParadaCreateDto dto)
     {
-        try
-        {
-            await _paradaService.UpdateAsync(id, dto);
-            return NoContent();
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _paradaService.UpdateAsync(id, dto);
+        return NoContent();
     }
 
     /// <summary>
@@ -109,14 +81,7 @@ public class ParadasController : ControllerBase
     [HttpDelete("{id:int}")]
     public async Task<ActionResult> Delete(int id)
     {
-        try
-        {
-            await _paradaService.DeleteAsync(id);
-            return NoContent();
-        }
-        catch (Exception ex)
-        {
-            return NotFound(ex.Message);
-        }
+        await _paradaService.DeleteAsync(id);
+        return NoContent();
     }
 }

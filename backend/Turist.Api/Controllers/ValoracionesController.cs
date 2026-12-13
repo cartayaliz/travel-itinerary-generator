@@ -41,14 +41,7 @@ public class ValoracionesController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<ValoracionResponseDto>>> GetAll()
     {
-        try
-        {
-            return Ok(await _service.GetAllAsync());
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, ex.Message);
-        }
+        return Ok(await _service.GetAllAsync());
     }
     /// <summary>
     /// Obtiene una valoración por su identificador.
@@ -59,14 +52,7 @@ public class ValoracionesController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ValoracionResponseDto>> GetById(int id)
     {
-        try
-        {
-            return Ok(await _service.GetByIdAsync(id));
-        }
-        catch (Exception ex)
-        {
-            return NotFound(ex.Message);
-        }
+        return Ok(await _service.GetByIdAsync(id));
     }
     /// <summary>
     /// Crea una valoración.
@@ -77,15 +63,8 @@ public class ValoracionesController : ControllerBase
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] ValoracionCreateDto dto)
     {
-        try
-        {
-            await _service.CreateAsync(dto);
-            return Ok(new { mensaje = "Valoración creada exitosamente" });
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _service.CreateAsync(dto);
+        return Ok(new { mensaje = "Valoración creada exitosamente" });
     }
     /// <summary>
     /// Actualiza una valoración existente.
@@ -97,15 +76,8 @@ public class ValoracionesController : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<ActionResult> Update(int id, [FromBody] ValoracionCreateDto dto)
     {
-        try
-        {
-            await _service.UpdateAsync(id, dto);
-            return NoContent();
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _service.UpdateAsync(id, dto);
+        return NoContent();
     }
     /// <summary>
     /// Elimina una valoración.
@@ -116,15 +88,8 @@ public class ValoracionesController : ControllerBase
     [HttpDelete("{id:int}")]
     public async Task<ActionResult> Delete(int id)
     {
-        try
-        {
-            await _service.DeleteAsync(id);
-            return NoContent();
-        }
-        catch (Exception ex)
-        {
-            return NotFound(ex.Message);
-        }
+        await _service.DeleteAsync(id);
+        return NoContent();
     }
 
     /// <summary>
@@ -135,19 +100,8 @@ public class ValoracionesController : ControllerBase
     [HttpGet("mis-valoraciones")]
     public async Task<ActionResult<IEnumerable<ValoracionResponseDto>>> GetMisValoraciones()
     {
-        try
-        {
-            var turistaId = ObtenerTuristaId();
-            return Ok(await _service.GetByTuristaIdAsync(turistaId));
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return Unauthorized(new { mensaje = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { mensaje = ex.Message });
-        }
+        var turistaId = ObtenerTuristaId();
+        return Ok(await _service.GetByTuristaIdAsync(turistaId));
     }
 
     //================
@@ -162,19 +116,8 @@ public class ValoracionesController : ControllerBase
     [HttpPost("valorar")]
     public async Task<ActionResult> Valorar([FromBody] ValorarDto dto)
     {
-        try
-        {
-            var turistaId = ObtenerTuristaId();
-            await _service.ValorarAsync(dto, turistaId);
-            return Ok(new { mensaje = "Valoración registrada exitosamente" });
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return Unauthorized(new { mensaje = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(new { mensaje = ex.Message });
-        }
+        var turistaId = ObtenerTuristaId();
+        await _service.ValorarAsync(dto, turistaId);
+        return Ok(new { mensaje = "Valoración registrada exitosamente" });
     }
 }

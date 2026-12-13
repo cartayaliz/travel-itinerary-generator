@@ -1,6 +1,7 @@
 using Turist.Domain.Interfaces.Repositories;
 using Turist.Domain.Models;
 using Turist.Services.DTOs.Usuario.Guia;
+using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 using Turist.Services.Security;
 
@@ -35,7 +36,7 @@ public class GuiaService : IGuiaService
     {
         var usuario = await _repository.GetByIdAsync(id);
         if (usuario is not GuiaTuristico guia)
-            throw new Exception("El usuario no es un Guía o no existe.");
+            throw new EntidadNoEncontradaException("El usuario no es un Guía o no existe.");
 
         return new GuiaResponseDto(guia.UsuarioID, guia.Nombre, guia.UserName, guia.Especialidad);
     }
@@ -58,7 +59,7 @@ public class GuiaService : IGuiaService
     {
         var usuario = await _repository.GetByIdAsync(id);
         if (usuario is not GuiaTuristico guia)
-            throw new Exception("El usuario no es un Guía o no existe.");
+            throw new EntidadNoEncontradaException("El usuario no es un Guía o no existe.");
         
         guia.UserName = dto.UserName;
         guia.Nombre = dto.Nombre;
@@ -74,7 +75,7 @@ public class GuiaService : IGuiaService
     {
         var usuario = await _repository.GetByIdAsync(id);
         if (usuario is not GuiaTuristico)
-            throw new Exception("El usuario no es un Guía o no existe.");
+            throw new EntidadNoEncontradaException("El usuario no es un Guía o no existe.");
 
         await _repository.DeleteAsync(usuario);
     }

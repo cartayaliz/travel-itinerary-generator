@@ -75,19 +75,4 @@ public class PaqueteTuristicoRepository : IPaqueteTuristicoRepository
         await _context.Paquete_Categorias.AddRangeAsync(categorias);
         await _context.SaveChangesAsync();
     }
-    /// <inheritdoc/>
-    public async Task<List<int>> ObtenerIdsAutorizadosParaGuiaAsync(int guiaId, List<int> paqueteIds)
-    {
-        if (paqueteIds is null || paqueteIds.Count == 0)
-        {
-            return new List<int>();
-        }
-
-        return await _context.Guia_Paquetes
-            .AsNoTracking()
-            .Where(gp => gp.GuiaID == guiaId && paqueteIds.Contains(gp.PaqueteID))
-            .Select(gp => gp.PaqueteID)
-            .Distinct()
-            .ToListAsync();
-    }
 }

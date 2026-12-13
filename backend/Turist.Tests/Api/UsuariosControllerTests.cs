@@ -3,6 +3,7 @@ using NSubstitute;
 using Turist.Api.Controllers;
 using Turist.Domain.Enums;
 using Turist.Services.DTOs.Usuario;
+using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 using Xunit;
 
@@ -34,7 +35,7 @@ public class UsuariosControllerTests
     }
 
     [Fact]
-    public async Task GetAll_CuandoElServicioFalla_DevuelveError500()
+    public async Task GetAll_CuandoHayErrorInesperado_PropagaLaExcepcion()
     {
         // Arrange
         var service = Substitute.For<IUsuarioService>();
@@ -42,13 +43,10 @@ public class UsuariosControllerTests
             Task.FromException<IEnumerable<UsuarioResponseDto>>(new Exception("fallo")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.GetAll();
-
-        // Assert
-        var error = Assert.IsType<ObjectResult>(resultado.Result);
-        Assert.Equal(500, error.StatusCode);
-        Assert.Equal("fallo", error.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<Exception>(
+            () => controlador.GetAll());
+        Assert.Equal("fallo", excepcion.Message);
     }
 
     [Fact]
@@ -68,20 +66,19 @@ public class UsuariosControllerTests
     }
 
     [Fact]
-    public async Task GetById_CuandoElServicioFalla_DevuelveNotFound()
+    public async Task GetById_CuandoNoExiste_PropagaEntidadNoEncontrada()
     {
         // Arrange
         var service = Substitute.For<IUsuarioService>();
         service.GetByIdAsync(99).Returns(
-            Task.FromException<UsuarioResponseDto>(new Exception("Usuario no encontrado")));
+            Task.FromException<UsuarioResponseDto>(
+                new EntidadNoEncontradaException("Usuario no encontrado")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.GetById(99);
-
-        // Assert
-        var notFound = Assert.IsType<NotFoundObjectResult>(resultado.Result);
-        Assert.Equal("Usuario no encontrado", notFound.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.GetById(99));
+        Assert.Equal("Usuario no encontrado", excepcion.Message);
     }
 
     [Fact]
@@ -101,19 +98,17 @@ public class UsuariosControllerTests
     }
 
     [Fact]
-    public async Task Delete_CuandoElServicioFalla_DevuelveNotFound()
+    public async Task Delete_CuandoNoExiste_PropagaEntidadNoEncontrada()
     {
         // Arrange
         var service = Substitute.For<IUsuarioService>();
         service.DeleteAsync(99).Returns(
-            Task.FromException(new Exception("Usuario no encontrado")));
+            Task.FromException(new EntidadNoEncontradaException("Usuario no encontrado")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.Delete(99);
-
-        // Assert
-        var notFound = Assert.IsType<NotFoundObjectResult>(resultado);
-        Assert.Equal("Usuario no encontrado", notFound.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.Delete(99));
+        Assert.Equal("Usuario no encontrado", excepcion.Message);
     }
 }

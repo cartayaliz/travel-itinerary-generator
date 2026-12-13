@@ -1,6 +1,7 @@
 using Turist.Domain.Interfaces.Repositories;
 using Turist.Domain.Models;
 using Turist.Services.DTOs.Usuario.Jefe;
+using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 using Turist.Services.Security;
 
@@ -31,7 +32,7 @@ public class JefeService : IJefeService
     public async Task<JefeResponseDto> GetByIdAsync(int id)
     {
         var usuario = await _repository.GetByIdAsync(id);
-        if (usuario is not JefeOperaciones jefe) throw new Exception("Jefe no encontrado.");
+        if (usuario is not JefeOperaciones jefe) throw new EntidadNoEncontradaException("Jefe no encontrado.");
         return new JefeResponseDto(jefe.UsuarioID, jefe.Nombre, jefe.UserName);
     }
 
@@ -51,7 +52,7 @@ public class JefeService : IJefeService
     public async Task UpdateAsync(int id, JefeCreateDto dto)
     {
         var usuario = await _repository.GetByIdAsync(id);
-        if (usuario is not JefeOperaciones jefe) throw new Exception("Jefe no encontrado.");
+        if (usuario is not JefeOperaciones jefe) throw new EntidadNoEncontradaException("Jefe no encontrado.");
         jefe.Nombre = dto.Nombre;
         jefe.UserName = dto.UserName;
         if (!string.IsNullOrWhiteSpace(dto.Password))
@@ -63,7 +64,7 @@ public class JefeService : IJefeService
     public async Task DeleteAsync(int id)
     {
         var usuario = await _repository.GetByIdAsync(id);
-        if (usuario is not JefeOperaciones) throw new Exception("Jefe no encontrado.");
+        if (usuario is not JefeOperaciones) throw new EntidadNoEncontradaException("Jefe no encontrado.");
         await _repository.DeleteAsync(usuario);
     }
 }
