@@ -56,12 +56,17 @@ public class VisitaService
     protected override string MensajeNoEncontrado => "Visita no encontrada.";
 
     /// <inheritdoc/>
-    public async Task RegistrarVisitaAsync(RegistrarVisitaDto dto, int turistaId)
+
+    public async Task RegistrarVisitaAsync(RegistrarVisitaDto dto, int turistaId, int? guiaId = null)
     {
         var itinerario = await _itinerarioRepository.GetByIdAsync(dto.ItinerarioID);
 
         if (itinerario == null)
             throw new EntidadNoEncontradaException("Itinerario no encontrado.");
+
+        //si registra un guía el itinerario tiene que ser suyo
+        if (guiaId.HasValue && itinerario.GuiaID != guiaId.Value)
+            throw new NoAutorizadoException("No puedes registrar visitas en itinerarios de otro guía.");
 
         var turistaAsignado = await _itinerarioRepository
             .IsTuristaAssignedAsync(dto.ItinerarioID, turistaId);

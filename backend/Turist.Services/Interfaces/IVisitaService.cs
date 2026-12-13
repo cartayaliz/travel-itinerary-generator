@@ -29,5 +29,6 @@ public interface IVisitaService : ICrudService<VisitaResponseDto, VisitaCreateDt
     /// <exception cref="Exception">
     /// Si el itinerario no existe, el turista no está asignado o la visita ya fue registrada.
     /// </exception>
-    Task RegistrarVisitaAsync(RegistrarVisitaDto dto, int turistaId);
+
+    Task RegistrarVisitaAsync(RegistrarVisitaDto dto, int turistaId, int? guiaId = null);
 }

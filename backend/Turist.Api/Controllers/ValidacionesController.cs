@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Turist.Services.DTOs.Validacion;
 using Turist.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 namespace Turist.Api.Controllers;
 
 /// <summary>
@@ -84,12 +85,15 @@ public class ValidacionesController : ControllerBase
     /// <param name="jefeId">Identificador del jefe de operaciones.</param>
     /// <param name="request">Datos de la validación.</param>
     /// <returns>Mensaje de confirmación; 404 si falta un recurso o 400 si la validación no es válida.</returns>
-    [HttpPost("jefes/{jefeId}/validar")]
-    public async Task<ActionResult> ValidarItinerario(int jefeId, [FromBody] ValidacionItinerarioDto request)
-    {
-        // Delegamos al servicio pasando el jefeId de la ruta y el DTO
-        await _service.ValidacionJefeDeOperaciones(jefeId, request);
+    ///la clase ya tiene [Authorize(Roles JefeOperaciones)], así que solo un jefe llega hasta aquí, el <= 0 deja fuera a la cuenta admin
+   [HttpPost("validar")]
+      public async Task<ActionResult> ValidarItinerario([FromBody] ValidacionItinerarioDto request)
+      {
+          var id = User.FindFirstValue(ClaimTypes.NameIdentifier);
+          if (!int.TryParse(id, out var jefeId) || jefeId <= 0)
+              throw new UnauthorizedAccessException("No se pudo identificar al jefe autenticado.");
 
+          await _service.ValidacionJefeDeOperaciones(jefeId, request);
         return Ok(new { mensaje = "Validación registrada exitosamente." });
     }
     /**

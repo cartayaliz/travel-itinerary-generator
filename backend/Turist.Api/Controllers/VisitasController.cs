@@ -142,24 +142,20 @@ public class VisitasController : ControllerBase
     [HttpPost("registrar")]
     public async Task<ActionResult> RegistrarVisita([FromBody] RegistrarVisitaDto dto)
     {
-        int turistaId;
-
-        if (User.IsInRole("GuiaTuristico"))
         {
-            // Un guía registra la visita en nombre del turista indicado,
-            // siempre que esté asignado al itinerario (validado en el servicio).
-            turistaId = dto.TuristaID;
+            if (User.IsInRole("GuiaTuristico"))
+            {
+                if (dto.TuristaID <= 0)
+                    throw new ReglaDeNegocioException("Debes indicar un TuristaID válido.");
 
-            if (turistaId <= 0)
-                throw new ReglaDeNegocioException("Debes indicar un TuristaID válido.");
+                await _service.RegistrarVisitaAsync(dto, dto.TuristaID, ObtenerGuiaId());
+            }
+            else
+            {
+                await _service.RegistrarVisitaAsync(dto, ObtenerTuristaId());
+            }
+
+            return Ok(new { mensaje = "Visita registrada exitosamente" });
         }
-        else
-        {
-            turistaId = ObtenerTuristaId();
-        }
-
-        await _service.RegistrarVisitaAsync(dto, turistaId);
-
-        return Ok(new { mensaje = "Visita registrada exitosamente" });
     }
 }

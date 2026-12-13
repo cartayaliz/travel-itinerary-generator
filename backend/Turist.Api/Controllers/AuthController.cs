@@ -5,7 +5,7 @@ using Turist.Services.Interfaces;
 using Turist.Services.DTOs.Auth;
 using Turist.Services.Security;
 using Microsoft.AspNetCore.Authorization;
-
+Microsoft.AspNetCore.RateLimiting;
 namespace Turist.Api.Controllers
 {
     /// <summary>
@@ -18,7 +18,7 @@ namespace Turist.Api.Controllers
         private readonly TuristDbContext _context;
         private readonly ITokenService _tokenService;
         private readonly IConfiguration _configuration;
-        
+
         /// <summary>
         /// Crea el controlador con sus dependencias.
         /// </summary>
@@ -37,6 +37,7 @@ namespace Turist.Api.Controllers
         /// <param name="dto">Credenciales de inicio de sesión.</param>
         /// <returns>Token y datos del usuario si las credenciales son válidas; 401 en caso contrario.</returns>
         [AllowAnonymous]
+        [EnableRateLimiting("login")]
         [HttpPost("login")]
         public IActionResult Login([FromBody] LoginDto dto)
         {
@@ -63,7 +64,9 @@ namespace Turist.Api.Controllers
             {
                 string expectedSha256 = PasswordHelper.GenerarSha256(adminPass);
 
-                if (dto.Password.Trim().ToLowerInvariant() != expectedSha256)
+                if (!System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+                System.Text.Encoding.UTF8.GetBytes(dto.Password.Trim().ToLowerInvariant()),
+                 System.Text.Encoding.UTF8.GetBytes(expectedSha256)))
                 {
                     return Unauthorized(new
                     {

@@ -5,9 +5,10 @@ import Input from "../ui/Input";
 import Alerts from "../ui/Alerts";
 
 import { useModificationRequest } from "../../hooks/tourist/useModificationRequest";
+const TEXTO_ESTADO = { 1: "Pending", 2: "Approved", 3: "Rejected" };
 
 /**
- * Presenta el formulario y el historial de solicitudes del turista.
+ * Presenta el formulario y el historial de solicitudes del turista.*
  */
 function Request({ onCancel }) {
     const {
@@ -93,7 +94,7 @@ function Request({ onCancel }) {
                                 </strong>
 
                                 {" — status: "}
-                                {String(request.estado)}
+                                {TEXTO_ESTADO[request.estado] ?? request.estado}.
                                 {" · sent "}
                                 {new Date(request.fechaSolicitud).toLocaleDateString()}
 

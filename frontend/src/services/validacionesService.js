@@ -52,12 +52,9 @@ export async function obtenerItinerariosParaValidar() {
  * @param {number} jefeId
  * @param {{ itinerarioId: number, estado: number, observaciones?: string }} payload
  */
-export async function validarItinerarioComoJefe(jefeId, { itinerarioId, estado, observaciones = "" }) {
-  if (!jefeId) {
-    throw new Error("No se encontró el ID del Jefe de Operaciones en la sesión.");
-  }
+export async function validarItinerarioComoJefe( itinerarioId, estado, observaciones = "" ) {
 
-  return await apiFetch(`/Validaciones/jefes/${jefeId}/validar`, {
+  return await apiFetch(`/Validaciones/validar`, {
     method: "POST",
     body: {
       Estado: estado,

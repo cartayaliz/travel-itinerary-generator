@@ -1,5 +1,6 @@
 
 import Alerts from "../ui/Alerts";
+import ExportButton from "../components"
 import { useTouristItinerary } from "../../hooks/tourist/useTouristItinerary";
 
 const EFFORT_CLASSES = {
@@ -31,9 +32,13 @@ function TouristItineraryTab() {
   if (loading) return <p>Loading your itinerary...</p>;
 
   return (
-    <section className="itinerary-section">
-      <h2>Today's Activities</h2>
-
+    <section className="itinerary-section" id="itinerario-pdf">
+      <h2>
+        Today's Activities{" "}
+        {itineraries.length > 0 && (
+          <ExportButton elementId="itinerario-pdf" fileName="my-itinerary.pdf" />
+        )}
+      </h2>
       <Alerts mensaje={error} />
 
       {!error && itineraries.length === 0 && (
