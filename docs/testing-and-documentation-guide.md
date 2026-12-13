@@ -445,5 +445,14 @@ After that, repeat the same pattern for `ItinerarioService` and
       Valoración and Modificación; Guía/Turista/Jefe (their repository returns
       `Usuario` and the services filter by runtime type) and Itinerario
       (enriched queries and side effects) keep their explicit implementations.
+- [x] Third SOLID/patterns pass: add `ReporteServiceBase` (Template Method for
+      the cache→query→map→store flow, so a new report is declared in one line
+      instead of copying the caching boilerplate), extract
+      `IItinerarioAsignacionRepository` (ISP: the six N:M collection operations
+      leave the 19-method `IItinerarioRepository`, and
+      `ItinerarioAsignacionService` now depends only on the two narrow
+      interfaces it uses), and de-duplicate `ValoracionService`'s business
+      rules into a single `ValidarReglas` helper shared by create, update and
+      `ValorarAsync` (unified error message).
 - [ ] Document domain models, enums and report records.
 - [ ] Document `Turist.Data` and `Turist.Api`, then remove the `CS1591` suppression.

@@ -18,18 +18,21 @@ public class ItinerarioAsignacionServiceTests
 {
     private sealed record Servicio(
         IItinerarioRepository Itinerarios,
+        IItinerarioAsignacionRepository Asignaciones,
         IGuiaRepository Guias,
         ItinerarioAsignacionService Service);
 
     private static Servicio CrearServicio()
     {
         var itinerarios = Substitute.For<IItinerarioRepository>();
+        var asignaciones = Substitute.For<IItinerarioAsignacionRepository>();
         var guias = Substitute.For<IGuiaRepository>();
 
         return new Servicio(
             itinerarios,
+            asignaciones,
             guias,
-            new ItinerarioAsignacionService(itinerarios, guias));
+            new ItinerarioAsignacionService(itinerarios, asignaciones, guias));
     }
 
     // ==========================================
@@ -91,8 +94,8 @@ public class ItinerarioAsignacionServiceTests
         await s.Service.AsignarParadasAsync(1, [new(7, 1), new(8, 2)]);
 
         // Assert
-        await s.Itinerarios.Received(1).LimpiarParadasAsync(1);
-        await s.Itinerarios.Received(1).AsignarParadasAsync(Arg.Is<List<Itinerario_Parada>>(lista =>
+        await s.Asignaciones.Received(1).LimpiarParadasAsync(1);
+        await s.Asignaciones.Received(1).AsignarParadasAsync(Arg.Is<List<Itinerario_Parada>>(lista =>
             lista.Count == 2 &&
             lista[0].ItinerarioID == 1 && lista[0].ParadaID == 7 && lista[0].Orden == 1 &&
             lista[1].ParadaID == 8 && lista[1].Orden == 2));
@@ -130,7 +133,7 @@ public class ItinerarioAsignacionServiceTests
         // Assert
         var excepcion = await Assert.ThrowsAsync<NoAutorizadoException>(accion);
         Assert.Equal("El guía con ID 3 no está autorizado para el paquete 8.", excepcion.Message);
-        await s.Itinerarios.DidNotReceive().LimpiarPaquetesAsync(Arg.Any<int>());
+        await s.Asignaciones.DidNotReceive().LimpiarPaquetesAsync(Arg.Any<int>());
     }
 
     [Fact]
@@ -145,8 +148,8 @@ public class ItinerarioAsignacionServiceTests
         await s.Service.AsignarPaquetesAsync(1, [new(8), new(9)]);
 
         // Assert
-        await s.Itinerarios.Received(1).LimpiarPaquetesAsync(1);
-        await s.Itinerarios.Received(1).AsignarPaquetesAsync(Arg.Is<List<Itinerario_Paquete>>(lista =>
+        await s.Asignaciones.Received(1).LimpiarPaquetesAsync(1);
+        await s.Asignaciones.Received(1).AsignarPaquetesAsync(Arg.Is<List<Itinerario_Paquete>>(lista =>
             lista.Count == 2 &&
             lista.All(p => p.ItinerarioID == 1) &&
             lista.Select(p => p.PaqueteID).SequenceEqual(new[] { 8, 9 })));
@@ -201,8 +204,8 @@ public class ItinerarioAsignacionServiceTests
         await s.Service.AsignarTuristasAsync(1, [new(4, fecha), new(5, fecha)]);
 
         // Assert
-        await s.Itinerarios.Received(1).LimpiarTuristasAsync(1);
-        await s.Itinerarios.Received(1).AsignarTuristasAsync(Arg.Is<List<Itinerario_Turista>>(lista =>
+        await s.Asignaciones.Received(1).LimpiarTuristasAsync(1);
+        await s.Asignaciones.Received(1).AsignarTuristasAsync(Arg.Is<List<Itinerario_Turista>>(lista =>
             lista.Count == 2 &&
             lista.All(t => t.ItinerarioID == 1 && t.FechaAsignacion == fecha) &&
             lista.Select(t => t.TuristaID).SequenceEqual(new[] { 4, 5 })));

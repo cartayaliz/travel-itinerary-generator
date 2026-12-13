@@ -3,47 +3,12 @@ using Turist.Domain.Models;
 namespace Turist.Domain.Interfaces.Repositories;
 
 /// <summary>
-/// Operaciones de persistencia para los itinerarios y sus relaciones
-/// (paradas, paquetes y turistas).
+/// Operaciones de lectura de persistencia para los itinerarios (consultas
+/// básicas y enriquecidas). Las relaciones N:M viven en
+/// <see cref="IItinerarioAsignacionRepository"/> (ISP).
 /// </summary>
 public interface IItinerarioRepository : ICrudRepository<Itinerario>
 {
-    /// <summary>
-    /// Elimina todas las paradas asociadas a un itinerario.
-    /// </summary>
-    /// <param name="itinerarioId">Identificador del itinerario.</param>
-    Task LimpiarParadasAsync(int itinerarioId);
-
-    /// <summary>
-    /// Asigna paradas a itinerarios y persiste los cambios.
-    /// </summary>
-    /// <param name="paradas">Relaciones itinerario–parada a persistir.</param>
-    Task AsignarParadasAsync(List<Itinerario_Parada> paradas);
-
-    /// <summary>
-    /// Elimina todas las relaciones entre un itinerario y sus paquetes.
-    /// </summary>
-    /// <param name="itinerarioId">Identificador del itinerario.</param>
-    Task LimpiarPaquetesAsync(int itinerarioId);
-
-    /// <summary>
-    /// Asigna paquetes a itinerarios y persiste los cambios.
-    /// </summary>
-    /// <param name="paquetes">Relaciones itinerario–paquete a persistir.</param>
-    Task AsignarPaquetesAsync(List<Itinerario_Paquete> paquetes);
-
-    /// <summary>
-    /// Elimina todas las relaciones entre un itinerario y sus turistas.
-    /// </summary>
-    /// <param name="itinerarioId">Identificador del itinerario.</param>
-    Task LimpiarTuristasAsync(int itinerarioId);
-
-    /// <summary>
-    /// Asigna turistas a itinerarios y persiste los cambios.
-    /// </summary>
-    /// <param name="turistas">Relaciones itinerario–turista a persistir.</param>
-    Task AsignarTuristasAsync(List<Itinerario_Turista> turistas);
-
     /// <summary>
     /// Obtiene todos los itinerarios con sus paradas ordenadas por el campo <c>Orden</c>.
     /// </summary>

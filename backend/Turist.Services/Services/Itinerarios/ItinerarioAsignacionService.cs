@@ -13,16 +13,20 @@ namespace Turist.Services.Services.Itinerarios;
 public class ItinerarioAsignacionService : IItinerarioAsignacionService
 {
     private readonly IItinerarioRepository _repository;
+    private readonly IItinerarioAsignacionRepository _asignaciones;
     private readonly IGuiaRepository _guiaRepository;
 
     /// <summary>Inicializa una nueva instancia de <see cref="ItinerarioAsignacionService"/>.</summary>
-    /// <param name="repository">Repositorio de itinerarios.</param>
+    /// <param name="repository">Repositorio de itinerarios, para validar la existencia.</param>
+    /// <param name="asignaciones">Repositorio de las relaciones N:M del itinerario (ISP).</param>
     /// <param name="guiaRepository">Repositorio de guías, para validar la autorización por paquete.</param>
     public ItinerarioAsignacionService(
         IItinerarioRepository repository,
+        IItinerarioAsignacionRepository asignaciones,
         IGuiaRepository guiaRepository)
     {
         _repository = repository;
+        _asignaciones = asignaciones;
         _guiaRepository = guiaRepository;
     }
 
@@ -48,7 +52,7 @@ public class ItinerarioAsignacionService : IItinerarioAsignacionService
             throw new ReglaDeNegocioException($"El itinerario no puede tener la misma parada asignada 2 veces. ParadaID(s) duplicado(s): {string.Join(", ", paradasDuplicadas)}");
         }
 
-        await _repository.LimpiarParadasAsync(itinerarioId);
+        await _asignaciones.LimpiarParadasAsync(itinerarioId);
 
         var lista = paradas.Select(p => new Itinerario_Parada
         {
@@ -57,7 +61,7 @@ public class ItinerarioAsignacionService : IItinerarioAsignacionService
             Orden = p.Orden
         }).ToList();
 
-        await _repository.AsignarParadasAsync(lista);
+        await _asignaciones.AsignarParadasAsync(lista);
     }
 
     /// <inheritdoc/>
@@ -77,7 +81,7 @@ public class ItinerarioAsignacionService : IItinerarioAsignacionService
             }
         }
 
-        await _repository.LimpiarPaquetesAsync(itinerarioId);
+        await _asignaciones.LimpiarPaquetesAsync(itinerarioId);
 
         var lista = paquetes.Select(p => new Itinerario_Paquete
         {
@@ -85,7 +89,7 @@ public class ItinerarioAsignacionService : IItinerarioAsignacionService
             PaqueteID = p.PaqueteID
         }).ToList();
 
-        await _repository.AsignarPaquetesAsync(lista);
+        await _asignaciones.AsignarPaquetesAsync(lista);
     }
 
     /// <inheritdoc/>
@@ -105,7 +109,7 @@ public class ItinerarioAsignacionService : IItinerarioAsignacionService
             throw new ReglaDeNegocioException($"El itinerario no puede tener al mismo turista asignado 2 veces. TuristaID(s) duplicado(s): {string.Join(", ", turistasDuplicados)}");
         }
 
-        await _repository.LimpiarTuristasAsync(itinerarioId);
+        await _asignaciones.LimpiarTuristasAsync(itinerarioId);
 
         var lista = turistas.Select(t => new Itinerario_Turista
         {
@@ -114,6 +118,6 @@ public class ItinerarioAsignacionService : IItinerarioAsignacionService
             FechaAsignacion = t.FechaAsignacion
         }).ToList();
 
-        await _repository.AsignarTuristasAsync(lista);
+        await _asignaciones.AsignarTuristasAsync(lista);
     }
 }

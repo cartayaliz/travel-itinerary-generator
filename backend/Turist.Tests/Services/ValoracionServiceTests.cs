@@ -205,7 +205,7 @@ public class ValoracionServiceTests
         // Assert
         var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Equal(
-            "La valoración debe estar asociada a un Itinerario o a una Visita.",
+            "La valoración debe estar asociada a un Itinerario o a una Visita (no a ambos).",
             excepcion.Message);
         await valoraciones.DidNotReceive().UpdateAsync(Arg.Any<Valoracion>());
     }
@@ -292,7 +292,7 @@ public class ValoracionServiceTests
         // Assert
         var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Equal(
-            "La valoración debe estar asociada a un Itinerario o a una Visita.",
+            "La valoración debe estar asociada a un Itinerario o a una Visita (no a ambos).",
             excepcion.Message);
     }
 
@@ -308,7 +308,7 @@ public class ValoracionServiceTests
         // Assert
         var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Equal(
-            "La valoración debe estar asociada a un Itinerario o a una Visita.",
+            "La valoración debe estar asociada a un Itinerario o a una Visita (no a ambos).",
             excepcion.Message);
     }
 

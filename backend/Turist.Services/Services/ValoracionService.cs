@@ -68,24 +68,38 @@ public class ValoracionService
     protected override string MensajeNoEncontrado => "Valoración no encontrada.";
 
     /// <summary>
-    /// Valida el arco exclusivo (itinerario o visita, no ambos) y la puntuación.
+    /// Aplica las reglas comunes de toda valoración (arco exclusivo y
+    /// puntuación); se invoca desde la creación, la actualización y
+    /// <see cref="ValorarAsync"/> para no duplicarlas.
+    /// </summary>
+    /// <param name="itinerarioId">Itinerario valorado, si lo hay.</param>
+    /// <param name="visitaId">Visita valorada, si lo hay.</param>
+    /// <param name="puntuacion">Puntuación informada.</param>
+    /// <exception cref="ReglaDeNegocioException">Si alguna regla no se cumple.</exception>
+    private static void ValidarReglas(int? itinerarioId, int? visitaId, int puntuacion)
+    {
+        if (itinerarioId.HasValue == visitaId.HasValue)
+            throw new ReglaDeNegocioException(
+                "La valoración debe estar asociada a un Itinerario o a una Visita (no a ambos).");
+
+        if (puntuacion < 1 || puntuacion > 5)
+            throw new ReglaDeNegocioException("La puntuación debe estar entre 1 y 5.");
+    }
+
+    /// <summary>
+    /// Valida las reglas comunes antes de crear la valoración.
     /// </summary>
     /// <param name="dto">Datos de la valoración a crear.</param>
     /// <returns>Tarea asincrónica de la validación.</returns>
     /// <exception cref="ReglaDeNegocioException">Si alguna regla no se cumple.</exception>
     protected override Task ValidarCreacionAsync(ValoracionCreateDto dto)
     {
-        if (dto.ItinerarioID.HasValue == dto.VisitaID.HasValue)
-            throw new ReglaDeNegocioException("La valoración debe estar asociada a un Itinerario o a una Visita (no a ambos).");
-
-        if (dto.Puntuacion < 1 || dto.Puntuacion > 5)
-            throw new ReglaDeNegocioException("La puntuación debe estar entre 1 y 5.");
-
+        ValidarReglas(dto.ItinerarioID, dto.VisitaID, dto.Puntuacion);
         return Task.CompletedTask;
     }
 
     /// <summary>
-    /// Mismas reglas que en la creación, aplicadas a la actualización.
+    /// Valida las mismas reglas comunes antes de actualizar.
     /// </summary>
     /// <param name="valoracion">Valoración que se va a actualizar.</param>
     /// <param name="dto">Datos de actualización.</param>
@@ -94,23 +108,14 @@ public class ValoracionService
     protected override Task ValidarActualizacionAsync(
         Valoracion valoracion, ValoracionCreateDto dto)
     {
-        if (dto.ItinerarioID.HasValue == dto.VisitaID.HasValue)
-            throw new ReglaDeNegocioException("La valoración debe estar asociada a un Itinerario o a una Visita.");
-
-        if (dto.Puntuacion < 1 || dto.Puntuacion > 5)
-            throw new ReglaDeNegocioException("La puntuación debe estar entre 1 y 5.");
-
+        ValidarReglas(dto.ItinerarioID, dto.VisitaID, dto.Puntuacion);
         return Task.CompletedTask;
     }
 
     /// <inheritdoc/>
     public async Task ValorarAsync(ValorarDto dto, int turistaId)
     {
-        //Arco exclusivo y puntuación
-        if (dto.ItinerarioID.HasValue == dto.VisitaID.HasValue)
-            throw new ReglaDeNegocioException("La valoración debe estar asociada a un Itinerario o a una Visita.");
-        if (dto.Puntuacion < 1 || dto.Puntuacion > 5)
-            throw new ReglaDeNegocioException("La puntuación debe estar entre 1 y 5.");
+        ValidarReglas(dto.ItinerarioID, dto.VisitaID, dto.Puntuacion);
 
         //Comprobar que lo que se valora es del turista y buscar si ya lo valoró
         Valoracion? valoracionExistente = null;
