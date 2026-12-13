@@ -7,6 +7,11 @@ namespace Turist.Services.Interfaces;
 /// Servicio de gestión de itinerarios: creación, asignaciones, generación automática
 /// y reemplazo de paradas canceladas.
 /// </summary>
+/// <remarks>
+/// Al actualizar un itinerario con <see cref="ICrudService{ItinerarioResponseDto, ItinerarioCreateDto}.UpdateAsync"/>
+/// se marca como editado por el guía y se descartan sus validaciones previas para que el jefe
+/// de operaciones lo revise de nuevo.
+/// </remarks>
 public interface IItinerarioService : ICrudService<ItinerarioResponseDto, ItinerarioCreateDto>
 {
     /// <summary>
