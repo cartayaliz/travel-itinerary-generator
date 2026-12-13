@@ -12,13 +12,13 @@ namespace Turist.Services.Services;
 public class TuristaService : ITuristaService
 {
     private readonly ITuristaRepository _repository;
-    private readonly IPaqueteTuristicoRepository _paqueteRepository;
+    private readonly IGuiaRepository _guiaRepository;
 
     /// <summary>Inicializa una nueva instancia de <see cref="TuristaService"/>.</summary>
-    public TuristaService(ITuristaRepository repository, IPaqueteTuristicoRepository paqueteRepository)
+    public TuristaService(ITuristaRepository repository, IGuiaRepository guiaRepository)
     {
         _repository = repository;
-        _paqueteRepository = paqueteRepository;
+        _guiaRepository = guiaRepository;
     }
 
     /// <inheritdoc/>
@@ -98,7 +98,7 @@ public class TuristaService : ITuristaService
             .Distinct()
             .ToList();
 
-        var paquetesAutorizadosIds = await _paqueteRepository
+        var paquetesAutorizadosIds = await _guiaRepository
             .ObtenerIdsAutorizadosParaGuiaAsync(guiaId, paqueteIdsSolicitados);
 
         var noAutorizados = paqueteIdsSolicitados

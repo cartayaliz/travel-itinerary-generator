@@ -26,11 +26,11 @@ public class TuristaServiceTests
             GrupoID = grupoId
         };
 
-    private static (ITuristaRepository turistas, IPaqueteTuristicoRepository paquetes, TuristaService service) CrearServicio()
+    private static (ITuristaRepository turistas, IGuiaRepository guias, TuristaService service) CrearServicio()
     {
         var turistas = Substitute.For<ITuristaRepository>();
-        var paquetes = Substitute.For<IPaqueteTuristicoRepository>();
-        return (turistas, paquetes, new TuristaService(turistas, paquetes));
+        var guias = Substitute.For<IGuiaRepository>();
+        return (turistas, guias, new TuristaService(turistas, guias));
     }
 
     [Fact]
@@ -223,8 +223,8 @@ public class TuristaServiceTests
     public async Task AsignarPaquetesAsync_ConPaqueteNoAutorizado_LanzaExcepcionSinGuardar()
     {
         // Arrange
-        var (turistas, paquetes, service) = CrearServicio();
-        paquetes.ObtenerIdsAutorizadosParaGuiaAsync(3, Arg.Any<List<int>>())
+        var (turistas, guias, service) = CrearServicio();
+        guias.ObtenerIdsAutorizadosParaGuiaAsync(3, Arg.Any<List<int>>())
             .Returns(Task.FromResult(new List<int> { 1 }));
 
         // Act
@@ -243,8 +243,8 @@ public class TuristaServiceTests
     public async Task AsignarPaquetesAsync_ConDatosValidos_LimpiaYAsigna()
     {
         // Arrange
-        var (turistas, paquetes, service) = CrearServicio();
-        paquetes.ObtenerIdsAutorizadosParaGuiaAsync(3, Arg.Any<List<int>>())
+        var (turistas, guias, service) = CrearServicio();
+        guias.ObtenerIdsAutorizadosParaGuiaAsync(3, Arg.Any<List<int>>())
             .Returns(Task.FromResult(new List<int> { 1, 2 }));
 
         // Act

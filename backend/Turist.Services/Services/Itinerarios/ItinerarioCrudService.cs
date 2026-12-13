@@ -13,19 +13,23 @@ namespace Turist.Services.Services.Itinerarios;
 public class ItinerarioCrudService : IItinerarioCrudService
 {
     private readonly IItinerarioRepository _repository;
+    private readonly IItinerarioValidacionRepository _itinerarioValidaciones;
     private readonly IGuiaRepository _guiaRepository;
     private readonly IValidacionRepository _validacionRepository;
 
     /// <summary>Inicializa una nueva instancia de <see cref="ItinerarioCrudService"/>.</summary>
     /// <param name="repository">Repositorio de itinerarios.</param>
+    /// <param name="itinerarioValidaciones">Repositorio de itinerarios con sus validaciones (ISP).</param>
     /// <param name="guiaRepository">Repositorio de guías, para resolver el nombre del creador.</param>
     /// <param name="validacionRepository">Repositorio de validaciones, para reiniciar el estado al editar.</param>
     public ItinerarioCrudService(
         IItinerarioRepository repository,
+        IItinerarioValidacionRepository itinerarioValidaciones,
         IGuiaRepository guiaRepository,
         IValidacionRepository validacionRepository)
     {
         _repository = repository;
+        _itinerarioValidaciones = itinerarioValidaciones;
         _guiaRepository = guiaRepository;
         _validacionRepository = validacionRepository;
     }
@@ -50,7 +54,7 @@ public class ItinerarioCrudService : IItinerarioCrudService
     /// <inheritdoc/>
     public async Task<ItinerarioResponseDto> GetByIdAsync(int id)
     {
-        var itinerario = await _repository.GetByIdWithValidacionesAsync(id)
+        var itinerario = await _itinerarioValidaciones.GetByIdWithValidacionesAsync(id)
             ?? throw new EntidadNoEncontradaException("Itinerario no encontrado.");
 
         var guia = await _guiaRepository.GetByIdAsync(itinerario.GuiaID);

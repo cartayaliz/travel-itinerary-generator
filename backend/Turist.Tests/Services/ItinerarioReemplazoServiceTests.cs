@@ -20,7 +20,7 @@ namespace Turist.Tests.Services;
 public class ItinerarioReemplazoServiceTests
 {
     private sealed record Servicio(
-        IItinerarioRepository Itinerarios,
+        IItinerarioParadasRepository Itinerarios,
         IParadaRepository Paradas,
         ITransportWebService Transporte,
         IGuiaRepository Guias,
@@ -28,7 +28,7 @@ public class ItinerarioReemplazoServiceTests
 
     private static Servicio CrearServicio()
     {
-        var itinerarios = Substitute.For<IItinerarioRepository>();
+        var itinerarios = Substitute.For<IItinerarioParadasRepository>();
         var paradas = Substitute.For<IParadaRepository>();
         var transporte = Substitute.For<ITransportWebService>();
         var guias = Substitute.For<IGuiaRepository>();

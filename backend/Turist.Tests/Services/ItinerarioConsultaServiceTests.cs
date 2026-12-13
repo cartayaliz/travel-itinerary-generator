@@ -18,18 +18,21 @@ public class ItinerarioConsultaServiceTests
 {
     private sealed record Servicio(
         IItinerarioRepository Itinerarios,
+        IItinerarioParadasRepository Paradas,
         IGuiaRepository Guias,
         ItinerarioConsultaService Service);
 
     private static Servicio CrearServicio()
     {
         var itinerarios = Substitute.For<IItinerarioRepository>();
+        var paradas = Substitute.For<IItinerarioParadasRepository>();
         var guias = Substitute.For<IGuiaRepository>();
 
         return new Servicio(
             itinerarios,
+            paradas,
             guias,
-            new ItinerarioConsultaService(itinerarios, guias));
+            new ItinerarioConsultaService(itinerarios, paradas, guias));
     }
 
     [Fact]
@@ -66,7 +69,7 @@ public class ItinerarioConsultaServiceTests
             CrearParadaEnItinerario(itinerario, act2, 2),
             CrearParadaEnItinerario(itinerario, act1, 1)
         ];
-        s.Itinerarios.GetByTuristaIdWithParadasOrderedAsync(10)
+        s.Paradas.GetByTuristaIdWithParadasOrderedAsync(10)
             .Returns(Task.FromResult<IEnumerable<Itinerario>>([itinerario]));
 
         // Act
@@ -106,7 +109,7 @@ public class ItinerarioConsultaServiceTests
             CrearParadaEnItinerario(itinerario, act2, 2),
             CrearParadaEnItinerario(itinerario, act1, 1)
         ];
-        s.Itinerarios.GetByIdWithParadasAsync(1).Returns(Task.FromResult<Itinerario?>(itinerario));
+        s.Paradas.GetByIdWithParadasAsync(1).Returns(Task.FromResult<Itinerario?>(itinerario));
 
         // Act
         var resultado = (await s.Service.GetParadasAsync(1)).ToList();

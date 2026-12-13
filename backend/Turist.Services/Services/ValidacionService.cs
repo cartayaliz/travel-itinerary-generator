@@ -16,14 +16,20 @@ public class ValidacionService
       IValidacionService
 {
     private readonly IItinerarioRepository _ItinerarioRepository;
+    private readonly IItinerarioValidacionRepository _itinerarioValidaciones;
 
     /// <summary>Inicializa una nueva instancia de <see cref="ValidacionService"/>.</summary>
     /// <param name="repository">Repositorio de validaciones.</param>
     /// <param name="ItinerarioRepository">Repositorio de itinerarios, para el flujo del jefe.</param>
-    public ValidacionService(IValidacionRepository repository, IItinerarioRepository ItinerarioRepository)
+    /// <param name="itinerarioValidaciones">Repositorio de itinerarios con sus validaciones (ISP).</param>
+    public ValidacionService(
+        IValidacionRepository repository,
+        IItinerarioRepository ItinerarioRepository,
+        IItinerarioValidacionRepository itinerarioValidaciones)
         : base(repository)
     {
         _ItinerarioRepository = ItinerarioRepository;
+        _itinerarioValidaciones = itinerarioValidaciones;
     }
 
     /// <inheritdoc/>
@@ -59,7 +65,7 @@ public class ValidacionService
     public async Task ValidacionJefeDeOperaciones(int JefeID, ValidacionItinerarioDto dto)
     {
         // Obtenemos el itinerario
-        var itinerario = await _ItinerarioRepository.GetByIdWithValidacionesAsync(dto.ItinerarioID);
+        var itinerario = await _itinerarioValidaciones.GetByIdWithValidacionesAsync(dto.ItinerarioID);
         if (itinerario == null)
         {
             throw new EntidadNoEncontradaException("El itinerario especificado no existe.");
@@ -97,7 +103,7 @@ public class ValidacionService
     public async Task<IEnumerable<ItinerarioParaValidarDto>>
         ObtenerItinerariosParaValidarAsync()
     {
-        var itinerarios = await _ItinerarioRepository
+        var itinerarios = await _itinerarioValidaciones
             .GetAllWithUltimaValidacionAsync();
 
         return itinerarios

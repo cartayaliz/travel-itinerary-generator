@@ -14,16 +14,20 @@ namespace Turist.Services.Services.Itinerarios;
 public class ItinerarioConsultaService : IItinerarioConsultaService
 {
     private readonly IItinerarioRepository _repository;
+    private readonly IItinerarioParadasRepository _paradasRepository;
     private readonly IGuiaRepository _guiaRepository;
 
     /// <summary>Inicializa una nueva instancia de <see cref="ItinerarioConsultaService"/>.</summary>
-    /// <param name="repository">Repositorio de itinerarios.</param>
+    /// <param name="repository">Repositorio de itinerarios, para las consultas por guía.</param>
+    /// <param name="paradasRepository">Repositorio de itinerarios con sus paradas (ISP).</param>
     /// <param name="guiaRepository">Repositorio de guías, para resolver el nombre del creador.</param>
     public ItinerarioConsultaService(
         IItinerarioRepository repository,
+        IItinerarioParadasRepository paradasRepository,
         IGuiaRepository guiaRepository)
     {
         _repository = repository;
+        _paradasRepository = paradasRepository;
         _guiaRepository = guiaRepository;
     }
 
@@ -41,14 +45,14 @@ public class ItinerarioConsultaService : IItinerarioConsultaService
     /// <inheritdoc/>
     public async Task<IEnumerable<MiItinerarioDto>> GetByTuristaIdAsync(int turistaId)
     {
-        var itinerarios = await _repository.GetByTuristaIdWithParadasOrderedAsync(turistaId);
+        var itinerarios = await _paradasRepository.GetByTuristaIdWithParadasOrderedAsync(turistaId);
         return itinerarios.Select(ItinerarioMapper.ToMiItinerarioDto).ToList();
     }
 
     /// <inheritdoc/>
     public async Task<IEnumerable<ParadaResponseDto>> GetParadasAsync(int itinerarioId)
     {
-        var itinerario = await _repository.GetByIdWithParadasAsync(itinerarioId)
+        var itinerario = await _paradasRepository.GetByIdWithParadasAsync(itinerarioId)
             ?? throw new EntidadNoEncontradaException($"Itinerario con ID {itinerarioId} no encontrado");
 
         return itinerario.ItinerarioParadas

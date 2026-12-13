@@ -20,6 +20,7 @@ public class ItinerarioCrudServiceTests
 {
     private sealed record Servicio(
         IItinerarioRepository Itinerarios,
+        IItinerarioValidacionRepository ItinerarioValidaciones,
         IGuiaRepository Guias,
         IValidacionRepository Validaciones,
         ItinerarioCrudService Service);
@@ -27,14 +28,16 @@ public class ItinerarioCrudServiceTests
     private static Servicio CrearServicio()
     {
         var itinerarios = Substitute.For<IItinerarioRepository>();
+        var itinerarioValidaciones = Substitute.For<IItinerarioValidacionRepository>();
         var guias = Substitute.For<IGuiaRepository>();
         var validaciones = Substitute.For<IValidacionRepository>();
 
         return new Servicio(
             itinerarios,
+            itinerarioValidaciones,
             guias,
             validaciones,
-            new ItinerarioCrudService(itinerarios, guias, validaciones));
+            new ItinerarioCrudService(itinerarios, itinerarioValidaciones, guias, validaciones));
     }
 
     // ==========================================
@@ -93,7 +96,7 @@ public class ItinerarioCrudServiceTests
                 Observaciones = "Reciente"
             }
         ];
-        s.Itinerarios.GetByIdWithValidacionesAsync(1)
+        s.ItinerarioValidaciones.GetByIdWithValidacionesAsync(1)
             .Returns(Task.FromResult<Itinerario?>(itinerario));
         s.Guias.GetByIdAsync(1).Returns(Task.FromResult<Usuario?>(CrearGuia(1, "Guía 1")));
 

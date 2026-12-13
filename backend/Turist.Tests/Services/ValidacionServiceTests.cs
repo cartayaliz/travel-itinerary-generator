@@ -28,11 +28,12 @@ public class ValidacionServiceTests
             JefeID = jefeId
         };
 
-    private static (IValidacionRepository validaciones, IItinerarioRepository itinerarios, ValidacionService service) CrearServicio()
+    private static (IValidacionRepository validaciones, IItinerarioValidacionRepository itinerarioValidaciones, ValidacionService service) CrearServicio()
     {
         var validaciones = Substitute.For<IValidacionRepository>();
-        var itinerarios = Substitute.For<IItinerarioRepository>();
-        return (validaciones, itinerarios, new ValidacionService(validaciones, itinerarios));
+        var itinerarioValidaciones = Substitute.For<IItinerarioValidacionRepository>();
+        return (validaciones, itinerarioValidaciones, new ValidacionService(
+            validaciones, Substitute.For<IItinerarioRepository>(), itinerarioValidaciones));
     }
 
     [Fact]
@@ -177,8 +178,8 @@ public class ValidacionServiceTests
     public async Task ValidacionJefeDeOperaciones_CuandoNoExisteElItinerario_LanzaExcepcion()
     {
         // Arrange
-        var (_, itinerarios, service) = CrearServicio();
-        itinerarios.GetByIdWithValidacionesAsync(5).Returns(Task.FromResult<Itinerario?>(null));
+        var (_, itinerarioValidaciones, service) = CrearServicio();
+        itinerarioValidaciones.GetByIdWithValidacionesAsync(5).Returns(Task.FromResult<Itinerario?>(null));
 
         // Act
         var accion = () => service.ValidacionJefeDeOperaciones(2, new ValidacionItinerarioDto(
@@ -193,8 +194,8 @@ public class ValidacionServiceTests
     public async Task ValidacionJefeDeOperaciones_CuandoLaUltimaEstaAprobada_LanzaExcepcion()
     {
         // Arrange
-        var (_, itinerarios, service) = CrearServicio();
-        itinerarios.GetByIdWithValidacionesAsync(5).Returns(Task.FromResult<Itinerario?>(
+        var (_, itinerarioValidaciones, service) = CrearServicio();
+        itinerarioValidaciones.GetByIdWithValidacionesAsync(5).Returns(Task.FromResult<Itinerario?>(
             new Itinerario
             {
                 ItinerarioID = 5,
@@ -220,8 +221,8 @@ public class ValidacionServiceTests
     public async Task ValidacionJefeDeOperaciones_CuandoLaUltimaEstaRechazada_LanzaExcepcion()
     {
         // Arrange
-        var (_, itinerarios, service) = CrearServicio();
-        itinerarios.GetByIdWithValidacionesAsync(5).Returns(Task.FromResult<Itinerario?>(
+        var (_, itinerarioValidaciones, service) = CrearServicio();
+        itinerarioValidaciones.GetByIdWithValidacionesAsync(5).Returns(Task.FromResult<Itinerario?>(
             new Itinerario
             {
                 ItinerarioID = 5,
@@ -243,8 +244,8 @@ public class ValidacionServiceTests
     public async Task ValidacionJefeDeOperaciones_CuandoLaUltimaRequiereAjustes_AgregaLaValidacion()
     {
         // Arrange
-        var (validaciones, itinerarios, service) = CrearServicio();
-        itinerarios.GetByIdWithValidacionesAsync(5).Returns(Task.FromResult<Itinerario?>(
+        var (validaciones, itinerarioValidaciones, service) = CrearServicio();
+        itinerarioValidaciones.GetByIdWithValidacionesAsync(5).Returns(Task.FromResult<Itinerario?>(
             new Itinerario
             {
                 ItinerarioID = 5,
@@ -269,8 +270,8 @@ public class ValidacionServiceTests
     public async Task ValidacionJefeDeOperaciones_SinValidacionesPrevias_AgregaLaValidacion()
     {
         // Arrange
-        var (validaciones, itinerarios, service) = CrearServicio();
-        itinerarios.GetByIdWithValidacionesAsync(5).Returns(Task.FromResult<Itinerario?>(
+        var (validaciones, itinerarioValidaciones, service) = CrearServicio();
+        itinerarioValidaciones.GetByIdWithValidacionesAsync(5).Returns(Task.FromResult<Itinerario?>(
             new Itinerario { ItinerarioID = 5 }));
 
         // Act
@@ -288,7 +289,7 @@ public class ValidacionServiceTests
     public async Task ObtenerItinerariosParaValidarAsync_MapeaYOrdenaPorFechaDescendente()
     {
         // Arrange
-        var (_, itinerarios, service) = CrearServicio();
+        var (_, itinerarioValidaciones, service) = CrearServicio();
         var guia = new GuiaTuristico { UsuarioID = 1, Nombre = "Guía 1" };
         var antiguo = new Itinerario
         {
@@ -316,7 +317,7 @@ public class ValidacionServiceTests
             FechaCreacion = new DateTime(2026, 1, 15),
             Validaciones = []
         };
-        itinerarios.GetAllWithUltimaValidacionAsync().Returns(
+        itinerarioValidaciones.GetAllWithUltimaValidacionAsync().Returns(
             Task.FromResult<IEnumerable<Itinerario>>([antiguo, reciente, sinValidacion]));
 
         // Act

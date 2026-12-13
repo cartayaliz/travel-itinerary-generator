@@ -18,18 +18,18 @@ namespace Turist.Services.Services.Itinerarios;
 /// </summary>
 public class ItinerarioReemplazoService : IItinerarioReemplazoService
 {
-    private readonly IItinerarioRepository _repository;
+    private readonly IItinerarioParadasRepository _repository;
     private readonly IParadaRepository _paradaRepository;
     private readonly ITransportWebService _transportWebService;
     private readonly IGuiaRepository _guiaRepository;
 
     /// <summary>Inicializa una nueva instancia de <see cref="ItinerarioReemplazoService"/>.</summary>
-    /// <param name="repository">Repositorio de itinerarios.</param>
+    /// <param name="repository">Repositorio de itinerarios con sus paradas (ISP).</param>
     /// <param name="paradaRepository">Repositorio de paradas, para la alternativa por cercanía.</param>
     /// <param name="transportWebService">Grafo de transporte con las alternativas de ruta.</param>
     /// <param name="guiaRepository">Repositorio de guías, para devolver el nombre del creador.</param>
     public ItinerarioReemplazoService(
-        IItinerarioRepository repository,
+        IItinerarioParadasRepository repository,
         IParadaRepository paradaRepository,
         ITransportWebService transportWebService,
         IGuiaRepository guiaRepository)

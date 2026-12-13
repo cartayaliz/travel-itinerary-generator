@@ -454,5 +454,23 @@ After that, repeat the same pattern for `ItinerarioService` and
       interfaces it uses), and de-duplicate `ValoracionService`'s business
       rules into a single `ValidarReglas` helper shared by create, update and
       `ValorarAsync` (unified error message).
+- [x] Fourth SOLID pass (Proposal D): split `ReporteRepository` (321 lines, 8
+      queries) into four family repositories — `IReporteActividadRepository`,
+      `IReporteItinerarioRepository`, `IReporteValoracionRepository` and
+      `IReporteComparacionRepository` (2 methods each) — with
+      `IReporteRepository` kept as a Composite aggregate that delegates to the
+      families, so adding a new report only touches its own family;
+      extract the itinerary query clusters into `IItinerarioParadasRepository`
+      (4 methods) and `IItinerarioValidacionRepository` (2 methods), trimming
+      `IItinerarioRepository` to 7 methods while `ItinerarioRepository`
+      implements all four interfaces, so `ItinerarioConsultaService`,
+      `ItinerarioReemplazoService`, `ItinerarioCrudService`,
+      `ValidacionService` and `TransportWebService` each depend only on the
+      narrow interface they actually use; and move
+      `ObtenerIdsAutorizadosParaGuiaAsync` from `IPaqueteTuristicoRepository`
+      to `IGuiaRepository` (it is a guía authorization query), which lets
+      `TuristaService` depend on `IGuiaRepository` instead of the paquete
+      repository. Repository tests moved accordingly (4 tests from
+      `PaqueteTuristicoRepositoryTests` to `GuiaRepositoryTests`).
 - [ ] Document domain models, enums and report records.
 - [ ] Document `Turist.Data` and `Turist.Api`, then remove the `CS1591` suppression.

@@ -114,6 +114,8 @@ builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
 builder.Services.AddScoped<IPaqueteTuristicoRepository, PaqueteTuristicoRepository>();
 builder.Services.AddScoped<IItinerarioRepository, ItinerarioRepository>();
 builder.Services.AddScoped<IItinerarioAsignacionRepository, ItinerarioRepository>();
+builder.Services.AddScoped<IItinerarioParadasRepository, ItinerarioRepository>();
+builder.Services.AddScoped<IItinerarioValidacionRepository, ItinerarioRepository>();
 builder.Services.AddScoped<ICategoriaRepository, CategoriaRepository>();
 builder.Services.AddScoped<IGrupoRepository, GrupoRepository>();
 builder.Services.AddScoped<IVisitaRepository, VisitaRepository>();
@@ -123,6 +125,10 @@ builder.Services.AddScoped<IValoracionRepository, ValoracionRepository>();
 builder.Services.AddScoped<ITuristaRepository, TuristaRepository>();
 builder.Services.AddScoped<IGuiaRepository, GuiaRepository>();
 builder.Services.AddScoped<IReporteRepository, ReporteRepository>();
+builder.Services.AddScoped<IReporteActividadRepository, ReporteActividadRepository>();
+builder.Services.AddScoped<IReporteItinerarioRepository, ReporteItinerarioRepository>();
+builder.Services.AddScoped<IReporteValoracionRepository, ReporteValoracionRepository>();
+builder.Services.AddScoped<IReporteComparacionRepository, ReporteComparacionRepository>();
 
 // 6. Registro de servicios
 builder.Services.AddScoped<IParadaService, ParadaService>();
@@ -149,7 +155,7 @@ builder.Services.AddScoped<ITokenService, TokenService>();
 
 builder.Services.AddScoped<ITransportWebService>(sp =>
 {
-    var itinerarioRepo = sp.GetRequiredService<IItinerarioRepository>();
+    var itinerarioRepo = sp.GetRequiredService<IItinerarioParadasRepository>();
     var paradaRepo = sp.GetRequiredService<IParadaRepository>();
     var configuration = sp.GetRequiredService<IConfiguration>();
 

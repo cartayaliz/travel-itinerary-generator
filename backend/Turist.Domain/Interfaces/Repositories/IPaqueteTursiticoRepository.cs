@@ -18,12 +18,4 @@ public interface IPaqueteTuristicoRepository : ICrudRepository<PaqueteTuristico>
     /// </summary>
     /// <param name="categorias">Relaciones paquete–categoría a persistir.</param>
     Task AsignarCategoriasAsync(List<Paquete_Categoria> categorias);
-
-    /// <summary>
-    /// Filtra los paquetes para los que un guía está autorizado.
-    /// </summary>
-    /// <param name="guiaId">Identificador del guía.</param>
-    /// <param name="paqueteIds">Identificadores de paquetes a comprobar.</param>
-    /// <returns>Subconjunto de <paramref name="paqueteIds"/> autorizados para el guía.</returns>
-    Task<List<int>> ObtenerIdsAutorizadosParaGuiaAsync(int guiaId, List<int> paqueteIds);
 }

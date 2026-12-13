@@ -7,7 +7,11 @@ namespace Turist.Data.Repositories;
 /// <summary>
 /// Repositorio EF Core para los itinerarios.
 /// </summary>
-public class ItinerarioRepository : IItinerarioRepository, IItinerarioAsignacionRepository
+public class ItinerarioRepository
+    : IItinerarioRepository,
+      IItinerarioAsignacionRepository,
+      IItinerarioParadasRepository,
+      IItinerarioValidacionRepository
 {
     private readonly TuristDbContext _context;
 
