@@ -28,6 +28,9 @@ public class Itinerario
     public int GuiaID { get; set; }
 
 
+    /// <summary>
+    /// Indica si el itinerario fue editado por el guía y requiere revisión del jefe de operaciones.
+    /// </summary>
     public bool FueEditadoPorGuia { get; set; } = false;
 
     /// <summary>

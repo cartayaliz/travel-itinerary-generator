@@ -39,6 +39,10 @@ public interface IValidacionRepository
     Task DeleteAsync(Validacion validacion);
 
   
+    /// <summary>
+    /// Elimina todas las validaciones asociadas a un itinerario.
+    /// </summary>
+    /// <param name="itinerarioId">Identificador del itinerario cuyas validaciones se eliminan.</param>
     Task EliminarValidacionesPorItinerarioIdAsync(int itinerarioId);
 }
 
