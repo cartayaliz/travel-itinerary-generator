@@ -53,6 +53,12 @@ describe("JefeSidebar", () => {
     await user.click(screen.getByRole("button", { name: "Authorize Guides" }));
     expect(onTabChange).toHaveBeenCalledWith("authorize");
 
+    await user.click(screen.getByRole("button", { name: "Create Itinerary" }));
+    expect(onTabChange).toHaveBeenCalledWith("create-itinerary");
+
+    await user.click(screen.getByRole("button", { name: "Validate Itineraries" }));
+    expect(onTabChange).toHaveBeenCalledWith("validate");
+
     await user.click(screen.getByRole("button", { name: "Logout" }));
     expect(onLogout).toHaveBeenCalledTimes(1);
   });

@@ -48,16 +48,21 @@ describe("ReportsSidebar", () => {
     ).not.toHaveClass("is-active");
   });
 
-  it("notifies tab changes when a report is selected", async () => {
+  it.each([
+    ["Generated Itineraries", "RF01"],
+    ["Most Used Activities", "RF02"],
+    ["Validation Audit", "RF03"],
+    ["Satisfaction & Effort", "RF04"],
+    ["Inter-package Comparison", "RF05"],
+    ["Advanced Analysis", "RF06"],
+  ])("notifica el cambio a %s", async (label, tab) => {
     const user = userEvent.setup();
     const onTabChange = vi.fn();
 
     renderSidebar(<ReportsSidebar activeTab="RF01" onTabChange={onTabChange} />);
 
-    await user.click(
-      screen.getByRole("button", { name: "Advanced Analysis" })
-    );
-    expect(onTabChange).toHaveBeenCalledWith("RF06");
+    await user.click(screen.getByRole("button", { name: label }));
+    expect(onTabChange).toHaveBeenCalledWith(tab);
   });
 
   it("navigates back to the dashboard", async () => {

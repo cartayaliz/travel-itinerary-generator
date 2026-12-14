@@ -43,6 +43,11 @@ describe("AdminSidebar", () => {
     );
     expect(onTabChange).toHaveBeenCalledWith("create-guia");
 
+    await user.click(
+      screen.getByRole("button", { name: "Create Jefe de Operaciones" })
+    );
+    expect(onTabChange).toHaveBeenCalledWith("create-jefe");
+
     await user.click(screen.getByRole("button", { name: "Logout" }));
     expect(onLogout).toHaveBeenCalledTimes(1);
   });

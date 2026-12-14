@@ -76,6 +76,21 @@ describe("GuideSidebar", () => {
     expect(mocks.navigate).toHaveBeenCalledWith("/guia/dashboard", {
       state: { tab: "Assign Tourists" },
     });
+
+    await user.click(screen.getByRole("button", { name: "My Itineraries" }));
+    expect(mocks.navigate).toHaveBeenCalledWith("/guia/dashboard", {
+      state: { tab: "My Itineraries" },
+    });
+
+    await user.click(screen.getByRole("button", { name: "Assign Packages" }));
+    expect(mocks.navigate).toHaveBeenCalledWith("/guia/dashboard", {
+      state: { tab: "Assign Packages" },
+    });
+
+    await user.click(screen.getByRole("button", { name: "Profile" }));
+    expect(mocks.navigate).toHaveBeenCalledWith("/guia/dashboard", {
+      state: { tab: "Profile" },
+    });
   });
 
   it("navega a los itinerarios de otros guías", async () => {

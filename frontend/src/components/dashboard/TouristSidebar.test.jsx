@@ -41,6 +41,12 @@ describe("TouristSidebar", () => {
     await user.click(screen.getByRole("button", { name: "Requests" }));
     expect(onTabChange).toHaveBeenCalledWith("requests");
 
+    await user.click(screen.getByRole("button", { name: "My Itinerary" }));
+    expect(onTabChange).toHaveBeenCalledWith("itinerary");
+
+    await user.click(screen.getByRole("button", { name: "My Reviews" }));
+    expect(onTabChange).toHaveBeenCalledWith("reviews");
+
     await user.click(screen.getByRole("button", { name: "Logout" }));
     expect(onLogout).toHaveBeenCalledTimes(1);
   });
