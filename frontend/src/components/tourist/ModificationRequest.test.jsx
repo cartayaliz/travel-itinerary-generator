@@ -166,4 +166,45 @@ describe("ModificationRequest", () => {
     expect(screen.getByText("Actividad reemplazada")).toBeInTheDocument();
     expect(screen.getByText(/status: Rechazada/)).toBeInTheDocument();
   });
+
+  it("traduce los estados numéricos del backend en el historial", () => {
+    useModificationRequest.mockReturnValue(
+      hookState({
+        itineraries: [{ itinerarioID: 5, nombre: "Ruta Este" }],
+        requests: [
+          {
+            modificacionID: 1,
+            itinerarioID: 5,
+            estado: 1,
+            fechaSolicitud: "2026-03-01",
+          },
+          {
+            modificacionID: 2,
+            itinerarioID: 5,
+            estado: 2,
+            fechaSolicitud: "2026-03-02",
+          },
+          {
+            modificacionID: 3,
+            itinerarioID: 5,
+            estado: 3,
+            fechaSolicitud: "2026-03-03",
+          },
+          {
+            modificacionID: 4,
+            itinerarioID: 5,
+            estado: 9,
+            fechaSolicitud: "2026-03-04",
+          },
+        ],
+      })
+    );
+
+    render(<Request onCancel={vi.fn()} />);
+
+    expect(screen.getByText(/status: Pending\./)).toBeInTheDocument();
+    expect(screen.getByText(/status: Approved\./)).toBeInTheDocument();
+    expect(screen.getByText(/status: Rejected\./)).toBeInTheDocument();
+    expect(screen.getByText(/status: 9\./)).toBeInTheDocument();
+  });
 });
