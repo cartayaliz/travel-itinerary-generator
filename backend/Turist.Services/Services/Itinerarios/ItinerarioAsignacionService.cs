@@ -120,4 +120,28 @@ public class ItinerarioAsignacionService : IItinerarioAsignacionService
 
         await _asignaciones.AsignarTuristasAsync(lista);
     }
+
+    /// <inheritdoc/>
+    public async Task DesasignarTuristasAsync(int itinerarioId, List<int> turistaIds)
+    {
+        var itinerario = await _repository.GetByIdAsync(itinerarioId)
+            ?? throw new EntidadNoEncontradaException($"No se encontró el itinerario con ID {itinerarioId}.");
+
+        if (turistaIds == null || !turistaIds.Any()) return;
+
+        var noAsignados = new List<int>();
+        foreach (var turistaId in turistaIds)
+        {
+            var pertenece = await _repository.IsTuristaAssignedAsync(itinerarioId, turistaId);
+            if (!pertenece) noAsignados.Add(turistaId);
+        }
+
+        if (noAsignados.Any())
+        {
+            throw new ReglaDeNegocioException(
+                $"Los siguientes turistas no están asignados a este itinerario: {string.Join(", ", noAsignados)}");
+        }
+
+        await _asignaciones.DesasignarTuristasAsync(itinerarioId, turistaIds);
+    }
 }

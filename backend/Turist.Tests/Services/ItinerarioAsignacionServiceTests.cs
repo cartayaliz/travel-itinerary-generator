@@ -210,4 +210,87 @@ public class ItinerarioAsignacionServiceTests
             lista.All(t => t.ItinerarioID == 1 && t.FechaAsignacion == fecha) &&
             lista.Select(t => t.TuristaID).SequenceEqual(new[] { 4, 5 })));
     }
+
+    [Fact]
+    public async Task DesasignarTuristasAsync_CuandoNoExisteElItinerario_LanzaKeyNotFoundException()
+    {
+        // Arrange
+        var s = CrearServicio();
+
+        // Act
+        var accion = () => s.Service.DesasignarTuristasAsync(99, [1]);
+
+        // Assert
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
+        Assert.Equal("No se encontró el itinerario con ID 99.", excepcion.Message);
+    }
+
+    [Fact]
+    public async Task DesasignarTuristasAsync_ConListaVacia_NoLlamaAlRepositorio()
+    {
+        // Arrange
+        var s = CrearServicio();
+        s.Itinerarios.GetByIdAsync(1).Returns(Task.FromResult<Itinerario?>(CrearItinerario(1)));
+
+        // Act
+        await s.Service.DesasignarTuristasAsync(1, []);
+
+        // Assert
+        await s.Asignaciones.DidNotReceive().DesasignarTuristasAsync(
+            Arg.Any<int>(), Arg.Any<List<int>>());
+    }
+
+    [Fact]
+    public async Task DesasignarTuristasAsync_ConDatosValidos_EliminaLasRelacionesIndicadas()
+    {
+        // Arrange
+        var s = CrearServicio();
+        s.Itinerarios.GetByIdAsync(1).Returns(Task.FromResult<Itinerario?>(CrearItinerario(1)));
+        s.Itinerarios.IsTuristaAssignedAsync(1, 4).Returns(Task.FromResult(true));
+        s.Itinerarios.IsTuristaAssignedAsync(1, 5).Returns(Task.FromResult(true));
+
+        // Act
+        await s.Service.DesasignarTuristasAsync(1, [4, 5]);
+
+        // Assert
+        await s.Asignaciones.Received(1).DesasignarTuristasAsync(
+            1, Arg.Is<List<int>>(ids => ids.SequenceEqual(new[] { 4, 5 })));
+    }
+
+    [Fact]
+    public async Task DesasignarTuristasAsync_TuristaNoPerteneceAlItinerario_LanzaExcepcion()
+    {
+        // Arrange
+        var s = CrearServicio();
+        s.Itinerarios.GetByIdAsync(1).Returns(Task.FromResult<Itinerario?>(CrearItinerario(1)));
+        s.Itinerarios.IsTuristaAssignedAsync(1, 99).Returns(Task.FromResult(false));
+
+        // Act
+        var accion = () => s.Service.DesasignarTuristasAsync(1, [99]);
+
+        // Assert
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
+        Assert.Contains("no están asignados a este itinerario", excepcion.Message);
+        await s.Asignaciones.DidNotReceive().DesasignarTuristasAsync(
+            Arg.Any<int>(), Arg.Any<List<int>>());
+    }
+
+    [Fact]
+    public async Task DesasignarTuristasAsync_AlgunosTuristasNoPertenecen_LanzaExcepcionYNoBorra()
+    {
+        // Arrange
+        var s = CrearServicio();
+        s.Itinerarios.GetByIdAsync(1).Returns(Task.FromResult<Itinerario?>(CrearItinerario(1)));
+        s.Itinerarios.IsTuristaAssignedAsync(1, 4).Returns(Task.FromResult(true));
+        s.Itinerarios.IsTuristaAssignedAsync(1, 99).Returns(Task.FromResult(false));
+
+        // Act
+        var accion = () => s.Service.DesasignarTuristasAsync(1, [4, 99]);
+
+        // Assert
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
+        Assert.Contains("99", excepcion.Message);
+        await s.Asignaciones.DidNotReceive().DesasignarTuristasAsync(
+            Arg.Any<int>(), Arg.Any<List<int>>());
+    }
 }

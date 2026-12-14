@@ -29,6 +29,9 @@ public class ItinerariosControllerTests
     private static ItinerariosController CrearControlador(IItinerarioService service) =>
         new ItinerariosController(service).ConUsuario(1, "GuiaTuristico");
 
+    private static ItinerariosController CrearControladorJefe(IItinerarioService service) =>
+        new ItinerariosController(service).ConUsuario(1, "JefeOperaciones");
+
     [Fact]
     public async Task GetAll_CuandoElServicioResponde_DevuelveOk()
     {
@@ -178,7 +181,7 @@ public class ItinerariosControllerTests
         var service = Substitute.For<IItinerarioService>();
         var dto = CrearCreateDto();
         service.UpdateAsync(1, dto).Returns(Task.CompletedTask);
-        var controlador = CrearControlador(service);
+        var controlador = CrearControladorJefe(service);
 
         // Act
         var resultado = await controlador.Update(1, dto);
@@ -195,7 +198,7 @@ public class ItinerariosControllerTests
         var service = Substitute.For<IItinerarioService>();
         service.UpdateAsync(Arg.Any<int>(), Arg.Any<ItinerarioCreateDto>()).Returns(
             Task.FromException(new EntidadNoEncontradaException("No existe")));
-        var controlador = CrearControlador(service);
+        var controlador = CrearControladorJefe(service);
 
         // Act & Assert
         await Assert.ThrowsAsync<EntidadNoEncontradaException>(
@@ -209,7 +212,7 @@ public class ItinerariosControllerTests
         var service = Substitute.For<IItinerarioService>();
         service.UpdateAsync(Arg.Any<int>(), Arg.Any<ItinerarioCreateDto>()).Returns(
             Task.FromException(new EntidadNoEncontradaException("Itinerario no encontrado.")));
-        var controlador = CrearControlador(service);
+        var controlador = CrearControladorJefe(service);
 
         // Act & Assert
         var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
@@ -223,7 +226,7 @@ public class ItinerariosControllerTests
         // Arrange
         var service = Substitute.For<IItinerarioService>();
         service.DeleteAsync(1).Returns(Task.CompletedTask);
-        var controlador = CrearControlador(service);
+        var controlador = CrearControladorJefe(service);
 
         // Act
         var resultado = await controlador.Delete(1);
@@ -240,7 +243,7 @@ public class ItinerariosControllerTests
         var service = Substitute.For<IItinerarioService>();
         service.DeleteAsync(99).Returns(
             Task.FromException(new EntidadNoEncontradaException("Itinerario no encontrado")));
-        var controlador = CrearControlador(service);
+        var controlador = CrearControladorJefe(service);
 
         // Act & Assert
         var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
@@ -255,7 +258,7 @@ public class ItinerariosControllerTests
         var service = Substitute.For<IItinerarioService>();
         var dto = new List<AsignarParadaAItinerarioDto> { new(1, 1) };
         service.AsignarParadasAsync(1, dto).Returns(Task.CompletedTask);
-        var controlador = CrearControlador(service);
+        var controlador = CrearControladorJefe(service);
 
         // Act
         var resultado = await controlador.AsignarParadas(1, dto);
@@ -272,7 +275,7 @@ public class ItinerariosControllerTests
         var service = Substitute.For<IItinerarioService>();
         service.AsignarParadasAsync(Arg.Any<int>(), Arg.Any<List<AsignarParadaAItinerarioDto>>())
             .Returns(Task.FromException(new ReglaDeNegocioException("Parada inexistente")));
-        var controlador = CrearControlador(service);
+        var controlador = CrearControladorJefe(service);
 
         // Act & Assert
         var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(
@@ -287,7 +290,7 @@ public class ItinerariosControllerTests
         var service = Substitute.For<IItinerarioService>();
         var dto = new List<AsignarPaqueteAItinerarioDto> { new(1) };
         service.AsignarPaquetesAsync(1, dto).Returns(Task.CompletedTask);
-        var controlador = CrearControlador(service);
+        var controlador = CrearControladorJefe(service);
 
         // Act
         var resultado = await controlador.AsignarPaquetes(1, dto);
@@ -304,7 +307,7 @@ public class ItinerariosControllerTests
         var service = Substitute.For<IItinerarioService>();
         service.AsignarPaquetesAsync(Arg.Any<int>(), Arg.Any<List<AsignarPaqueteAItinerarioDto>>())
             .Returns(Task.FromException(new ReglaDeNegocioException("Paquete inexistente")));
-        var controlador = CrearControlador(service);
+        var controlador = CrearControladorJefe(service);
 
         // Act & Assert
         await Assert.ThrowsAsync<ReglaDeNegocioException>(
@@ -319,7 +322,7 @@ public class ItinerariosControllerTests
         service.AsignarPaquetesAsync(Arg.Any<int>(), Arg.Any<List<AsignarPaqueteAItinerarioDto>>())
             .Returns(Task.FromException(
                 new NoAutorizadoException("El guía con ID 3 no está autorizado para el paquete 8.")));
-        var controlador = CrearControlador(service);
+        var controlador = CrearControladorJefe(service);
 
         // Act & Assert
         var excepcion = await Assert.ThrowsAsync<NoAutorizadoException>(
@@ -334,7 +337,7 @@ public class ItinerariosControllerTests
         var service = Substitute.For<IItinerarioService>();
         var dto = new List<AsignarTuristaAItinerarioDto> { new(10, new DateTime(2026, 1, 5)) };
         service.AsignarTuristasAsync(1, dto).Returns(Task.CompletedTask);
-        var controlador = CrearControlador(service);
+        var controlador = CrearControladorJefe(service);
 
         // Act
         var resultado = await controlador.AsignarTuristas(1, dto);
@@ -351,7 +354,7 @@ public class ItinerariosControllerTests
         var service = Substitute.For<IItinerarioService>();
         service.AsignarTuristasAsync(Arg.Any<int>(), Arg.Any<List<AsignarTuristaAItinerarioDto>>())
             .Returns(Task.FromException(new EntidadNoEncontradaException("Itinerario no encontrado")));
-        var controlador = CrearControlador(service);
+        var controlador = CrearControladorJefe(service);
 
         // Act & Assert
         var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
@@ -367,7 +370,7 @@ public class ItinerariosControllerTests
         var service = Substitute.For<IItinerarioService>();
         service.AsignarTuristasAsync(Arg.Any<int>(), Arg.Any<List<AsignarTuristaAItinerarioDto>>())
             .Returns(Task.FromException(new ReglaDeNegocioException("Turista no válido")));
-        var controlador = CrearControlador(service);
+        var controlador = CrearControladorJefe(service);
 
         // Act & Assert
         var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(
@@ -467,19 +470,16 @@ public class ItinerariosControllerTests
     }
 
     [Fact]
-    public async Task GetMisItinerarios_SinIdentificador_DevuelveUnauthorized()
+    public async Task GetMisItinerarios_SinIdentificador_PropagaUnauthorizedAccessException()
     {
         // Arrange
         var service = Substitute.For<IItinerarioService>();
         var controlador = new ItinerariosController(service).SinAutenticar();
 
-        // Act
-        var resultado = await controlador.GetMisItinerarios();
-
-        // Assert
-        var unauthorized = Assert.IsType<UnauthorizedObjectResult>(resultado.Result);
-        Assert.Contains("No se pudo identificar",
-            (string)ControllerTestHelper.Propiedad(unauthorized.Value, "mensaje")!);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<UnauthorizedAccessException>(
+            () => controlador.GetMisItinerarios());
+        Assert.Contains("No se pudo identificar", excepcion.Message);
         await service.DidNotReceive().GetByTuristaIdAsync(Arg.Any<int>());
     }
 
@@ -491,7 +491,7 @@ public class ItinerariosControllerTests
         var dto = new CancelarParadaItinerarioDto(1, 2);
         var respuesta = new CancelarParadaRespuestaDto(2, 3, CrearDto());
         service.ReemplazarParadaCanceladaAsync(dto).Returns(Task.FromResult(respuesta));
-        var controlador = CrearControlador(service);
+        var controlador = CrearControladorJefe(service);
 
         // Act
         var resultado = await controlador.CancelarParada(dto);
@@ -509,7 +509,7 @@ public class ItinerariosControllerTests
         service.ReemplazarParadaCanceladaAsync(Arg.Any<CancelarParadaItinerarioDto>())
             .Returns(Task.FromException<CancelarParadaRespuestaDto>(
                 new EntidadNoEncontradaException("Parada no encontrada")));
-        var controlador = CrearControlador(service);
+        var controlador = CrearControladorJefe(service);
 
         // Act & Assert
         var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
@@ -526,7 +526,7 @@ public class ItinerariosControllerTests
         service.ReemplazarParadaCanceladaAsync(Arg.Any<CancelarParadaItinerarioDto>())
             .Returns(Task.FromException<CancelarParadaRespuestaDto>(
                 new ReglaDeNegocioException("No hay alternativas disponibles")));
-        var controlador = CrearControlador(service);
+        var controlador = CrearControladorJefe(service);
 
         // Act & Assert
         var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(
@@ -555,19 +555,236 @@ public class ItinerariosControllerTests
     }
 
     [Fact]
-    public async Task GetMisItinerariosGuia_SinIdentificador_DevuelveUnauthorized()
+    public async Task GetMisItinerariosGuia_SinIdentificador_PropagaUnauthorizedAccessException()
     {
         // Arrange
         var service = Substitute.For<IItinerarioService>();
         var controlador = new ItinerariosController(service).SinAutenticar();
 
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<UnauthorizedAccessException>(
+            () => controlador.GetMisItinerariosGuia());
+        Assert.Contains("No se pudo identificar", excepcion.Message);
+        await service.DidNotReceive().GetByGuiaIdAsync(Arg.Any<int>());
+    }
+
+    // ==========================================
+    // Autorización por propiedad e identidad del claim
+    // ==========================================
+
+    [Fact]
+    public async Task Update_CuandoElItinerarioEsDeOtroGuia_DevuelveForbid()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        service.GetByIdAsync(2).Returns(Task.FromResult(CrearDto(2) with { GuiaID = 2 }));
+        var controlador = CrearControlador(service);
+
         // Act
-        var resultado = await controlador.GetMisItinerariosGuia();
+        var resultado = await controlador.Update(2, CrearCreateDto());
 
         // Assert
-        var unauthorized = Assert.IsType<UnauthorizedObjectResult>(resultado.Result);
-        Assert.Contains("No se pudo identificar",
-            (string)ControllerTestHelper.Propiedad(unauthorized.Value, "mensaje")!);
-        await service.DidNotReceive().GetByGuiaIdAsync(Arg.Any<int>());
+        Assert.IsType<ForbidResult>(resultado);
+        await service.DidNotReceive().UpdateAsync(
+            Arg.Any<int>(), Arg.Any<ItinerarioCreateDto>());
+    }
+
+    [Fact]
+    public async Task Delete_CuandoElItinerarioEsDeOtroGuia_DevuelveForbid()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        service.GetByIdAsync(2).Returns(Task.FromResult(CrearDto(2) with { GuiaID = 2 }));
+        var controlador = CrearControlador(service);
+
+        // Act
+        var resultado = await controlador.Delete(2);
+
+        // Assert
+        Assert.IsType<ForbidResult>(resultado);
+        await service.DidNotReceive().DeleteAsync(Arg.Any<int>());
+    }
+
+    [Fact]
+    public async Task AsignarParadas_CuandoElItinerarioEsDeOtroGuia_DevuelveForbid()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        service.GetByIdAsync(2).Returns(Task.FromResult(CrearDto(2) with { GuiaID = 2 }));
+        var controlador = CrearControlador(service);
+
+        // Act
+        var resultado = await controlador.AsignarParadas(2, [new(1, 1)]);
+
+        // Assert
+        Assert.IsType<ForbidResult>(resultado);
+        await service.DidNotReceive().AsignarParadasAsync(
+            Arg.Any<int>(), Arg.Any<List<AsignarParadaAItinerarioDto>>());
+    }
+
+    [Fact]
+    public async Task AsignarPaquetes_CuandoElItinerarioEsDeOtroGuia_DevuelveForbid()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        service.GetByIdAsync(2).Returns(Task.FromResult(CrearDto(2) with { GuiaID = 2 }));
+        var controlador = CrearControlador(service);
+
+        // Act
+        var resultado = await controlador.AsignarPaquetes(2, [new(1)]);
+
+        // Assert
+        Assert.IsType<ForbidResult>(resultado);
+        await service.DidNotReceive().AsignarPaquetesAsync(
+            Arg.Any<int>(), Arg.Any<List<AsignarPaqueteAItinerarioDto>>());
+    }
+
+    [Fact]
+    public async Task AsignarTuristas_CuandoElItinerarioEsDeOtroGuia_DevuelveForbid()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        service.GetByIdAsync(2).Returns(Task.FromResult(CrearDto(2) with { GuiaID = 2 }));
+        var controlador = CrearControlador(service);
+
+        // Act
+        var resultado = await controlador.AsignarTuristas(
+            2, [new(10, new DateTime(2026, 1, 5))]);
+
+        // Assert
+        Assert.IsType<ForbidResult>(resultado);
+        await service.DidNotReceive().AsignarTuristasAsync(
+            Arg.Any<int>(), Arg.Any<List<AsignarTuristaAItinerarioDto>>());
+    }
+
+    [Fact]
+    public async Task DesasignarTuristas_CuandoElServicioResponde_DevuelveOk()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        service.DesasignarTuristasAsync(1, Arg.Any<List<int>>())
+            .Returns(Task.CompletedTask);
+        var controlador = CrearControladorJefe(service);
+
+        // Act
+        var resultado = await controlador.DesasignarTuristas(1, [10, 11]);
+
+        // Assert
+        var ok = Assert.IsType<OkObjectResult>(resultado);
+        await service.Received(1).DesasignarTuristasAsync(1, Arg.Is<List<int>>(
+            ids => ids.SequenceEqual(new[] { 10, 11 })));
+    }
+
+    [Fact]
+    public async Task DesasignarTuristas_CuandoNoEnvíaIds_DevuelveBadRequest()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        var controlador = CrearControladorJefe(service);
+
+        // Act
+        var resultado = await controlador.DesasignarTuristas(1, []);
+
+        // Assert
+        Assert.IsType<BadRequestObjectResult>(resultado);
+        await service.DidNotReceive().DesasignarTuristasAsync(
+            Arg.Any<int>(), Arg.Any<List<int>>());
+    }
+
+    [Fact]
+    public async Task DesasignarTuristas_CuandoNoExisteElItinerario_PropagaEntidadNoEncontrada()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        service.DesasignarTuristasAsync(Arg.Any<int>(), Arg.Any<List<int>>())
+            .Returns(Task.FromException(new EntidadNoEncontradaException("Itinerario no encontrado")));
+        var controlador = CrearControladorJefe(service);
+
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.DesasignarTuristas(99, [10]));
+        Assert.Equal("Itinerario no encontrado", excepcion.Message);
+    }
+
+    [Fact]
+    public async Task DesasignarTuristas_CuandoElItinerarioEsDeOtroGuia_DevuelveForbid()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        service.GetByIdAsync(2).Returns(Task.FromResult(CrearDto(2) with { GuiaID = 2 }));
+        var controlador = CrearControlador(service);
+
+        // Act
+        var resultado = await controlador.DesasignarTuristas(2, [10]);
+
+        // Assert
+        Assert.IsType<ForbidResult>(resultado);
+        await service.DidNotReceive().DesasignarTuristasAsync(
+            Arg.Any<int>(), Arg.Any<List<int>>());
+    }
+
+    [Fact]
+    public async Task CancelarParada_CuandoElItinerarioEsDeOtroGuia_DevuelveForbid()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        service.GetByIdAsync(2).Returns(Task.FromResult(CrearDto(2) with { GuiaID = 2 }));
+        var controlador = CrearControlador(service);
+
+        // Act
+        var resultado = await controlador.CancelarParada(
+            new CancelarParadaItinerarioDto(2, 1));
+
+        // Assert
+        Assert.IsType<ForbidResult>(resultado);
+        await service.DidNotReceive().ReemplazarParadaCanceladaAsync(
+            Arg.Any<CancelarParadaItinerarioDto>());
+    }
+
+    [Fact]
+    public async Task Update_CuandoElItinerarioEsDelGuia_DevuelveNoContentYFuerzaSuIdentificador()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        service.GetByIdAsync(1).Returns(Task.FromResult(CrearDto(1)));
+        var dto = CrearCreateDto() with { GuiaID = 99 };
+        var controlador = CrearControlador(service);
+
+        // Act
+        var resultado = await controlador.Update(1, dto);
+
+        // Assert
+        Assert.IsType<NoContentResult>(resultado);
+        await service.Received(1).UpdateAsync(1, dto with { GuiaID = 1 });
+    }
+
+    [Fact]
+    public async Task Create_ComoGuia_FuerzaSuIdentificador()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        var dto = CrearCreateDto() with { GuiaID = 99 };
+        var controlador = CrearControlador(service);
+
+        // Act
+        await controlador.Create(dto);
+
+        // Assert
+        await service.Received(1).CreateAsync(dto with { GuiaID = 1 });
+    }
+
+    [Fact]
+    public async Task Create_ComoJefe_RespetaElGuiaIndicado()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        var dto = CrearCreateDto() with { GuiaID = 99 };
+        var controlador = CrearControladorJefe(service);
+
+        // Act
+        await controlador.Create(dto);
+
+        // Assert
+        await service.Received(1).CreateAsync(dto);
     }
 }

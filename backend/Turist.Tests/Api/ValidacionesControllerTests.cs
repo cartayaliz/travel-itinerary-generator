@@ -273,4 +273,38 @@ public class ValidacionesControllerTests
         await Assert.ThrowsAsync<Exception>(
             () => controlador.GetItinerariosParaValidar());
     }
+
+    [Fact]
+    public async Task ValidarItinerario_SinClaim_PropagaUnauthorizedAccessException()
+    {
+        // Arrange
+        var service = Substitute.For<IValidacionService>();
+        var controlador = new ValidacionesController(service).SinAutenticar();
+        var dto = new ValidacionItinerarioDto(
+            EstadoValidacion.Aprobado, new DateTime(2026, 1, 10), "Todo correcto", 1);
+
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<UnauthorizedAccessException>(
+            () => controlador.ValidarItinerario(dto));
+        Assert.Contains("No se pudo identificar", excepcion.Message);
+        await service.DidNotReceive().ValidacionJefeDeOperaciones(
+            Arg.Any<int>(), Arg.Any<ValidacionItinerarioDto>());
+    }
+
+    [Fact]
+    public async Task ValidarItinerario_ConIdentificadorCero_PropagaUnauthorizedAccessException()
+    {
+        // Arrange
+        var service = Substitute.For<IValidacionService>();
+        var controlador = new ValidacionesController(service).ConUsuario(0, "JefeOperaciones");
+        var dto = new ValidacionItinerarioDto(
+            EstadoValidacion.Aprobado, new DateTime(2026, 1, 10), "Todo correcto", 1);
+
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<UnauthorizedAccessException>(
+            () => controlador.ValidarItinerario(dto));
+        Assert.Contains("No se pudo identificar", excepcion.Message);
+        await service.DidNotReceive().ValidacionJefeDeOperaciones(
+            Arg.Any<int>(), Arg.Any<ValidacionItinerarioDto>());
+    }
 }

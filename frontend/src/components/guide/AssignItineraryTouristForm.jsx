@@ -5,7 +5,7 @@ import Alerts from "../ui/Alerts";
 import { useAssignItineraryTourists } from "../../hooks/guide/useAssignItineraryTourists";
 
 /**
- * Permite asignar uno o varios turistas a un itinerario
+ * Permite asignar turistas a un itinerario
  * mediante POST /api/Itinerarios/{id}/turistas.
  */
 function AssignItineraryTouristForm({
@@ -106,7 +106,7 @@ function AssignItineraryTouristForm({
 
   return (
     <div className="form-container">
-      <h3>Assign Tourists to Itinerary</h3>
+      <h3>Asignar Turistas a Itinerario</h3>
 
       <Alerts mensaje={validationError || error} />
       {success && <Alerts mensaje={success} tipo="exito" />}
@@ -114,9 +114,9 @@ function AssignItineraryTouristForm({
       <form onSubmit={handleSubmit}>
         {itineraries.length > 0 ? (
           <div className="form-group" style={{ marginBottom: "0.75rem" }}>
-            <label htmlFor="target-itinerary">Itinerary</label>
+            <label htmlFor="assign-target-itinerary">Itinerary</label>
             <select
-              id="target-itinerary"
+              id="assign-target-itinerary"
               value={itineraryId}
               onChange={(event) => {
                 setItineraryId(event.target.value);
@@ -128,7 +128,7 @@ function AssignItineraryTouristForm({
               {itineraries.map((item) => {
                 const id = item.itinerarioID ?? item.ItinerarioID;
                 return (
-                  <option key={id} value={id}>
+                  <option key={`assign-${id}`} value={id}>
                     {item.nombre ?? item.Nombre ?? `Itinerary #${id}`}
                   </option>
                 );

@@ -92,6 +92,10 @@ public class ItinerarioService : IItinerarioService
     public Task AsignarTuristasAsync(int itinerarioId, List<AsignarTuristaAItinerarioDto> turistas)
         => _asignacion.AsignarTuristasAsync(itinerarioId, turistas);
 
+    /// <inheritdoc/>
+    public Task DesasignarTuristasAsync(int itinerarioId, List<int> turistaIds)
+        => _asignacion.DesasignarTuristasAsync(itinerarioId, turistaIds);
+
     // ==========================================
     // Generación (IItinerarioGeneracionService)
     // ==========================================

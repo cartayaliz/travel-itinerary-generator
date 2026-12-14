@@ -82,9 +82,9 @@ public class ValidacionesController : ControllerBase
     /// <summary>
     /// Registra la validación de un itinerario por parte de un jefe de operaciones.
     /// </summary>
-    /// <param name="jefeId">Identificador del jefe de operaciones.</param>
     /// <param name="request">Datos de la validación.</param>
     /// <returns>Mensaje de confirmación; 404 si falta un recurso o 400 si la validación no es válida.</returns>
+    /// <exception cref="UnauthorizedAccessException">Si no se puede identificar al jefe autenticado a partir del token.</exception>
     ///la clase ya tiene [Authorize(Roles JefeOperaciones)], así que solo un jefe llega hasta aquí, el menor igual 0 deja fuera a la cuenta admin
    [HttpPost("validar")]
       public async Task<ActionResult> ValidarItinerario([FromBody] ValidacionItinerarioDto request)

@@ -48,4 +48,11 @@ public interface IItinerarioAsignacionRepository
     /// </summary>
     /// <param name="turistas">Relaciones itinerario–turista a persistir.</param>
     Task AsignarTuristasAsync(List<Itinerario_Turista> turistas);
+
+    /// <summary>
+    /// Elimina las relaciones entre un itinerario y los turistas indicados.
+    /// </summary>
+    /// <param name="itinerarioId">Identificador del itinerario.</param>
+    /// <param name="turistaIds">Identificadores de los turistas a desapasignar.</param>
+    Task DesasignarTuristasAsync(int itinerarioId, List<int> turistaIds);
 }
