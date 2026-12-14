@@ -22,6 +22,9 @@ public class ParadasControllerTests
     private static ParadasController CrearControlador(IParadaService service) =>
         new ParadasController(service).ConUsuario(1, "GuiaTuristico");
 
+    private static ParadasController CrearControladorJefe(IParadaService service) =>
+        new ParadasController(service).ConUsuario(1, "JefeOperaciones");
+
     [Fact]
     public async Task GetAll_CuandoElServicioResponde_DevuelveOk()
     {
@@ -123,7 +126,7 @@ public class ParadasControllerTests
         var service = Substitute.For<IParadaService>();
         var dto = CrearCreateDto();
         service.UpdateAsync(1, dto).Returns(Task.CompletedTask);
-        var controlador = CrearControlador(service);
+        var controlador = CrearControladorJefe(service);
 
         // Act
         var resultado = await controlador.Update(1, dto);
@@ -140,7 +143,7 @@ public class ParadasControllerTests
         var service = Substitute.For<IParadaService>();
         service.UpdateAsync(Arg.Any<int>(), Arg.Any<ParadaCreateDto>()).Returns(
             Task.FromException(new EntidadNoEncontradaException("No existe")));
-        var controlador = CrearControlador(service);
+        var controlador = CrearControladorJefe(service);
 
         // Act & Assert
         await Assert.ThrowsAsync<EntidadNoEncontradaException>(
@@ -153,7 +156,7 @@ public class ParadasControllerTests
         // Arrange
         var service = Substitute.For<IParadaService>();
         service.DeleteAsync(1).Returns(Task.CompletedTask);
-        var controlador = CrearControlador(service);
+        var controlador = CrearControladorJefe(service);
 
         // Act
         var resultado = await controlador.Delete(1);
@@ -170,7 +173,7 @@ public class ParadasControllerTests
         var service = Substitute.For<IParadaService>();
         service.DeleteAsync(99).Returns(
             Task.FromException(new EntidadNoEncontradaException("Parada no encontrada")));
-        var controlador = CrearControlador(service);
+        var controlador = CrearControladorJefe(service);
 
         // Act & Assert
         var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
