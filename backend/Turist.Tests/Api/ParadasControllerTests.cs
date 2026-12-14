@@ -180,4 +180,67 @@ public class ParadasControllerTests
             () => controlador.Delete(99));
         Assert.Equal("Parada no encontrada", excepcion.Message);
     }
+
+    [Fact]
+    public async Task Update_CuandoLaParadaEsDeOtroGuia_DevuelveForbid()
+    {
+        // Arrange
+        var service = Substitute.For<IParadaService>();
+        service.GetByIdAsync(2).Returns(Task.FromResult(CrearDto(2) with { GuiaID = 2 }));
+        var controlador = CrearControlador(service);
+
+        // Act
+        var resultado = await controlador.Update(2, CrearCreateDto());
+
+        // Assert
+        Assert.IsType<ForbidResult>(resultado);
+        await service.DidNotReceive().UpdateAsync(
+            Arg.Any<int>(), Arg.Any<ParadaCreateDto>());
+    }
+
+    [Fact]
+    public async Task Delete_CuandoLaParadaEsDeOtroGuia_DevuelveForbid()
+    {
+        // Arrange
+        var service = Substitute.For<IParadaService>();
+        service.GetByIdAsync(2).Returns(Task.FromResult(CrearDto(2) with { GuiaID = 2 }));
+        var controlador = CrearControlador(service);
+
+        // Act
+        var resultado = await controlador.Delete(2);
+
+        // Assert
+        Assert.IsType<ForbidResult>(resultado);
+        await service.DidNotReceive().DeleteAsync(Arg.Any<int>());
+    }
+
+    [Fact]
+    public async Task Create_ComoGuia_FuerzaSuIdentificador()
+    {
+        // Arrange
+        var service = Substitute.For<IParadaService>();
+        var dto = CrearCreateDto() with { GuiaID = 99 };
+        var controlador = CrearControlador(service);
+
+        // Act
+        await controlador.Create(dto);
+
+        // Assert
+        await service.Received(1).CreateAsync(dto with { GuiaID = 1 });
+    }
+
+    [Fact]
+    public async Task Create_ComoJefe_RespetaElGuiaIndicado()
+    {
+        // Arrange
+        var service = Substitute.For<IParadaService>();
+        var dto = CrearCreateDto() with { GuiaID = 99 };
+        var controlador = CrearControladorJefe(service);
+
+        // Act
+        await controlador.Create(dto);
+
+        // Assert
+        await service.Received(1).CreateAsync(dto);
+    }
 }
