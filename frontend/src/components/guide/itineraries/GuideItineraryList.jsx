@@ -3,6 +3,7 @@ import { useState } from "react";
 import Button from "../../ui/Button";
 import ItineraryEditor from "./ItineraryEditor";
 import Alerts from "../../ui/Alerts";
+import ConfirmModal from "../../ui/ConfirmModal";
 
 /**
  * Muestra los parámetros almacenados junto al itinerario.
@@ -143,37 +144,23 @@ function GuideItineraryList({
                 );
             })}
 
-            {/* MODAL DE CONFIRMACIÓN PERSONALIZADO */}
+            {/* MODAL DE CONFIRMACIÓN REUTILIZABLE */}
             {confirmEditId && (
-                <div style={{
-                    position: 'fixed', top: 0, left: 0, width: '100%', height: '100%',
-                    backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000
-                }}>
-                    <div style={{ background: 'white', padding: '2rem', borderRadius: '12px', width: '90%', maxWidth: '450px', textAlign: 'center' }}>
-                        <h3 style={{ marginTop: 0, color: '#333' }}>¿Editar itinerario aprobado?</h3>
-                        
-                        <div style={{ margin: '1.5rem 0', textAlign: 'left' }}>
-                            <Alerts 
-                                mensaje="⚠️ Este itinerario ya está Aprobado. Si lo editas, volverá a estar Pendiente y el Jefe tendrá que revisarlo de nuevo." 
-                                tipo="warning" 
-                            />
-                        </div>
-
-                        <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center' }}>
-                            <Button 
-                                texto="Cancelar" 
-                                onClick={() => setConfirmEditId(null)} 
-                            />
-                            <Button 
-                                texto="Sí, continuar" 
-                                onClick={() => {
-                                    setEditingId(confirmEditId);
-                                    setConfirmEditId(null);
-                                }} 
-                            />
-                        </div>
-                    </div>
-                </div>
+                <ConfirmModal
+                    title="¿Editar itinerario aprobado?"
+                    confirmText="Sí, continuar"
+                    onConfirm={() => {
+                        setEditingId(confirmEditId);
+                        setConfirmEditId(null);
+                    }}
+                    onCancel={() => setConfirmEditId(null)}
+                >
+                    {/* Aquí le pasamos la alerta amarilla como children */}
+                    <Alerts 
+                        mensaje="⚠️ Este itinerario ya está Aprobado. Si lo editas, volverá a estar Pendiente y el Jefe tendrá que revisarlo de nuevo." 
+                        tipo="warning" 
+                    />
+                </ConfirmModal>
             )}
         </div>
     );
