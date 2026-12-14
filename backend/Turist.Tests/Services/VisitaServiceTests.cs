@@ -302,4 +302,44 @@ public class VisitaServiceTests
         Assert.Equal(3, resultado.Count);
         await visitas.Received(1).GetByGuiaIdAsync(1);
     }
+
+    [Fact]
+    public async Task RegistrarVisitaAsync_CuandoElItinerarioEsDeOtroGuia_LanzaNoAutorizado()
+    {
+        // Arrange
+        var (visitas, itinerarios, service) = CrearServicio();
+        itinerarios.GetByIdAsync(5).Returns(Task.FromResult<Itinerario?>(
+            new Itinerario { ItinerarioID = 5, GuiaID = 2 }));
+
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<NoAutorizadoException>(
+            () => service.RegistrarVisitaAsync(
+                new RegistrarVisitaDto(5, 7, 9, EstadoVisita.Completada), 7, 3));
+        Assert.Contains("otro guía", excepcion.Message);
+        await visitas.DidNotReceive().AddAsync(Arg.Any<Visita>());
+        await itinerarios.DidNotReceive().IsTuristaAssignedAsync(
+            Arg.Any<int>(), Arg.Any<int>());
+    }
+
+    [Fact]
+    public async Task RegistrarVisitaAsync_CuandoElGuiaEsDuenio_AgregaLaVisita()
+    {
+        // Arrange
+        var (visitas, itinerarios, service) = CrearServicio();
+        itinerarios.GetByIdAsync(5).Returns(Task.FromResult<Itinerario?>(
+            new Itinerario { ItinerarioID = 5, GuiaID = 3 }));
+        itinerarios.IsTuristaAssignedAsync(5, 7).Returns(true);
+        visitas.ExisteVisitaAsync(5, 7, 9).Returns(false);
+
+        // Act
+        await service.RegistrarVisitaAsync(
+            new RegistrarVisitaDto(5, 7, 9, EstadoVisita.Completada), 7, 3);
+
+        // Assert
+        await visitas.Received(1).AddAsync(Arg.Is<Visita>(v =>
+            v.ItinerarioID == 5 &&
+            v.TuristaID == 7 &&
+            v.ParadaID == 9 &&
+            v.Estado == EstadoVisita.Completada));
+    }
 }

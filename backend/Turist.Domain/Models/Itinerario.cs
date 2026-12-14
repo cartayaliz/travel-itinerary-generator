@@ -29,7 +29,7 @@ public class Itinerario
 
 
     /// <summary>
-    /// Indica si el itinerario fue modificado por su guía después de generarse.
+    /// Indica si el itinerario fue editado por el guía y requiere revisión del jefe de operaciones.
     /// </summary>
     public bool FueEditadoPorGuia { get; set; } = false;
 

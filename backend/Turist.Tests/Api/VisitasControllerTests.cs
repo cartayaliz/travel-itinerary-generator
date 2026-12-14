@@ -307,7 +307,7 @@ public class VisitasControllerTests
         // Arrange
         var service = Substitute.For<IVisitaService>();
         var dto = new RegistrarVisitaDto(1, 11, 1, EstadoVisita.Completada);
-        service.RegistrarVisitaAsync(dto, 11).Returns(Task.CompletedTask);
+        service.RegistrarVisitaAsync(dto, 11, 7).Returns(Task.CompletedTask);
         var controlador = new VisitasController(service).ConUsuario(7, "GuiaTuristico");
 
         // Act
@@ -315,7 +315,7 @@ public class VisitasControllerTests
 
         // Assert
         Assert.IsType<OkObjectResult>(resultado);
-        await service.Received(1).RegistrarVisitaAsync(dto, 11);
+        await service.Received(1).RegistrarVisitaAsync(dto, 11, 7);
     }
 
     [Fact]

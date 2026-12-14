@@ -22,6 +22,9 @@ public class ParadasControllerTests
     private static ParadasController CrearControlador(IParadaService service) =>
         new ParadasController(service).ConUsuario(1, "GuiaTuristico");
 
+    private static ParadasController CrearControladorJefe(IParadaService service) =>
+        new ParadasController(service).ConUsuario(1, "JefeOperaciones");
+
     [Fact]
     public async Task GetAll_CuandoElServicioResponde_DevuelveOk()
     {
@@ -123,7 +126,7 @@ public class ParadasControllerTests
         var service = Substitute.For<IParadaService>();
         var dto = CrearCreateDto();
         service.UpdateAsync(1, dto).Returns(Task.CompletedTask);
-        var controlador = CrearControlador(service);
+        var controlador = CrearControladorJefe(service);
 
         // Act
         var resultado = await controlador.Update(1, dto);
@@ -140,7 +143,7 @@ public class ParadasControllerTests
         var service = Substitute.For<IParadaService>();
         service.UpdateAsync(Arg.Any<int>(), Arg.Any<ParadaCreateDto>()).Returns(
             Task.FromException(new EntidadNoEncontradaException("No existe")));
-        var controlador = CrearControlador(service);
+        var controlador = CrearControladorJefe(service);
 
         // Act & Assert
         await Assert.ThrowsAsync<EntidadNoEncontradaException>(
@@ -153,7 +156,7 @@ public class ParadasControllerTests
         // Arrange
         var service = Substitute.For<IParadaService>();
         service.DeleteAsync(1).Returns(Task.CompletedTask);
-        var controlador = CrearControlador(service);
+        var controlador = CrearControladorJefe(service);
 
         // Act
         var resultado = await controlador.Delete(1);
@@ -170,11 +173,74 @@ public class ParadasControllerTests
         var service = Substitute.For<IParadaService>();
         service.DeleteAsync(99).Returns(
             Task.FromException(new EntidadNoEncontradaException("Parada no encontrada")));
-        var controlador = CrearControlador(service);
+        var controlador = CrearControladorJefe(service);
 
         // Act & Assert
         var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
             () => controlador.Delete(99));
         Assert.Equal("Parada no encontrada", excepcion.Message);
+    }
+
+    [Fact]
+    public async Task Update_CuandoLaParadaEsDeOtroGuia_DevuelveForbid()
+    {
+        // Arrange
+        var service = Substitute.For<IParadaService>();
+        service.GetByIdAsync(2).Returns(Task.FromResult(CrearDto(2) with { GuiaID = 2 }));
+        var controlador = CrearControlador(service);
+
+        // Act
+        var resultado = await controlador.Update(2, CrearCreateDto());
+
+        // Assert
+        Assert.IsType<ForbidResult>(resultado);
+        await service.DidNotReceive().UpdateAsync(
+            Arg.Any<int>(), Arg.Any<ParadaCreateDto>());
+    }
+
+    [Fact]
+    public async Task Delete_CuandoLaParadaEsDeOtroGuia_DevuelveForbid()
+    {
+        // Arrange
+        var service = Substitute.For<IParadaService>();
+        service.GetByIdAsync(2).Returns(Task.FromResult(CrearDto(2) with { GuiaID = 2 }));
+        var controlador = CrearControlador(service);
+
+        // Act
+        var resultado = await controlador.Delete(2);
+
+        // Assert
+        Assert.IsType<ForbidResult>(resultado);
+        await service.DidNotReceive().DeleteAsync(Arg.Any<int>());
+    }
+
+    [Fact]
+    public async Task Create_ComoGuia_FuerzaSuIdentificador()
+    {
+        // Arrange
+        var service = Substitute.For<IParadaService>();
+        var dto = CrearCreateDto() with { GuiaID = 99 };
+        var controlador = CrearControlador(service);
+
+        // Act
+        await controlador.Create(dto);
+
+        // Assert
+        await service.Received(1).CreateAsync(dto with { GuiaID = 1 });
+    }
+
+    [Fact]
+    public async Task Create_ComoJefe_RespetaElGuiaIndicado()
+    {
+        // Arrange
+        var service = Substitute.For<IParadaService>();
+        var dto = CrearCreateDto() with { GuiaID = 99 };
+        var controlador = CrearControladorJefe(service);
+
+        // Act
+        await controlador.Create(dto);
+
+        // Assert
+        await service.Received(1).CreateAsync(dto);
     }
 }
