@@ -5,6 +5,8 @@ using Turist.Services.DTOs.Usuario.Guia;
 using Turist.Services.Services;
 using Xunit;
 
+using Turist.Services.Exceptions;
+
 namespace Turist.Tests.Services;
 
 public class GuiaServiceTests
@@ -72,7 +74,7 @@ public class GuiaServiceTests
         var accion = () => service.GetByIdAsync(2);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("El usuario no es un Guía o no existe.", excepcion.Message);
     }
 
@@ -146,7 +148,7 @@ public class GuiaServiceTests
         var accion = () => service.UpdateAsync(2, new GuiaCreateDto("X", "x", "y", "z"));
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("El usuario no es un Guía o no existe.", excepcion.Message);
     }
 
@@ -179,7 +181,7 @@ public class GuiaServiceTests
         var accion = () => service.DeleteAsync(2);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("El usuario no es un Guía o no existe.", excepcion.Message);
     }
 

@@ -5,6 +5,8 @@ using Turist.Services.DTOs.Grupo;
 using Turist.Services.Services;
 using Xunit;
 
+using Turist.Services.Exceptions;
+
 namespace Turist.Tests.Services;
 
 public class GrupoServiceTests
@@ -74,7 +76,7 @@ public class GrupoServiceTests
         var accion = () => service.GetByIdAsync(99);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Grupo no encontrado.", excepcion.Message);
     }
 
@@ -119,7 +121,7 @@ public class GrupoServiceTests
         var accion = () => service.UpdateAsync(99, new GrupoCreateDto("Nuevo"));
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Grupo no encontrado.", excepcion.Message);
     }
 
@@ -149,7 +151,7 @@ public class GrupoServiceTests
         var accion = () => service.DeleteAsync(99);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Grupo no encontrado.", excepcion.Message);
     }
 }

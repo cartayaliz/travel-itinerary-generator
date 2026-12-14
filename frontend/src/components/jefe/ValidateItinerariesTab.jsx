@@ -10,7 +10,6 @@ import ItineraryModal from "./ItineraryModal";
 import CancelStopModal from "./CancelStopModal";
 
 function ValidateItinerariesTab() {
-  const jefeId = Number(localStorage.getItem("usuarioID"));
 
   const [itinerarios, setItinerarios] = useState([]);
   const [observacionesPorId, setObservacionesPorId] = useState({});
@@ -81,11 +80,11 @@ function ValidateItinerariesTab() {
     }
 
     try {
-      await validarItinerarioComoJefe(jefeId, {
-        itinerarioId: id,
-        estado: estadoEnum,
-        observaciones: observacionesPorId[id] || "",
-      });
+      await validarItinerarioComoJefe(
+        id,
+        estadoEnum,
+        observacionesPorId[id] || ""
+      );
 
       setExitoMsg(`Itinerario #${id} marcado como "${etiquetaEstado}".`);
       // Recargamos la lista

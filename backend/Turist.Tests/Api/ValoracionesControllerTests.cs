@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using NSubstitute;
 using Turist.Api.Controllers;
 using Turist.Services.DTOs.Valoracion;
+using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 using Xunit;
 
@@ -39,7 +40,7 @@ public class ValoracionesControllerTests
     }
 
     [Fact]
-    public async Task GetAll_CuandoElServicioFalla_DevuelveError500()
+    public async Task GetAll_CuandoHayErrorInesperado_PropagaLaExcepcion()
     {
         // Arrange
         var service = Substitute.For<IValoracionService>();
@@ -47,12 +48,8 @@ public class ValoracionesControllerTests
             Task.FromException<IEnumerable<ValoracionResponseDto>>(new Exception("fallo")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.GetAll();
-
-        // Assert
-        var error = Assert.IsType<ObjectResult>(resultado.Result);
-        Assert.Equal(500, error.StatusCode);
+        // Act & Assert
+        await Assert.ThrowsAsync<Exception>(() => controlador.GetAll());
     }
 
     [Fact]
@@ -72,21 +69,19 @@ public class ValoracionesControllerTests
     }
 
     [Fact]
-    public async Task GetById_CuandoElServicioFalla_DevuelveNotFound()
+    public async Task GetById_CuandoNoExiste_PropagaEntidadNoEncontrada()
     {
         // Arrange
         var service = Substitute.For<IValoracionService>();
         service.GetByIdAsync(99).Returns(
             Task.FromException<ValoracionResponseDto>(
-                new Exception("Valoración no encontrada")));
+                new EntidadNoEncontradaException("Valoración no encontrada")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.GetById(99);
-
-        // Assert
-        var notFound = Assert.IsType<NotFoundObjectResult>(resultado.Result);
-        Assert.Equal("Valoración no encontrada", notFound.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.GetById(99));
+        Assert.Equal("Valoración no encontrada", excepcion.Message);
     }
 
     [Fact]
@@ -107,20 +102,18 @@ public class ValoracionesControllerTests
     }
 
     [Fact]
-    public async Task Create_CuandoElServicioFalla_DevuelveBadRequest()
+    public async Task Create_CuandoHayReglaDeNegocio_PropagaReglaDeNegocio()
     {
         // Arrange
         var service = Substitute.For<IValoracionService>();
         service.CreateAsync(Arg.Any<ValoracionCreateDto>()).Returns(
-            Task.FromException(new Exception("Puntuación inválida")));
+            Task.FromException(new ReglaDeNegocioException("Puntuación inválida")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.Create(CrearCreateDto());
-
-        // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
-        Assert.Equal("Puntuación inválida", badRequest.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(
+            () => controlador.Create(CrearCreateDto()));
+        Assert.Equal("Puntuación inválida", excepcion.Message);
     }
 
     [Fact]
@@ -141,19 +134,17 @@ public class ValoracionesControllerTests
     }
 
     [Fact]
-    public async Task Update_CuandoElServicioFalla_DevuelveBadRequest()
+    public async Task Update_CuandoNoExiste_PropagaEntidadNoEncontrada()
     {
         // Arrange
         var service = Substitute.For<IValoracionService>();
         service.UpdateAsync(Arg.Any<int>(), Arg.Any<ValoracionCreateDto>()).Returns(
-            Task.FromException(new Exception("No existe")));
+            Task.FromException(new EntidadNoEncontradaException("No existe")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.Update(99, CrearCreateDto());
-
-        // Assert
-        Assert.IsType<BadRequestObjectResult>(resultado);
+        // Act & Assert
+        await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.Update(99, CrearCreateDto()));
     }
 
     [Fact]
@@ -173,20 +164,18 @@ public class ValoracionesControllerTests
     }
 
     [Fact]
-    public async Task Delete_CuandoElServicioFalla_DevuelveNotFound()
+    public async Task Delete_CuandoNoExiste_PropagaEntidadNoEncontrada()
     {
         // Arrange
         var service = Substitute.For<IValoracionService>();
         service.DeleteAsync(99).Returns(
-            Task.FromException(new Exception("Valoración no encontrada")));
+            Task.FromException(new EntidadNoEncontradaException("Valoración no encontrada")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.Delete(99);
-
-        // Assert
-        var notFound = Assert.IsType<NotFoundObjectResult>(resultado);
-        Assert.Equal("Valoración no encontrada", notFound.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.Delete(99));
+        Assert.Equal("Valoración no encontrada", excepcion.Message);
     }
 
     [Fact]
@@ -209,23 +198,20 @@ public class ValoracionesControllerTests
     }
 
     [Fact]
-    public async Task GetMisValoraciones_SinIdentificador_DevuelveUnauthorized()
+    public async Task GetMisValoraciones_SinIdentificador_PropagaUnauthorizedAccessException()
     {
         // Arrange
         var service = Substitute.For<IValoracionService>();
         var controlador = new ValoracionesController(service).SinAutenticar();
 
-        // Act
-        var resultado = await controlador.GetMisValoraciones();
-
-        // Assert
-        var unauthorized = Assert.IsType<UnauthorizedObjectResult>(resultado.Result);
-        Assert.Contains("No se pudo identificar",
-            (string)ControllerTestHelper.Propiedad(unauthorized.Value, "mensaje")!);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<UnauthorizedAccessException>(
+            () => controlador.GetMisValoraciones());
+        Assert.Contains("No se pudo identificar", excepcion.Message);
     }
 
     [Fact]
-    public async Task GetMisValoraciones_CuandoElServicioFalla_DevuelveError500()
+    public async Task GetMisValoraciones_CuandoHayErrorInesperado_PropagaLaExcepcion()
     {
         // Arrange
         var service = Substitute.For<IValoracionService>();
@@ -233,12 +219,8 @@ public class ValoracionesControllerTests
             Task.FromException<IEnumerable<ValoracionResponseDto>>(new Exception("fallo")));
         var controlador = new ValoracionesController(service).ConUsuario(10, "Turista");
 
-        // Act
-        var resultado = await controlador.GetMisValoraciones();
-
-        // Assert
-        var error = Assert.IsType<ObjectResult>(resultado.Result);
-        Assert.Equal(500, error.StatusCode);
+        // Act & Assert
+        await Assert.ThrowsAsync<Exception>(() => controlador.GetMisValoraciones());
     }
 
     [Fact]
@@ -259,36 +241,32 @@ public class ValoracionesControllerTests
     }
 
     [Fact]
-    public async Task Valorar_SinIdentificador_DevuelveUnauthorized()
+    public async Task Valorar_SinIdentificador_PropagaUnauthorizedAccessException()
     {
         // Arrange
         var service = Substitute.For<IValoracionService>();
         var controlador = new ValoracionesController(service).SinAutenticar();
 
-        // Act
-        var resultado = await controlador.Valorar(new ValorarDto(1, null, 5, "Excelente"));
-
-        // Assert
-        Assert.IsType<UnauthorizedObjectResult>(resultado);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<UnauthorizedAccessException>(
+            () => controlador.Valorar(new ValorarDto(1, null, 5, "Excelente")));
+        Assert.Contains("No se pudo identificar", excepcion.Message);
         await service.DidNotReceive().ValorarAsync(
             Arg.Any<ValorarDto>(), Arg.Any<int>());
     }
 
     [Fact]
-    public async Task Valorar_CuandoElServicioFalla_DevuelveBadRequest()
+    public async Task Valorar_CuandoHayReglaDeNegocio_PropagaReglaDeNegocio()
     {
         // Arrange
         var service = Substitute.For<IValoracionService>();
         service.ValorarAsync(Arg.Any<ValorarDto>(), Arg.Any<int>())
-            .Returns(Task.FromException(new Exception("Ya valorado")));
+            .Returns(Task.FromException(new ReglaDeNegocioException("Ya valorado")));
         var controlador = new ValoracionesController(service).ConUsuario(10, "Turista");
 
-        // Act
-        var resultado = await controlador.Valorar(new ValorarDto(1, null, 5, "Excelente"));
-
-        // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
-        Assert.Equal("Ya valorado",
-            ControllerTestHelper.Propiedad(badRequest.Value, "mensaje"));
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(
+            () => controlador.Valorar(new ValorarDto(1, null, 5, "Excelente")));
+        Assert.Equal("Ya valorado", excepcion.Message);
     }
 }

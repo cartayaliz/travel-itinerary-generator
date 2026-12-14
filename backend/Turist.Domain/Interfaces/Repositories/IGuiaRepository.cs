@@ -16,6 +16,14 @@ public interface IGuiaRepository : IUsuarioRepository
     Task<bool> IsAuthorizedForPackageAsync(int guiaId, int paqueteId);
 
     /// <summary>
+    /// Filtra los paquetes para los que un guía está autorizado.
+    /// </summary>
+    /// <param name="guiaId">Identificador del guía.</param>
+    /// <param name="paqueteIds">Identificadores de paquetes a comprobar.</param>
+    /// <returns>Subconjunto de <paramref name="paqueteIds"/> autorizados para el guía.</returns>
+    Task<List<int>> ObtenerIdsAutorizadosParaGuiaAsync(int guiaId, List<int> paqueteIds);
+
+    /// <summary>
     /// Elimina todas las autorizaciones de paquetes de un guía.
     /// </summary>
     /// <param name="guiaId">Identificador del guía.</param>

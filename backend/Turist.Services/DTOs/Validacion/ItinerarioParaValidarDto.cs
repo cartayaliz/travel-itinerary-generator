@@ -10,6 +10,7 @@ namespace Turist.Services.DTOs.Validacion;
 /// <param name="Estado">Estado de validación actual.</param>
 /// <param name="Observaciones">Observaciones de la última validación.</param>
 /// <param name="FechaCreacion">Fecha en que se creó el itinerario.</param>
+/// <param name="FueEditadoPorGuia">Indica si el guía editó el itinerario después de generarlo.</param>
 public record ItinerarioParaValidarDto(
     int ItinerarioID,
     string Nombre,

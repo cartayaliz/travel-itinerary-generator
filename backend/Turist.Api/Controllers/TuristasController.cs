@@ -28,8 +28,8 @@ public class TuristasController : ControllerBase
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] TuristaCreateDto dto)
     {
-        try { await _service.CreateAsync(dto); return Ok(new { mensaje = "Turista creado" }); }
-        catch (Exception ex) { return BadRequest(ex.Message); }
+        await _service.CreateAsync(dto with { GrupoID = null });
+        return Ok(new { mensaje = "Turista creado" });
     }
     /// <summary>
     /// Asigna paquetes a un turista, validando que el guía autenticado esté autorizado.
@@ -47,18 +47,7 @@ public class TuristasController : ControllerBase
         return Unauthorized(new { mensaje = "No se pudo identificar al guía autenticado." });
     }
 
-    try
-    {
-        await _service.AsignarPaquetesAsync(id, dto, guiaId);
-        return Ok(new { mensaje = "Paquetes asignados" });
-    }
-    catch (UnauthorizedAccessException ex)
-    {
-        return StatusCode(StatusCodes.Status403Forbidden, new { mensaje = ex.Message });
-    }
-    catch (Exception ex)
-    {
-        return BadRequest(new { mensaje = ex.Message });
-    }
+    await _service.AsignarPaquetesAsync(id, dto, guiaId);
+    return Ok(new { mensaje = "Paquetes asignados" });
 }
 }

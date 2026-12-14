@@ -8,6 +8,8 @@ using Turist.Services.Interfaces;
 using Turist.Services.Services;
 using Xunit;
 
+using Turist.Services.Exceptions;
+
 namespace Turist.Tests.Services;
 
 public class CriteriosItineraryGenerationStrategyTests
@@ -95,7 +97,7 @@ public class CriteriosItineraryGenerationStrategyTests
         var accion = () => strategy.GenerateAsync(Parametros());
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<InvalidOperationException>(accion);
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Equal("No hay paradas registradas en el sistema.", excepcion.Message);
     }
 
@@ -113,7 +115,7 @@ public class CriteriosItineraryGenerationStrategyTests
         var accion = () => strategy.GenerateAsync(Parametros(esfuerzoMaximo: NivelEsfuerzo.Bajo));
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<InvalidOperationException>(accion);
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Equal("Ninguna parada cumple con los criterios especificados.", excepcion.Message);
     }
 

@@ -6,6 +6,8 @@ using Turist.Services.DTOs.Modificacion;
 using Turist.Services.Services;
 using Xunit;
 
+using Turist.Services.Exceptions;
+
 namespace Turist.Tests.Services;
 
 public class ModificacionServiceTests
@@ -84,7 +86,7 @@ public class ModificacionServiceTests
         var accion = () => service.GetByIdAsync(99);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Modificación no encontrada.", excepcion.Message);
     }
 
@@ -157,7 +159,7 @@ public class ModificacionServiceTests
             DateTime.UtcNow, null, EstadoModificacion.Pendiente, null, 1, 1, null));
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Modificación no encontrada.", excepcion.Message);
     }
 
@@ -186,7 +188,7 @@ public class ModificacionServiceTests
         var accion = () => service.DeleteAsync(99);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Modificación no encontrada.", excepcion.Message);
     }
 
@@ -239,7 +241,7 @@ public class ModificacionServiceTests
         var accion = () => service.ResponderModificacionGuiaAsync(1, 1, EstadoModificacion.Pendiente);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<ArgumentException>(accion);
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Equal("El estado debe ser Aprobada o Rechazada.", excepcion.Message);
     }
 
@@ -253,7 +255,7 @@ public class ModificacionServiceTests
         var accion = () => service.ResponderModificacionGuiaAsync(99, 1, EstadoModificacion.Aprobada);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<KeyNotFoundException>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Modificación no encontrada.", excepcion.Message);
     }
 
@@ -268,7 +270,7 @@ public class ModificacionServiceTests
         var accion = () => service.ResponderModificacionGuiaAsync(1, 1, EstadoModificacion.Aprobada);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<KeyNotFoundException>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Itinerario no encontrado.", excepcion.Message);
     }
 
@@ -285,7 +287,7 @@ public class ModificacionServiceTests
         var accion = () => service.ResponderModificacionGuiaAsync(1, 99, EstadoModificacion.Aprobada);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<UnauthorizedAccessException>(accion);
+        var excepcion = await Assert.ThrowsAsync<NoAutorizadoException>(accion);
         Assert.Equal("No puedes responder solicitudes de itinerarios de otro guía.", excepcion.Message);
         await modificaciones.DidNotReceive().UpdateAsync(Arg.Any<Modificacion>());
     }
@@ -323,7 +325,7 @@ public class ModificacionServiceTests
             new SolicitarModificacionDto(5, "Motivo", null), 10);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Itinerario no encontrado.", excepcion.Message);
     }
 
@@ -340,7 +342,7 @@ public class ModificacionServiceTests
             new SolicitarModificacionDto(5, "Motivo", null), 10);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Equal("El turista no está asignado a este itinerario.", excepcion.Message);
     }
 

@@ -6,6 +6,8 @@ using Turist.Services.DTOs.Valoracion;
 using Turist.Services.Services;
 using Xunit;
 
+using Turist.Services.Exceptions;
+
 namespace Turist.Tests.Services;
 
 public class ValoracionServiceTests
@@ -97,7 +99,7 @@ public class ValoracionServiceTests
         var accion = () => service.GetByIdAsync(99);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Valoración no encontrada.", excepcion.Message);
     }
 
@@ -112,7 +114,7 @@ public class ValoracionServiceTests
             "Comentario", DateTime.UtcNow, 5, 10, 1, 2));
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Equal(
             "La valoración debe estar asociada a un Itinerario o a una Visita (no a ambos).",
             excepcion.Message);
@@ -129,7 +131,7 @@ public class ValoracionServiceTests
             "Comentario", DateTime.UtcNow, 5, 10, null, null));
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Equal(
             "La valoración debe estar asociada a un Itinerario o a una Visita (no a ambos).",
             excepcion.Message);
@@ -149,7 +151,7 @@ public class ValoracionServiceTests
             "Comentario", DateTime.UtcNow, puntuacion, 10, 1, null));
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Equal("La puntuación debe estar entre 1 y 5.", excepcion.Message);
     }
 
@@ -184,7 +186,7 @@ public class ValoracionServiceTests
             "Comentario", DateTime.UtcNow, 4, 10, 1, null));
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Valoración no encontrada.", excepcion.Message);
     }
 
@@ -201,9 +203,9 @@ public class ValoracionServiceTests
             "Comentario", DateTime.UtcNow, 5, 10, 1, 2));
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Equal(
-            "La valoración debe estar asociada a un Itinerario o a una Visita.",
+            "La valoración debe estar asociada a un Itinerario o a una Visita (no a ambos).",
             excepcion.Message);
         await valoraciones.DidNotReceive().UpdateAsync(Arg.Any<Valoracion>());
     }
@@ -223,7 +225,7 @@ public class ValoracionServiceTests
             "Comentario", DateTime.UtcNow, puntuacion, 10, 1, null));
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Equal("La puntuación debe estar entre 1 y 5.", excepcion.Message);
         await valoraciones.DidNotReceive().UpdateAsync(Arg.Any<Valoracion>());
     }
@@ -274,7 +276,7 @@ public class ValoracionServiceTests
         var accion = () => service.DeleteAsync(99);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Valoración no encontrada.", excepcion.Message);
     }
 
@@ -288,9 +290,9 @@ public class ValoracionServiceTests
         var accion = () => service.ValorarAsync(new ValorarDto(1, 5, 4, "Bien"), 10);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Equal(
-            "La valoración debe estar asociada a un Itinerario o a una Visita.",
+            "La valoración debe estar asociada a un Itinerario o a una Visita (no a ambos).",
             excepcion.Message);
     }
 
@@ -304,9 +306,9 @@ public class ValoracionServiceTests
         var accion = () => service.ValorarAsync(new ValorarDto(null, null, 4, "Bien"), 10);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Equal(
-            "La valoración debe estar asociada a un Itinerario o a una Visita.",
+            "La valoración debe estar asociada a un Itinerario o a una Visita (no a ambos).",
             excepcion.Message);
     }
 
@@ -323,7 +325,7 @@ public class ValoracionServiceTests
             new ValorarDto(1, null, puntuacion, "Bien"), 10);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Equal("La puntuación debe estar entre 1 y 5.", excepcion.Message);
     }
 
@@ -339,7 +341,7 @@ public class ValoracionServiceTests
             new ValorarDto(null, 5, 4, "Bien"), 10);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Visita no encontrada.", excepcion.Message);
     }
 
@@ -355,7 +357,7 @@ public class ValoracionServiceTests
             new ValorarDto(null, 5, 4, "Bien"), 10);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<NoAutorizadoException>(accion);
         Assert.Equal("No puedes valorar una visita que no es tuya.", excepcion.Message);
     }
 
@@ -372,7 +374,7 @@ public class ValoracionServiceTests
             new ValorarDto(null, 5, 4, "Bien"), 10);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Equal("Solo puedes valorar visitas completadas.", excepcion.Message);
     }
 
@@ -428,7 +430,7 @@ public class ValoracionServiceTests
             new ValorarDto(7, null, 4, "Bien"), 10);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<NoAutorizadoException>(accion);
         Assert.Equal("No estás asignado a este itinerario.", excepcion.Message);
     }
 

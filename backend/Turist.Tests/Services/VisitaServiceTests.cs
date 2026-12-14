@@ -6,6 +6,8 @@ using Turist.Services.DTOs.Visita;
 using Turist.Services.Services;
 using Xunit;
 
+using Turist.Services.Exceptions;
+
 namespace Turist.Tests.Services;
 
 public class VisitaServiceTests
@@ -96,7 +98,7 @@ public class VisitaServiceTests
         var accion = () => service.GetByIdAsync(99);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Visita no encontrada.", excepcion.Message);
     }
 
@@ -152,7 +154,7 @@ public class VisitaServiceTests
             new VisitaCreateDto(DateTime.UtcNow, EstadoVisita.Completada, 1, 1, 1));
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Visita no encontrada.", excepcion.Message);
     }
 
@@ -181,7 +183,7 @@ public class VisitaServiceTests
         var accion = () => service.DeleteAsync(99);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Visita no encontrada.", excepcion.Message);
     }
 
@@ -197,7 +199,7 @@ public class VisitaServiceTests
             new RegistrarVisitaDto(5, 7, 9, EstadoVisita.Completada), 7);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Itinerario no encontrado.", excepcion.Message);
     }
 
@@ -214,7 +216,7 @@ public class VisitaServiceTests
             new RegistrarVisitaDto(5, 7, 9, EstadoVisita.Completada), 7);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Equal("El turista no está asignado a este itinerario.", excepcion.Message);
     }
 
@@ -232,7 +234,7 @@ public class VisitaServiceTests
             new RegistrarVisitaDto(5, 7, 9, EstadoVisita.Completada), 7);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Equal(
             "El turista ya ha registrado una visita para esta parada en este itinerario.",
             excepcion.Message);

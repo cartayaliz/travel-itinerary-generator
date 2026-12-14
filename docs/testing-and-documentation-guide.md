@@ -19,7 +19,8 @@ XML documentation exists in only **4 files**:
 
 - `Turist.Domain/Graph/WeightedGraph.cs`
 - `Turist.Data/Repositories/ReporteRepository.cs`
-- `Turist.Services/Services/ItinerarioService.cs`
+- `Turist.Services/Services/Itinerarios/ItinerarioService.cs` (fachada) y sus
+  servicios enfocados en la misma carpeta
 - `Turist.Api/Controllers/ItinerariosController.cs`
 
 The goal is not 100 % coverage. The goal is:
@@ -198,7 +199,7 @@ Order by business risk, not by file name:
 
 | Priority | Service | Why | Minimum cases |
 | --- | --- | --- | --- |
-| 1 | `ItinerarioService` | 13 methods, generation + cancellation + assignments | happy path per method, not found, unauthorized guide, invalid stop, cancellation fallback |
+| 1 | `ItinerarioService` (fachada) + `ItinerarioCrud/Consulta/Asignacion/Generacion/ReemplazoService` | 14 operations split by responsibility (generation + cancellation + assignments + CRUD) | happy path per method, not found, unauthorized guide, invalid stop, cancellation fallback |
 | 2 | `ModificacionService` | approval/rejection workflow and state transitions | request, response, invalid state, wrong owner |
 | 3 | `ValidacionService` | jefe workflow and itinerary status | create/update, invalid state, not found |
 | 4 | `VisitaService` | assignment and duplicate-visit rules | register OK, not assigned, duplicate |
@@ -415,5 +416,61 @@ After that, repeat the same pattern for `ItinerarioService` and
       (no interface) has full XML docs. Verified with `-p:NoWarn=`: 0 CS1591
       warnings remain in `Turist.Services/Services`.
 - [ ] Document DTOs and request/response records.
+- [x] Split `ItinerarioService` (466 lines, 14 methods, 5 responsibilities) into
+      five focused services behind a Facade dispatcher in
+      `Services/Itinerarios/`, extract DTO mapping into `ItinerarioMapper` and
+      `ReporteMapper`, and replace `throw new Exception` with typed exceptions
+      (`KeyNotFoundException`, `InvalidOperationException`,
+      `UnauthorizedAccessException`) in the touched services; controller catch
+      blocks aligned to the new contracts.
+- [x] Centralize error handling (Proposal A): add `EntidadNoEncontradaException`
+      (404), `ReglaDeNegocioException` (400) and `NoAutorizadoException` (403) in
+      `Turist.Services/Exceptions`, replace every `throw new Exception` in the
+      services with these typed exceptions, remove all try/catch blocks from the
+      14 controllers, and add a global `ExceptionMiddleware`
+      (`Turist.Api/Middlewares`) that maps typed exceptions to status codes and
+      returns a generic 500 for unexpected failures. Tests updated to assert
+      exception propagation (`_PropagaTipo` convention); 5 middleware tests added.
+- [x] Extract the duplicated CRUD skeleton into
+      `Turist.Services/Services/CrudServiceBase<TEntity, TCreateDto, TResponseDto>`
+      (Template Method over the existing `ICrudService<TResponse, TCreate>`):
+      the not-found check, the create/update/delete flow and the mapping calls
+      live once in the base, while each service only overrides
+      `MapearARespuesta`, `CrearEntidad`, `AplicarActualizacion` and optionally
+      `MensajeNoEncontrado` / `ValidarCreacionAsync` /
+      `ValidarActualizacionAsync`. Added `ICrudRepository<TEntity>` in
+      `Turist.Domain/Interfaces/Repositories` (the 10 entity repositories now
+      inherit it instead of re-declaring the same five methods). Converted
+      services: Categoría, Grupo, Parada, Paquete, Visita, Validación,
+      Valoración and Modificación; Guía/Turista/Jefe (their repository returns
+      `Usuario` and the services filter by runtime type) and Itinerario
+      (enriched queries and side effects) keep their explicit implementations.
+- [x] Third SOLID/patterns pass: add `ReporteServiceBase` (Template Method for
+      the cache→query→map→store flow, so a new report is declared in one line
+      instead of copying the caching boilerplate), extract
+      `IItinerarioAsignacionRepository` (ISP: the six N:M collection operations
+      leave the 19-method `IItinerarioRepository`, and
+      `ItinerarioAsignacionService` now depends only on the two narrow
+      interfaces it uses), and de-duplicate `ValoracionService`'s business
+      rules into a single `ValidarReglas` helper shared by create, update and
+      `ValorarAsync` (unified error message).
+- [x] Fourth SOLID pass (Proposal D): split `ReporteRepository` (321 lines, 8
+      queries) into four family repositories — `IReporteActividadRepository`,
+      `IReporteItinerarioRepository`, `IReporteValoracionRepository` and
+      `IReporteComparacionRepository` (2 methods each) — with
+      `IReporteRepository` kept as a Composite aggregate that delegates to the
+      families, so adding a new report only touches its own family;
+      extract the itinerary query clusters into `IItinerarioParadasRepository`
+      (4 methods) and `IItinerarioValidacionRepository` (2 methods), trimming
+      `IItinerarioRepository` to 7 methods while `ItinerarioRepository`
+      implements all four interfaces, so `ItinerarioConsultaService`,
+      `ItinerarioReemplazoService`, `ItinerarioCrudService`,
+      `ValidacionService` and `TransportWebService` each depend only on the
+      narrow interface they actually use; and move
+      `ObtenerIdsAutorizadosParaGuiaAsync` from `IPaqueteTuristicoRepository`
+      to `IGuiaRepository` (it is a guía authorization query), which lets
+      `TuristaService` depend on `IGuiaRepository` instead of the paquete
+      repository. Repository tests moved accordingly (4 tests from
+      `PaqueteTuristicoRepositoryTests` to `GuiaRepositoryTests`).
 - [ ] Document domain models, enums and report records.
 - [ ] Document `Turist.Data` and `Turist.Api`, then remove the `CS1591` suppression.

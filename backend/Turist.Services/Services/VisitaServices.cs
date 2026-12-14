@@ -1,50 +1,39 @@
 using Turist.Domain.Interfaces.Repositories;
 using Turist.Domain.Models;
 using Turist.Services.DTOs.Visita;
+using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 
 namespace Turist.Services.Services;
 
 /// <summary>
-/// Implementación de <see cref="IVisitaService"/>.
+/// Implementación de <see cref="IVisitaService"/> sobre
+/// <see cref="CrudServiceBase{TEntity, TCreateDto, TResponseDto}"/>.
 /// </summary>
-public class VisitaService : IVisitaService
+public class VisitaService
+    : CrudServiceBase<Visita, VisitaCreateDto, VisitaResponseDto>, IVisitaService
 {
     private readonly IVisitaRepository _repository;
     private readonly IItinerarioRepository _itinerarioRepository;
 
     /// <summary>Inicializa una nueva instancia de <see cref="VisitaService"/>.</summary>
+    /// <param name="repository">Repositorio de visitas.</param>
+    /// <param name="itinerarioRepository">Repositorio de itinerarios, para validar la asignación.</param>
     public VisitaService(IVisitaRepository repository, IItinerarioRepository itinerarioRepository)
+        : base(repository)
     {
         _repository = repository;
         _itinerarioRepository = itinerarioRepository;
     }
 
     /// <inheritdoc/>
-    public async Task<IEnumerable<VisitaResponseDto>> GetAllAsync()
-    {
-        var visitas = await _repository.GetAllAsync();
-        return visitas.Select(v => new VisitaResponseDto(
-            v.VisitaID, v.Fecha, v.Estado, v.ItinerarioID, v.TuristaID, v.ParadaID
-        ));
-    }
+    protected override VisitaResponseDto MapearARespuesta(Visita visita) =>
+        new(visita.VisitaID, visita.Fecha, visita.Estado,
+            visita.ItinerarioID, visita.TuristaID, visita.ParadaID);
 
     /// <inheritdoc/>
-    public async Task<VisitaResponseDto> GetByIdAsync(int id)
-    {
-        var visita = await _repository.GetByIdAsync(id);
-        if (visita == null) throw new Exception("Visita no encontrada.");
-
-        return new VisitaResponseDto(
-            visita.VisitaID, visita.Fecha, visita.Estado,
-            visita.ItinerarioID, visita.TuristaID, visita.ParadaID
-        );
-    }
-
-    /// <inheritdoc/>
-    public async Task CreateAsync(VisitaCreateDto dto)
-    {
-        var visita = new Visita
+    protected override Visita CrearEntidad(VisitaCreateDto dto) =>
+        new()
         {
             Fecha = dto.Fecha,
             Estado = dto.Estado,
@@ -52,45 +41,38 @@ public class VisitaService : IVisitaService
             TuristaID = dto.TuristaID,
             ParadaID = dto.ParadaID
         };
-        await _repository.AddAsync(visita);
-    }
 
     /// <inheritdoc/>
-    public async Task UpdateAsync(int id, VisitaCreateDto dto)
+    protected override void AplicarActualizacion(Visita visita, VisitaCreateDto dto)
     {
-        var visita = await _repository.GetByIdAsync(id);
-        if (visita == null) throw new Exception("Visita no encontrada.");
-
         visita.Fecha = dto.Fecha;
         visita.Estado = dto.Estado;
         visita.ItinerarioID = dto.ItinerarioID;
         visita.TuristaID = dto.TuristaID;
         visita.ParadaID = dto.ParadaID;
-
-        await _repository.UpdateAsync(visita);
     }
 
     /// <inheritdoc/>
-    public async Task DeleteAsync(int id)
-    {
-        var visita = await _repository.GetByIdAsync(id);
-        if (visita == null) throw new Exception("Visita no encontrada.");
-        await _repository.DeleteAsync(visita);
-    }
+    protected override string MensajeNoEncontrado => "Visita no encontrada.";
 
     /// <inheritdoc/>
-    public async Task RegistrarVisitaAsync(RegistrarVisitaDto dto, int turistaId)
+
+    public async Task RegistrarVisitaAsync(RegistrarVisitaDto dto, int turistaId, int? guiaId = null)
     {
         var itinerario = await _itinerarioRepository.GetByIdAsync(dto.ItinerarioID);
 
         if (itinerario == null)
-            throw new Exception("Itinerario no encontrado.");
+            throw new EntidadNoEncontradaException("Itinerario no encontrado.");
+
+        //si registra un guía el itinerario tiene que ser suyo
+        if (guiaId.HasValue && itinerario.GuiaID != guiaId.Value)
+            throw new NoAutorizadoException("No puedes registrar visitas en itinerarios de otro guía.");
 
         var turistaAsignado = await _itinerarioRepository
             .IsTuristaAssignedAsync(dto.ItinerarioID, turistaId);
 
         if (!turistaAsignado)
-            throw new Exception("El turista no está asignado a este itinerario.");
+            throw new ReglaDeNegocioException("El turista no está asignado a este itinerario.");
 
         var yaVisitado = await _repository.ExisteVisitaAsync(
             dto.ItinerarioID,
@@ -99,7 +81,7 @@ public class VisitaService : IVisitaService
         );
 
         if (yaVisitado)
-            throw new Exception("El turista ya ha registrado una visita para esta parada en este itinerario.");
+            throw new ReglaDeNegocioException("El turista ya ha registrado una visita para esta parada en este itinerario.");
 
         var visita = new Visita
         {
@@ -117,29 +99,13 @@ public class VisitaService : IVisitaService
     public async Task<IEnumerable<VisitaResponseDto>> GetByTuristaIdAsync(int turistaId)
     {
         var visitas = await _repository.GetByTuristaIdAsync(turistaId);
-
-        return visitas.Select(v => new VisitaResponseDto(
-            v.VisitaID,
-            v.Fecha,
-            v.Estado,
-            v.ItinerarioID,
-            v.TuristaID,
-            v.ParadaID
-        ));
+        return visitas.Select(MapearARespuesta);
     }
 
     /// <inheritdoc/>
     public async Task<IEnumerable<VisitaResponseDto>> GetByGuiaIdAsync(int guiaId)
     {
         var visitas = await _repository.GetByGuiaIdAsync(guiaId);
-
-        return visitas.Select(v => new VisitaResponseDto(
-            v.VisitaID,
-            v.Fecha,
-            v.Estado,
-            v.ItinerarioID,
-            v.TuristaID,
-            v.ParadaID
-        ));
+        return visitas.Select(MapearARespuesta);
     }
 }

@@ -5,6 +5,8 @@ using Turist.Services.DTOs.Usuario.Turista;
 using Turist.Services.Services;
 using Xunit;
 
+using Turist.Services.Exceptions;
+
 namespace Turist.Tests.Services;
 
 public class TuristaServiceTests
@@ -24,11 +26,11 @@ public class TuristaServiceTests
             GrupoID = grupoId
         };
 
-    private static (ITuristaRepository turistas, IPaqueteTuristicoRepository paquetes, TuristaService service) CrearServicio()
+    private static (ITuristaRepository turistas, IGuiaRepository guias, TuristaService service) CrearServicio()
     {
         var turistas = Substitute.For<ITuristaRepository>();
-        var paquetes = Substitute.For<IPaqueteTuristicoRepository>();
-        return (turistas, paquetes, new TuristaService(turistas, paquetes));
+        var guias = Substitute.For<IGuiaRepository>();
+        return (turistas, guias, new TuristaService(turistas, guias));
     }
 
     [Fact]
@@ -82,7 +84,7 @@ public class TuristaServiceTests
         var accion = () => service.GetByIdAsync(2);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("El usuario no es un Turista o no existe.", excepcion.Message);
     }
 
@@ -96,7 +98,7 @@ public class TuristaServiceTests
         var accion = () => service.GetByIdAsync(99);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("El usuario no es un Turista o no existe.", excepcion.Message);
     }
 
@@ -168,7 +170,7 @@ public class TuristaServiceTests
         var accion = () => service.UpdateAsync(2, new TuristaCreateDto("X", "x", "y", 20, null));
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("El usuario no es un Turista o no existe.", excepcion.Message);
     }
 
@@ -199,7 +201,7 @@ public class TuristaServiceTests
         var accion = () => service.DeleteAsync(2);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<Exception>(accion);
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("El usuario no es un Turista o no existe.", excepcion.Message);
     }
 
@@ -213,23 +215,23 @@ public class TuristaServiceTests
         var accion = () => service.AsignarPaquetesAsync(1, [], 3);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<ArgumentException>(accion);
-        Assert.Equal("paquetes", excepcion.ParamName);
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
+        Assert.Equal("Debe enviar al menos un paquete para asignar.", excepcion.Message);
     }
 
     [Fact]
     public async Task AsignarPaquetesAsync_ConPaqueteNoAutorizado_LanzaExcepcionSinGuardar()
     {
         // Arrange
-        var (turistas, paquetes, service) = CrearServicio();
-        paquetes.ObtenerIdsAutorizadosParaGuiaAsync(3, Arg.Any<List<int>>())
+        var (turistas, guias, service) = CrearServicio();
+        guias.ObtenerIdsAutorizadosParaGuiaAsync(3, Arg.Any<List<int>>())
             .Returns(Task.FromResult(new List<int> { 1 }));
 
         // Act
         var accion = () => service.AsignarPaquetesAsync(10, [new(1), new(2)], 3);
 
         // Assert
-        var excepcion = await Assert.ThrowsAsync<UnauthorizedAccessException>(accion);
+        var excepcion = await Assert.ThrowsAsync<NoAutorizadoException>(accion);
         Assert.Equal(
             "El guía no está autorizado para asignar los paquetes: 2.",
             excepcion.Message);
@@ -241,8 +243,8 @@ public class TuristaServiceTests
     public async Task AsignarPaquetesAsync_ConDatosValidos_LimpiaYAsigna()
     {
         // Arrange
-        var (turistas, paquetes, service) = CrearServicio();
-        paquetes.ObtenerIdsAutorizadosParaGuiaAsync(3, Arg.Any<List<int>>())
+        var (turistas, guias, service) = CrearServicio();
+        guias.ObtenerIdsAutorizadosParaGuiaAsync(3, Arg.Any<List<int>>())
             .Returns(Task.FromResult(new List<int> { 1, 2 }));
 
         // Act

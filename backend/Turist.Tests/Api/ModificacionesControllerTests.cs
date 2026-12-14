@@ -3,6 +3,7 @@ using NSubstitute;
 using Turist.Api.Controllers;
 using Turist.Domain.Enums;
 using Turist.Services.DTOs.Modificacion;
+using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 using Xunit;
 
@@ -40,7 +41,7 @@ public class ModificacionesControllerTests
     }
 
     [Fact]
-    public async Task GetAll_CuandoElServicioFalla_DevuelveError500()
+    public async Task GetAll_CuandoHayErrorInesperado_PropagaLaExcepcion()
     {
         // Arrange
         var service = Substitute.For<IModificacionService>();
@@ -48,12 +49,8 @@ public class ModificacionesControllerTests
             Task.FromException<IEnumerable<ModificacionResponseDto>>(new Exception("fallo")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.GetAll();
-
-        // Assert
-        var error = Assert.IsType<ObjectResult>(resultado.Result);
-        Assert.Equal(500, error.StatusCode);
+        // Act & Assert
+        await Assert.ThrowsAsync<Exception>(() => controlador.GetAll());
     }
 
     [Fact]
@@ -73,21 +70,19 @@ public class ModificacionesControllerTests
     }
 
     [Fact]
-    public async Task GetById_CuandoElServicioFalla_DevuelveNotFound()
+    public async Task GetById_CuandoNoExiste_PropagaEntidadNoEncontrada()
     {
         // Arrange
         var service = Substitute.For<IModificacionService>();
         service.GetByIdAsync(99).Returns(
             Task.FromException<ModificacionResponseDto>(
-                new Exception("Modificación no encontrada")));
+                new EntidadNoEncontradaException("Modificación no encontrada")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.GetById(99);
-
-        // Assert
-        var notFound = Assert.IsType<NotFoundObjectResult>(resultado.Result);
-        Assert.Equal("Modificación no encontrada", notFound.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.GetById(99));
+        Assert.Equal("Modificación no encontrada", excepcion.Message);
     }
 
     [Fact]
@@ -108,20 +103,18 @@ public class ModificacionesControllerTests
     }
 
     [Fact]
-    public async Task Create_CuandoElServicioFalla_DevuelveBadRequest()
+    public async Task Create_CuandoHayReglaDeNegocio_PropagaReglaDeNegocio()
     {
         // Arrange
         var service = Substitute.For<IModificacionService>();
         service.CreateAsync(Arg.Any<ModificacionCreateDto>()).Returns(
-            Task.FromException(new Exception("Solicitud inválida")));
+            Task.FromException(new ReglaDeNegocioException("Solicitud inválida")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.Create(CrearCreateDto());
-
-        // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
-        Assert.Equal("Solicitud inválida", badRequest.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(
+            () => controlador.Create(CrearCreateDto()));
+        Assert.Equal("Solicitud inválida", excepcion.Message);
     }
 
     [Fact]
@@ -142,19 +135,17 @@ public class ModificacionesControllerTests
     }
 
     [Fact]
-    public async Task Update_CuandoElServicioFalla_DevuelveBadRequest()
+    public async Task Update_CuandoNoExiste_PropagaEntidadNoEncontrada()
     {
         // Arrange
         var service = Substitute.For<IModificacionService>();
         service.UpdateAsync(Arg.Any<int>(), Arg.Any<ModificacionCreateDto>()).Returns(
-            Task.FromException(new Exception("No existe")));
+            Task.FromException(new EntidadNoEncontradaException("No existe")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.Update(99, CrearCreateDto());
-
-        // Assert
-        Assert.IsType<BadRequestObjectResult>(resultado);
+        // Act & Assert
+        await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.Update(99, CrearCreateDto()));
     }
 
     [Fact]
@@ -174,20 +165,18 @@ public class ModificacionesControllerTests
     }
 
     [Fact]
-    public async Task Delete_CuandoElServicioFalla_DevuelveNotFound()
+    public async Task Delete_CuandoNoExiste_PropagaEntidadNoEncontrada()
     {
         // Arrange
         var service = Substitute.For<IModificacionService>();
         service.DeleteAsync(99).Returns(
-            Task.FromException(new Exception("Modificación no encontrada")));
+            Task.FromException(new EntidadNoEncontradaException("Modificación no encontrada")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.Delete(99);
-
-        // Assert
-        var notFound = Assert.IsType<NotFoundObjectResult>(resultado);
-        Assert.Equal("Modificación no encontrada", notFound.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.Delete(99));
+        Assert.Equal("Modificación no encontrada", excepcion.Message);
     }
 
     [Fact]
@@ -210,23 +199,20 @@ public class ModificacionesControllerTests
     }
 
     [Fact]
-    public async Task GetMisSolicitudesGuia_SinIdentificador_DevuelveUnauthorized()
+    public async Task GetMisSolicitudesGuia_SinIdentificador_PropagaUnauthorizedAccessException()
     {
         // Arrange
         var service = Substitute.For<IModificacionService>();
         var controlador = new ModificacionesController(service).SinAutenticar();
 
-        // Act
-        var resultado = await controlador.GetMisSolicitudesGuia();
-
-        // Assert
-        var unauthorized = Assert.IsType<UnauthorizedObjectResult>(resultado.Result);
-        Assert.Contains("No se pudo identificar",
-            (string)ControllerTestHelper.Propiedad(unauthorized.Value, "mensaje")!);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<UnauthorizedAccessException>(
+            () => controlador.GetMisSolicitudesGuia());
+        Assert.Contains("No se pudo identificar", excepcion.Message);
     }
 
     [Fact]
-    public async Task GetMisSolicitudesGuia_CuandoElServicioFalla_DevuelveError500()
+    public async Task GetMisSolicitudesGuia_CuandoHayErrorInesperado_PropagaLaExcepcion()
     {
         // Arrange
         var service = Substitute.For<IModificacionService>();
@@ -235,12 +221,8 @@ public class ModificacionesControllerTests
                 new Exception("fallo")));
         var controlador = new ModificacionesController(service).ConUsuario(7, "GuiaTuristico");
 
-        // Act
-        var resultado = await controlador.GetMisSolicitudesGuia();
-
-        // Assert
-        var error = Assert.IsType<ObjectResult>(resultado.Result);
-        Assert.Equal(500, error.StatusCode);
+        // Act & Assert
+        await Assert.ThrowsAsync<Exception>(() => controlador.GetMisSolicitudesGuia());
     }
 
     [Fact]
@@ -263,70 +245,61 @@ public class ModificacionesControllerTests
     }
 
     [Fact]
-    public async Task Responder_CuandoNoExiste_DevuelveNotFound()
+    public async Task Responder_CuandoNoExiste_PropagaEntidadNoEncontrada()
     {
         // Arrange
         var service = Substitute.For<IModificacionService>();
         service.ResponderModificacionGuiaAsync(
                 Arg.Any<int>(), Arg.Any<int>(), Arg.Any<EstadoModificacion>())
             .Returns(Task.FromException(
-                new KeyNotFoundException("Solicitud no encontrada")));
+                new EntidadNoEncontradaException("Solicitud no encontrada")));
         var controlador = new ModificacionesController(service).ConUsuario(7, "GuiaTuristico");
 
-        // Act
-        var resultado = await controlador.Responder(
-            99, new ResponderModificacionDto(EstadoModificacion.Aprobada));
-
-        // Assert
-        var notFound = Assert.IsType<NotFoundObjectResult>(resultado);
-        Assert.Equal("Solicitud no encontrada",
-            ControllerTestHelper.Propiedad(notFound.Value, "mensaje"));
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.Responder(
+                99, new ResponderModificacionDto(EstadoModificacion.Aprobada)));
+        Assert.Equal("Solicitud no encontrada", excepcion.Message);
     }
 
     [Fact]
-    public async Task Responder_CuandoNoEsSuSolicitud_DevuelveUnauthorized()
+    public async Task Responder_CuandoNoEsSuSolicitud_PropagaNoAutorizado()
     {
         // Arrange
         var service = Substitute.For<IModificacionService>();
         service.ResponderModificacionGuiaAsync(
                 Arg.Any<int>(), Arg.Any<int>(), Arg.Any<EstadoModificacion>())
             .Returns(Task.FromException(
-                new UnauthorizedAccessException("No autorizado")));
+                new NoAutorizadoException("No autorizado")));
         var controlador = new ModificacionesController(service).ConUsuario(7, "GuiaTuristico");
 
-        // Act
-        var resultado = await controlador.Responder(
-            1, new ResponderModificacionDto(EstadoModificacion.Aprobada));
-
-        // Assert
-        var unauthorized = Assert.IsType<UnauthorizedObjectResult>(resultado);
-        Assert.Equal("No autorizado",
-            ControllerTestHelper.Propiedad(unauthorized.Value, "mensaje"));
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<NoAutorizadoException>(
+            () => controlador.Responder(
+                1, new ResponderModificacionDto(EstadoModificacion.Aprobada)));
+        Assert.Equal("No autorizado", excepcion.Message);
     }
 
     [Fact]
-    public async Task Responder_CuandoElEstadoEsInvalido_DevuelveBadRequest()
+    public async Task Responder_CuandoElEstadoEsInvalido_PropagaReglaDeNegocio()
     {
         // Arrange
         var service = Substitute.For<IModificacionService>();
         service.ResponderModificacionGuiaAsync(
                 Arg.Any<int>(), Arg.Any<int>(), Arg.Any<EstadoModificacion>())
             .Returns(Task.FromException(
-                new ArgumentException("Estado no permitido")));
+                new ReglaDeNegocioException("Estado no permitido")));
         var controlador = new ModificacionesController(service).ConUsuario(7, "GuiaTuristico");
 
-        // Act
-        var resultado = await controlador.Responder(
-            1, new ResponderModificacionDto(EstadoModificacion.Pendiente));
-
-        // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
-        Assert.Equal("Estado no permitido",
-            ControllerTestHelper.Propiedad(badRequest.Value, "mensaje"));
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(
+            () => controlador.Responder(
+                1, new ResponderModificacionDto(EstadoModificacion.Pendiente)));
+        Assert.Equal("Estado no permitido", excepcion.Message);
     }
 
     [Fact]
-    public async Task Responder_CuandoElServicioFalla_DevuelveError500()
+    public async Task Responder_CuandoHayErrorInesperado_PropagaLaExcepcion()
     {
         // Arrange
         var service = Substitute.For<IModificacionService>();
@@ -335,28 +308,24 @@ public class ModificacionesControllerTests
             .Returns(Task.FromException(new Exception("fallo")));
         var controlador = new ModificacionesController(service).ConUsuario(7, "GuiaTuristico");
 
-        // Act
-        var resultado = await controlador.Responder(
-            1, new ResponderModificacionDto(EstadoModificacion.Rechazada));
-
-        // Assert
-        var error = Assert.IsType<ObjectResult>(resultado);
-        Assert.Equal(500, error.StatusCode);
+        // Act & Assert
+        await Assert.ThrowsAsync<Exception>(
+            () => controlador.Responder(
+                1, new ResponderModificacionDto(EstadoModificacion.Rechazada)));
     }
 
     [Fact]
-    public async Task Responder_SinIdentificador_DevuelveUnauthorized()
+    public async Task Responder_SinIdentificador_PropagaUnauthorizedAccessException()
     {
         // Arrange
         var service = Substitute.For<IModificacionService>();
         var controlador = new ModificacionesController(service).SinAutenticar();
 
-        // Act
-        var resultado = await controlador.Responder(
-            1, new ResponderModificacionDto(EstadoModificacion.Aprobada));
-
-        // Assert
-        Assert.IsType<UnauthorizedObjectResult>(resultado);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<UnauthorizedAccessException>(
+            () => controlador.Responder(
+                1, new ResponderModificacionDto(EstadoModificacion.Aprobada)));
+        Assert.Contains("No se pudo identificar", excepcion.Message);
     }
 
     [Fact]
@@ -379,21 +348,20 @@ public class ModificacionesControllerTests
     }
 
     [Fact]
-    public async Task GetMisSolicitudes_SinIdentificador_DevuelveUnauthorized()
+    public async Task GetMisSolicitudes_SinIdentificador_PropagaUnauthorizedAccessException()
     {
         // Arrange
         var service = Substitute.For<IModificacionService>();
         var controlador = new ModificacionesController(service).SinAutenticar();
 
-        // Act
-        var resultado = await controlador.GetMisSolicitudes();
-
-        // Assert
-        Assert.IsType<UnauthorizedObjectResult>(resultado.Result);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<UnauthorizedAccessException>(
+            () => controlador.GetMisSolicitudes());
+        Assert.Contains("No se pudo identificar", excepcion.Message);
     }
 
     [Fact]
-    public async Task GetMisSolicitudes_CuandoElServicioFalla_DevuelveError500()
+    public async Task GetMisSolicitudes_CuandoHayErrorInesperado_PropagaLaExcepcion()
     {
         // Arrange
         var service = Substitute.For<IModificacionService>();
@@ -402,12 +370,8 @@ public class ModificacionesControllerTests
                 new Exception("fallo")));
         var controlador = new ModificacionesController(service).ConUsuario(10, "Turista");
 
-        // Act
-        var resultado = await controlador.GetMisSolicitudes();
-
-        // Assert
-        var error = Assert.IsType<ObjectResult>(resultado.Result);
-        Assert.Equal(500, error.StatusCode);
+        // Act & Assert
+        await Assert.ThrowsAsync<Exception>(() => controlador.GetMisSolicitudes());
     }
 
     [Fact]
@@ -428,39 +392,35 @@ public class ModificacionesControllerTests
     }
 
     [Fact]
-    public async Task Solicitar_SinIdentificador_DevuelveUnauthorized()
+    public async Task Solicitar_SinIdentificador_PropagaUnauthorizedAccessException()
     {
         // Arrange
         var service = Substitute.For<IModificacionService>();
         var controlador = new ModificacionesController(service).SinAutenticar();
 
-        // Act
-        var resultado = await controlador.Solicitar(
-            new SolicitarModificacionDto(1, "Cambiar fecha", null));
-
-        // Assert
-        Assert.IsType<UnauthorizedObjectResult>(resultado);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<UnauthorizedAccessException>(
+            () => controlador.Solicitar(
+                new SolicitarModificacionDto(1, "Cambiar fecha", null)));
+        Assert.Contains("No se pudo identificar", excepcion.Message);
         await service.DidNotReceive().SolicitarModificacionAsync(
             Arg.Any<SolicitarModificacionDto>(), Arg.Any<int>());
     }
 
     [Fact]
-    public async Task Solicitar_CuandoElServicioFalla_DevuelveBadRequest()
+    public async Task Solicitar_CuandoHayReglaDeNegocio_PropagaReglaDeNegocio()
     {
         // Arrange
         var service = Substitute.For<IModificacionService>();
         service.SolicitarModificacionAsync(
                 Arg.Any<SolicitarModificacionDto>(), Arg.Any<int>())
-            .Returns(Task.FromException(new Exception("Solicitud duplicada")));
+            .Returns(Task.FromException(new ReglaDeNegocioException("Solicitud duplicada")));
         var controlador = new ModificacionesController(service).ConUsuario(10, "Turista");
 
-        // Act
-        var resultado = await controlador.Solicitar(
-            new SolicitarModificacionDto(1, "Cambiar fecha", null));
-
-        // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
-        Assert.Equal("Solicitud duplicada",
-            ControllerTestHelper.Propiedad(badRequest.Value, "mensaje"));
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(
+            () => controlador.Solicitar(
+                new SolicitarModificacionDto(1, "Cambiar fecha", null)));
+        Assert.Equal("Solicitud duplicada", excepcion.Message);
     }
 }

@@ -28,14 +28,7 @@ public class PaquetesController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<PaqueteResponseDto>>> GetAll()
     {
-        try
-        {
-            return Ok(await _service.GetAllAsync());
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, ex.Message);
-        }
+        return Ok(await _service.GetAllAsync());
     }
 
     /// <summary>
@@ -46,14 +39,7 @@ public class PaquetesController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<PaqueteResponseDto>> GetById(int id)
     {
-        try
-        {
-            return Ok(await _service.GetByIdAsync(id));
-        }
-        catch (Exception ex)
-        {
-            return NotFound(ex.Message);
-        }
+        return Ok(await _service.GetByIdAsync(id));
     }
 
     /// <summary>
@@ -65,19 +51,12 @@ public class PaquetesController : ControllerBase
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] PaqueteCreateDto dto)
     {
-        try
-        {
-            await _service.CreateAsync(dto);
-            return Ok(new { mensaje = "Paquete creado" });
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _service.CreateAsync(dto);
+        return Ok(new { mensaje = "Paquete creado" });
     }
 
     /// <summary>
-    /// Actualiza un paquete existente.
+    /// Actualiza un paquete turístico.
     /// </summary>
     /// <param name="id">Identificador del recurso.</param>
     /// <param name="dto">Datos de la solicitud.</param>
@@ -86,15 +65,8 @@ public class PaquetesController : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<ActionResult> Update(int id, [FromBody] PaqueteCreateDto dto)
     {
-        try
-        {
-            await _service.UpdateAsync(id, dto);
-            return NoContent();
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _service.UpdateAsync(id, dto);
+        return NoContent();
     }
 
     /// <summary>
@@ -106,15 +78,8 @@ public class PaquetesController : ControllerBase
     [HttpDelete("{id:int}")]
     public async Task<ActionResult> Delete(int id)
     {
-        try
-        {
-            await _service.DeleteAsync(id);
-            return NoContent();
-        }
-        catch (Exception ex)
-        {
-            return NotFound(ex.Message);
-        }
+        await _service.DeleteAsync(id);
+        return NoContent();
     }
 
     /// <summary>
@@ -129,18 +94,11 @@ public class PaquetesController : ControllerBase
         int id,
         [FromBody] List<AsignarCategoriaDto> dto)
     {
-        try
-        {
-            await _service.AsignarCategoriasAsync(
-                id,
-                dto.Select(d => d.CategoriaID).ToList()
-            );
+        await _service.AsignarCategoriasAsync(
+            id,
+            dto.Select(d => d.CategoriaID).ToList()
+        );
 
-            return Ok(new { mensaje = "Categorías asignadas" });
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        return Ok(new { mensaje = "Categorías asignadas" });
     }
 }

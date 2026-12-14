@@ -32,8 +32,7 @@ public class ModificacionesController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<ModificacionResponseDto>>> GetAll()
     {
-        try { return Ok(await _service.GetAllAsync()); }
-        catch (Exception ex) { return StatusCode(500, ex.Message); }
+        return Ok(await _service.GetAllAsync());
     }
     /// <summary>
     /// Obtiene una solicitud por su identificador.
@@ -44,8 +43,7 @@ public class ModificacionesController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ModificacionResponseDto>> GetById(int id)
     {
-        try { return Ok(await _service.GetByIdAsync(id)); }
-        catch (Exception ex) { return NotFound(ex.Message); }
+        return Ok(await _service.GetByIdAsync(id));
     }
     /// <summary>
     /// Crea una solicitud de modificación.
@@ -56,8 +54,8 @@ public class ModificacionesController : ControllerBase
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] ModificacionCreateDto dto)
     {
-        try { await _service.CreateAsync(dto); return Ok(new { mensaje = "Modificación creada" }); }
-        catch (Exception ex) { return BadRequest(ex.Message); }
+        await _service.CreateAsync(dto);
+        return Ok(new { mensaje = "Modificación creada" });
     }
     /// <summary>
     /// Actualiza una solicitud existente.
@@ -69,8 +67,8 @@ public class ModificacionesController : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<ActionResult> Update(int id, [FromBody] ModificacionCreateDto dto)
     {
-        try { await _service.UpdateAsync(id, dto); return NoContent(); }
-        catch (Exception ex) { return BadRequest(ex.Message); }
+        await _service.UpdateAsync(id, dto);
+        return NoContent();
     }
     /// <summary>
     /// Elimina una solicitud de modificación.
@@ -81,8 +79,8 @@ public class ModificacionesController : ControllerBase
     [HttpDelete("{id:int}")]
     public async Task<ActionResult> Delete(int id)
     {
-        try { await _service.DeleteAsync(id); return NoContent(); }
-        catch (Exception ex) { return NotFound(ex.Message); }
+        await _service.DeleteAsync(id);
+        return NoContent();
     }
 
     private int ObtenerTuristaId()
@@ -113,21 +111,10 @@ public class ModificacionesController : ControllerBase
     [HttpGet("mis-solicitudes-guia")]
     public async Task<ActionResult<IEnumerable<ModificacionResponseDto>>> GetMisSolicitudesGuia()
     {
-        try
-        {
-            var guiaId = ObtenerGuiaId();
-            var solicitudes = await _service.GetByGuiaIdAsync(guiaId);
+        var guiaId = ObtenerGuiaId();
+        var solicitudes = await _service.GetByGuiaIdAsync(guiaId);
 
-            return Ok(solicitudes);
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return Unauthorized(new { mensaje = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { mensaje = ex.Message });
-        }
+        return Ok(solicitudes);
     }
 
     /// <summary>
@@ -142,29 +129,10 @@ public class ModificacionesController : ControllerBase
         int id,
         [FromBody] ResponderModificacionDto dto)
     {
-        try
-        {
-            var guiaId = ObtenerGuiaId();
-            await _service.ResponderModificacionGuiaAsync(id, guiaId, dto.Estado);
+        var guiaId = ObtenerGuiaId();
+        await _service.ResponderModificacionGuiaAsync(id, guiaId, dto.Estado);
 
-            return NoContent();
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(new { mensaje = ex.Message });
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return Unauthorized(new { mensaje = ex.Message });
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { mensaje = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { mensaje = ex.Message });
-        }
+        return NoContent();
     }
 
     /// <summary>
@@ -175,21 +143,10 @@ public class ModificacionesController : ControllerBase
     [HttpGet("mis-solicitudes")]
     public async Task<ActionResult<IEnumerable<ModificacionResponseDto>>> GetMisSolicitudes()
     {
-        try
-        {
-            var turistaId = ObtenerTuristaId();
-            var solicitudes = await _service.GetByTuristaIdAsync(turistaId);
+        var turistaId = ObtenerTuristaId();
+        var solicitudes = await _service.GetByTuristaIdAsync(turistaId);
 
-            return Ok(solicitudes);
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return Unauthorized(new { mensaje = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { mensaje = ex.Message });
-        }
+        return Ok(solicitudes);
     }
 
     /// <summary>
@@ -201,21 +158,10 @@ public class ModificacionesController : ControllerBase
     [HttpPost("solicitar")]
     public async Task<ActionResult> Solicitar([FromBody] SolicitarModificacionDto dto)
     {
-        try
-        {
-            var turistaId = ObtenerTuristaId();
+        var turistaId = ObtenerTuristaId();
 
-            await _service.SolicitarModificacionAsync(dto, turistaId);
+        await _service.SolicitarModificacionAsync(dto, turistaId);
 
-            return Ok(new { mensaje = "Solicitud registrada exitosamente" });
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return Unauthorized(new { mensaje = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(new { mensaje = ex.Message });
-        }
+        return Ok(new { mensaje = "Solicitud registrada exitosamente" });
     }
 }

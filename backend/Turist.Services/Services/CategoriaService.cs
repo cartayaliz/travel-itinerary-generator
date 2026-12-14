@@ -6,54 +6,31 @@ using Turist.Services.Interfaces;
 namespace Turist.Services.Services;
 
 /// <summary>
-/// Implementación de <see cref="ICategoriaService"/>.
+/// Implementación de <see cref="ICategoriaService"/> sobre
+/// <see cref="CrudServiceBase{TEntity, TCreateDto, TResponseDto}"/>.
 /// </summary>
-public class CategoriaService : ICategoriaService
+public class CategoriaService
+    : CrudServiceBase<Categoria, CategoriaCreateDto, CategoriaResponseDto>, ICategoriaService
 {
-    private readonly ICategoriaRepository _repository;
-
     /// <summary>Inicializa una nueva instancia de <see cref="CategoriaService"/>.</summary>
+    /// <param name="repository">Repositorio de categorías.</param>
     public CategoriaService(ICategoriaRepository repository)
+        : base(repository)
     {
-        _repository = repository;
     }
 
     /// <inheritdoc/>
-    public async Task<IEnumerable<CategoriaResponseDto>> GetAllAsync()
-    {
-        var categorias = await _repository.GetAllAsync();
-        return categorias.Select(c => new CategoriaResponseDto(c.CategoriaID, c.Nombre));
-    }
+    protected override CategoriaResponseDto MapearARespuesta(Categoria categoria) =>
+        new(categoria.CategoriaID, categoria.Nombre);
 
     /// <inheritdoc/>
-    public async Task<CategoriaResponseDto> GetByIdAsync(int id)
-    {
-        var categoria = await _repository.GetByIdAsync(id);
-        if (categoria == null) throw new Exception("Categoría no encontrada.");
-        return new CategoriaResponseDto(categoria.CategoriaID, categoria.Nombre);
-    }
+    protected override Categoria CrearEntidad(CategoriaCreateDto dto) =>
+        new() { Nombre = dto.Nombre };
 
     /// <inheritdoc/>
-    public async Task CreateAsync(CategoriaCreateDto dto)
-    {
-        var categoria = new Categoria { Nombre = dto.Nombre };
-        await _repository.AddAsync(categoria);
-    }
-
-    /// <inheritdoc/>
-    public async Task UpdateAsync(int id, CategoriaCreateDto dto)
-    {
-        var categoria = await _repository.GetByIdAsync(id);
-        if (categoria == null) throw new Exception("Categoría no encontrada.");
+    protected override void AplicarActualizacion(Categoria categoria, CategoriaCreateDto dto) =>
         categoria.Nombre = dto.Nombre;
-        await _repository.UpdateAsync(categoria);
-    }
 
     /// <inheritdoc/>
-    public async Task DeleteAsync(int id)
-    {
-        var categoria = await _repository.GetByIdAsync(id);
-        if (categoria == null) throw new Exception("Categoría no encontrada.");
-        await _repository.DeleteAsync(categoria);
-    }
+    protected override string MensajeNoEncontrado => "Categoría no encontrada.";
 }

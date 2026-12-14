@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using NSubstitute;
 using Turist.Api.Controllers;
 using Turist.Services.DTOs.Categoria;
+using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 using Xunit;
 
@@ -36,7 +37,7 @@ public class CategoriasControllerTests
     }
 
     [Fact]
-    public async Task GetAll_CuandoElServicioFalla_DevuelveError500()
+    public async Task GetAll_CuandoHayErrorInesperado_PropagaLaExcepcion()
     {
         // Arrange
         var service = Substitute.For<ICategoriaService>();
@@ -44,13 +45,10 @@ public class CategoriasControllerTests
             Task.FromException<IEnumerable<CategoriaResponseDto>>(new Exception("fallo")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.GetAll();
-
-        // Assert
-        var error = Assert.IsType<ObjectResult>(resultado.Result);
-        Assert.Equal(500, error.StatusCode);
-        Assert.Equal("fallo", error.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<Exception>(
+            () => controlador.GetAll());
+        Assert.Equal("fallo", excepcion.Message);
     }
 
     [Fact]
@@ -70,20 +68,19 @@ public class CategoriasControllerTests
     }
 
     [Fact]
-    public async Task GetById_CuandoElServicioFalla_DevuelveNotFound()
+    public async Task GetById_CuandoNoExiste_PropagaEntidadNoEncontrada()
     {
         // Arrange
         var service = Substitute.For<ICategoriaService>();
         service.GetByIdAsync(99).Returns(
-            Task.FromException<CategoriaResponseDto>(new Exception("Categoría no encontrada")));
+            Task.FromException<CategoriaResponseDto>(
+                new EntidadNoEncontradaException("Categoría no encontrada")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.GetById(99);
-
-        // Assert
-        var notFound = Assert.IsType<NotFoundObjectResult>(resultado.Result);
-        Assert.Equal("Categoría no encontrada", notFound.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.GetById(99));
+        Assert.Equal("Categoría no encontrada", excepcion.Message);
     }
 
     [Fact]
@@ -104,20 +101,18 @@ public class CategoriasControllerTests
     }
 
     [Fact]
-    public async Task Create_CuandoElServicioFalla_DevuelveBadRequest()
+    public async Task Create_CuandoHayReglaDeNegocio_PropagaReglaDeNegocio()
     {
         // Arrange
         var service = Substitute.For<ICategoriaService>();
         service.CreateAsync(Arg.Any<CategoriaCreateDto>()).Returns(
-            Task.FromException(new Exception("Nombre duplicado")));
+            Task.FromException(new ReglaDeNegocioException("Nombre duplicado")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.Create(CrearCreateDto());
-
-        // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
-        Assert.Equal("Nombre duplicado", badRequest.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(
+            () => controlador.Create(CrearCreateDto()));
+        Assert.Equal("Nombre duplicado", excepcion.Message);
     }
 
     [Fact]
@@ -138,20 +133,18 @@ public class CategoriasControllerTests
     }
 
     [Fact]
-    public async Task Update_CuandoElServicioFalla_DevuelveBadRequest()
+    public async Task Update_CuandoNoExiste_PropagaEntidadNoEncontrada()
     {
         // Arrange
         var service = Substitute.For<ICategoriaService>();
         service.UpdateAsync(Arg.Any<int>(), Arg.Any<CategoriaCreateDto>()).Returns(
-            Task.FromException(new Exception("No existe")));
+            Task.FromException(new EntidadNoEncontradaException("No existe")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.Update(99, CrearCreateDto());
-
-        // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
-        Assert.Equal("No existe", badRequest.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.Update(99, CrearCreateDto()));
+        Assert.Equal("No existe", excepcion.Message);
     }
 
     [Fact]
@@ -171,19 +164,17 @@ public class CategoriasControllerTests
     }
 
     [Fact]
-    public async Task Delete_CuandoElServicioFalla_DevuelveNotFound()
+    public async Task Delete_CuandoNoExiste_PropagaEntidadNoEncontrada()
     {
         // Arrange
         var service = Substitute.For<ICategoriaService>();
         service.DeleteAsync(99).Returns(
-            Task.FromException(new Exception("Categoría no encontrada")));
+            Task.FromException(new EntidadNoEncontradaException("Categoría no encontrada")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.Delete(99);
-
-        // Assert
-        var notFound = Assert.IsType<NotFoundObjectResult>(resultado);
-        Assert.Equal("Categoría no encontrada", notFound.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.Delete(99));
+        Assert.Equal("Categoría no encontrada", excepcion.Message);
     }
 }

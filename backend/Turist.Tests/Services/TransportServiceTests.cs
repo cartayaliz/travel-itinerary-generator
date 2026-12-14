@@ -8,7 +8,7 @@ namespace Turist.Tests.Services;
 
 public class TransportServiceTests
 {
-    private class FakeItinerarioRepository : IItinerarioRepository
+    private class FakeItinerarioRepository : IItinerarioParadasRepository
     {
         private readonly IEnumerable<Itinerario> _itinerarios;
 
