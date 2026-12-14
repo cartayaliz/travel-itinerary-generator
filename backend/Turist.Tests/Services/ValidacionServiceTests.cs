@@ -289,14 +289,18 @@ public class ValidacionServiceTests
     public async Task ValidacionJefeDeOperaciones_CuandoElItinerarioFueEditadoPorElGuia_LimpiaLaMarca()
     {
         // Arrange
-        var (validaciones, itinerarios, service) = CrearServicio();
+        var validaciones = Substitute.For<IValidacionRepository>();
+        var itinerarios = Substitute.For<IItinerarioRepository>();
+        var itinerarioValidaciones = Substitute.For<IItinerarioValidacionRepository>();
+        var service = new ValidacionService(validaciones, itinerarios, itinerarioValidaciones);
         var itinerario = new Itinerario
         {
             ItinerarioID = 5,
             FueEditadoPorGuia = true,
             Validaciones = []
         };
-        itinerarios.GetByIdWithValidacionesAsync(5).Returns(Task.FromResult<Itinerario?>(itinerario));
+        itinerarioValidaciones.GetByIdWithValidacionesAsync(5)
+            .Returns(Task.FromResult<Itinerario?>(itinerario));
 
         // Act
         await service.ValidacionJefeDeOperaciones(2, new ValidacionItinerarioDto(

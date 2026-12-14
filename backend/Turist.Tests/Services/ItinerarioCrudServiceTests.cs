@@ -171,6 +171,7 @@ public class ItinerarioCrudServiceTests
         Assert.Equal(7, itinerario.GuiaID);
         Assert.Equal(5, itinerario.CantidadActividades);
         Assert.Equal(3, itinerario.CoberturaCategorias);
+        Assert.True(itinerario.FueEditadoPorGuia);
         await s.Itinerarios.Received(1).UpdateAsync(itinerario);
         await s.Validaciones.Received(1).EliminarValidacionesPorItinerarioIdAsync(1);
     }
