@@ -1,3 +1,5 @@
+using System.Reflection;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NSubstitute;
 using Turist.Api.Controllers;
@@ -117,5 +119,61 @@ public class TuristasControllerTests
             () => controlador.AsignarPaquetes(
                 10, [new AsignarPaqueteATuristaDto(99)]));
         Assert.Equal("Paquete inexistente", excepcion.Message);
+    }
+
+    [Fact]
+    public async Task GetAll_CuandoHayTuristas_DevuelveOkConLaLista()
+    {
+        // Arrange
+        var service = Substitute.For<ITuristaService>();
+        var turistas = new List<TuristaResponseDto>
+        {
+            new(1, "Marta López", "marta", 35, null),
+            new(2, "Ana Pérez", "ana", 28, 5)
+        };
+        service.GetAllAsync().Returns(turistas);
+        var controlador = CrearControlador(service);
+
+        // Act
+        var resultado = await controlador.GetAll();
+
+        // Assert
+        var ok = Assert.IsType<OkObjectResult>(resultado.Result);
+        var lista = Assert.IsAssignableFrom<IEnumerable<TuristaResponseDto>>(ok.Value);
+        Assert.Equal(2, lista.Count());
+        Assert.Contains(lista, t => t.UserName == "ana" && t.GrupoID == 5);
+        await service.Received(1).GetAllAsync();
+    }
+
+    [Fact]
+    public async Task GetAll_CuandoNoHayTuristas_DevuelveOkVacio()
+    {
+        // Arrange
+        var service = Substitute.For<ITuristaService>();
+        service.GetAllAsync().Returns(new List<TuristaResponseDto>());
+        var controlador = CrearControlador(service);
+
+        // Act
+        var resultado = await controlador.GetAll();
+
+        // Assert
+        var ok = Assert.IsType<OkObjectResult>(resultado.Result);
+        var lista = Assert.IsAssignableFrom<IEnumerable<TuristaResponseDto>>(ok.Value);
+        Assert.Empty(lista);
+    }
+
+    [Fact]
+    public void GetAll_SoloPermiteLosRolesGuiaYJefe()
+    {
+        // Arrange
+        var metodo = typeof(TuristasController)
+            .GetMethod(nameof(TuristasController.GetAll))!;
+
+        // Act
+        var atributo = metodo.GetCustomAttribute<AuthorizeAttribute>();
+
+        // Assert
+        Assert.NotNull(atributo);
+        Assert.Equal("GuiaTuristico,JefeOperaciones", atributo!.Roles);
     }
 }

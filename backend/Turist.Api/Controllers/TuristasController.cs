@@ -32,6 +32,16 @@ public class TuristasController : ControllerBase
         return Ok(new { mensaje = "Turista creado" });
     }
     /// <summary>
+    /// Obtiene todos los turistas registrados (nombre, usuario y grupo).
+    /// </summary>
+    /// <returns>Lista de turistas; 403 si el rol no está autorizado.</returns>
+    [Authorize(Roles = "GuiaTuristico,JefeOperaciones")]
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<TuristaResponseDto>>> GetAll()
+    {
+        return Ok(await _service.GetAllAsync());
+    }
+    /// <summary>
     /// Asigna paquetes a un turista, validando que el guía autenticado esté autorizado.
     /// </summary>
     /// <param name="id">Identificador del recurso.</param>
