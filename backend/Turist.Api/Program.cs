@@ -125,7 +125,11 @@ builder.Services.AddScoped<IValidacionRepository, ValidacionRepository>();
 builder.Services.AddScoped<IValoracionRepository, ValoracionRepository>();
 builder.Services.AddScoped<ITuristaRepository, TuristaRepository>();
 builder.Services.AddScoped<IGuiaRepository, GuiaRepository>();
-builder.Services.AddScoped<IReporteRepository, ReporteRepository>();
+builder.Services.AddScoped<IReporteRepository>(sp => new ReporteRepository(
+    sp.GetRequiredService<IReporteActividadRepository>(),
+    sp.GetRequiredService<IReporteItinerarioRepository>(),
+    sp.GetRequiredService<IReporteValoracionRepository>(),
+    sp.GetRequiredService<IReporteComparacionRepository>()));
 builder.Services.AddScoped<IReporteActividadRepository, ReporteActividadRepository>();
 builder.Services.AddScoped<IReporteItinerarioRepository, ReporteItinerarioRepository>();
 builder.Services.AddScoped<IReporteValoracionRepository, ReporteValoracionRepository>();
