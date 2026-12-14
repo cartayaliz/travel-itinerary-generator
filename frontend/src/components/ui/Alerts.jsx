@@ -6,6 +6,7 @@ function Alerts({ mensaje , tipo = "error" }) {
   let claseCSS = "alert-error";
   if (tipo === "exito") claseCSS = "alert-exito";
   if (tipo === "warning") claseCSS = "alert-warning";
+  if (tipo === "danger") claseCSS = "alert-danger";
   return <div className={`alert-mensaje ${claseCSS}`}>{mensaje}</div>;
  
 }

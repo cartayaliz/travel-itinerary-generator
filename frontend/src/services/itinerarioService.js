@@ -252,3 +252,20 @@ export async function cancelarParadaDeItinerario(data) {
     body: data,
   });
 }
+
+/**
+ * Elimina un itinerario por su ID.
+ * 
+ * @param {number} id - Identificador del itinerario.
+ * @returns {Promise<Object>} Respuesta del servidor.
+ */
+export async function eliminarItinerario(id) {
+  const itinerarioId = normalizarIdPositivo(
+    id,
+    "El identificador del itinerario no es válido."
+  );
+  
+  return apiFetch(`/Itinerarios/${itinerarioId}`, {
+    method: "DELETE",
+  });
+}

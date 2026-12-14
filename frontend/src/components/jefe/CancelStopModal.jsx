@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import Button from "../ui/Button";
 import Alerts from "../ui/Alerts";
+import ConfirmModal from "../ui/ConfirmModal";
 // Importamos las dos funciones del servicio
 import { cancelarParadaDeItinerario, obtenerParadasDeItinerario } from "../../services/itinerarioService";
 
@@ -12,6 +13,7 @@ function CancelStopModal({ itinerario, onClose, onSuccess }) {
   const [loadingId, setLoadingId] = useState(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
+  const [stopToCancel, setStopToCancel] = useState(null);
 
   // Efecto para traer las paradas reales
   useEffect(() => {
@@ -95,7 +97,7 @@ function CancelStopModal({ itinerario, onClose, onSuccess }) {
                 </div>
                 <Button 
                   texto={loadingId === stop.paradaID ? "Searching..." : "Cancel Stop"} 
-                  onClick={() => handleCancelStop(stop.paradaID)}
+                  onClick={() => setStopToCancel(stop.paradaID)} 
                   disabled={loadingId !== null}
                   className="btn-danger" 
                 />
@@ -108,6 +110,25 @@ function CancelStopModal({ itinerario, onClose, onSuccess }) {
           <Button texto="Close" onClick={onClose} />
         </div>
       </div>
+      {/* MODAL DE CONFIRMACIÓN PARA CANCELAR PARADA */}
+        {stopToCancel !== null && (
+          <ConfirmModal
+            title="¿Cancelar esta parada?"
+            confirmText="Sí, cancelar"
+            isDestructive={true}
+            onCancel={() => setStopToCancel(null)}
+            onConfirm={() => {
+              const idParaCancelar = stopToCancel;
+              setStopToCancel(null);
+              handleCancelStop(idParaCancelar);
+            }}
+          >
+            <Alerts 
+              mensaje="⚠️ Esta parada será reemplazada por una alternativa sugerida por el sistema. Esta acción modificará el itinerario actual."
+              tipo="warning" 
+            />
+          </ConfirmModal>
+        )}
     </div>
   );
 }
