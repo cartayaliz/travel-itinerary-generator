@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using NSubstitute;
 using Turist.Api.Controllers;
 using Turist.Services.DTOs.Usuario.Jefe;
+using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 using Xunit;
 
@@ -33,19 +34,17 @@ public class JefesControllerTests
     }
 
     [Fact]
-    public async Task Create_CuandoElServicioFalla_DevuelveBadRequest()
+    public async Task Create_CuandoHayReglaDeNegocio_PropagaReglaDeNegocio()
     {
         // Arrange
         var service = Substitute.For<IJefeService>();
         service.CreateAsync(Arg.Any<JefeCreateDto>()).Returns(
-            Task.FromException(new Exception("El usuario ya existe")));
+            Task.FromException(new ReglaDeNegocioException("El usuario ya existe")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.Create(CrearCreateDto());
-
-        // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
-        Assert.Equal("El usuario ya existe", badRequest.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(
+            () => controlador.Create(CrearCreateDto()));
+        Assert.Equal("El usuario ya existe", excepcion.Message);
     }
 }

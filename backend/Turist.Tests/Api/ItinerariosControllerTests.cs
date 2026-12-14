@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NSubstitute;
 using Turist.Api.Controllers;
@@ -5,7 +6,9 @@ using Turist.Domain.Enums;
 using Turist.Domain.Models;
 using Turist.Services.DTOs.Itinerario;
 using Turist.Services.DTOs.Parada;
+using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
+using Turist.Services.Interfaces.Itinerarios;
 using Xunit;
 
 namespace Turist.Tests.Api;
@@ -45,7 +48,7 @@ public class ItinerariosControllerTests
     }
 
     [Fact]
-    public async Task GetAll_CuandoElServicioFalla_DevuelveError500()
+    public async Task GetAll_CuandoHayErrorInesperado_PropagaLaExcepcion()
     {
         // Arrange
         var service = Substitute.For<IItinerarioService>();
@@ -53,12 +56,8 @@ public class ItinerariosControllerTests
             Task.FromException<IEnumerable<ItinerarioResponseDto>>(new Exception("fallo")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.GetAll();
-
-        // Assert
-        var error = Assert.IsType<ObjectResult>(resultado.Result);
-        Assert.Equal(500, error.StatusCode);
+        // Act & Assert
+        await Assert.ThrowsAsync<Exception>(() => controlador.GetAll());
     }
 
     [Fact]
@@ -78,20 +77,19 @@ public class ItinerariosControllerTests
     }
 
     [Fact]
-    public async Task GetById_CuandoElServicioFalla_DevuelveNotFound()
+    public async Task GetById_CuandoNoExiste_PropagaEntidadNoEncontrada()
     {
         // Arrange
         var service = Substitute.For<IItinerarioService>();
         service.GetByIdAsync(99).Returns(
-            Task.FromException<ItinerarioResponseDto>(new Exception("Itinerario no encontrado")));
+            Task.FromException<ItinerarioResponseDto>(
+                new EntidadNoEncontradaException("Itinerario no encontrado")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.GetById(99);
-
-        // Assert
-        var notFound = Assert.IsType<NotFoundObjectResult>(resultado.Result);
-        Assert.Equal("Itinerario no encontrado", notFound.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.GetById(99));
+        Assert.Equal("Itinerario no encontrado", excepcion.Message);
     }
 
     [Fact]
@@ -113,25 +111,23 @@ public class ItinerariosControllerTests
     }
 
     [Fact]
-    public async Task GetParadas_CuandoNoExiste_DevuelveNotFound()
+    public async Task GetParadas_CuandoNoExiste_PropagaEntidadNoEncontrada()
     {
         // Arrange
         var service = Substitute.For<IItinerarioService>();
         service.GetParadasAsync(99).Returns(
             Task.FromException<IEnumerable<ParadaResponseDto>>(
-                new KeyNotFoundException("Itinerario no encontrado")));
+                new EntidadNoEncontradaException("Itinerario no encontrado")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.GetParadas(99);
-
-        // Assert
-        var notFound = Assert.IsType<NotFoundObjectResult>(resultado.Result);
-        Assert.Equal("Itinerario no encontrado", notFound.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.GetParadas(99));
+        Assert.Equal("Itinerario no encontrado", excepcion.Message);
     }
 
     [Fact]
-    public async Task GetParadas_CuandoElServicioFalla_DevuelveError500()
+    public async Task GetParadas_CuandoHayErrorInesperado_PropagaLaExcepcion()
     {
         // Arrange
         var service = Substitute.For<IItinerarioService>();
@@ -139,12 +135,8 @@ public class ItinerariosControllerTests
             Task.FromException<IEnumerable<ParadaResponseDto>>(new Exception("fallo")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.GetParadas(1);
-
-        // Assert
-        var error = Assert.IsType<ObjectResult>(resultado.Result);
-        Assert.Equal(500, error.StatusCode);
+        // Act & Assert
+        await Assert.ThrowsAsync<Exception>(() => controlador.GetParadas(1));
     }
 
     [Fact]
@@ -165,20 +157,18 @@ public class ItinerariosControllerTests
     }
 
     [Fact]
-    public async Task Create_CuandoElServicioFalla_DevuelveBadRequest()
+    public async Task Create_CuandoHayReglaDeNegocio_PropagaReglaDeNegocio()
     {
         // Arrange
         var service = Substitute.For<IItinerarioService>();
         service.CreateAsync(Arg.Any<ItinerarioCreateDto>()).Returns(
-            Task.FromException(new Exception("Guía inexistente")));
+            Task.FromException(new ReglaDeNegocioException("Guía inexistente")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.Create(CrearCreateDto());
-
-        // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
-        Assert.Equal("Guía inexistente", badRequest.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(
+            () => controlador.Create(CrearCreateDto()));
+        Assert.Equal("Guía inexistente", excepcion.Message);
     }
 
     [Fact]
@@ -199,19 +189,32 @@ public class ItinerariosControllerTests
     }
 
     [Fact]
-    public async Task Update_CuandoElServicioFalla_DevuelveBadRequest()
+    public async Task Update_CuandoNoExiste_PropagaEntidadNoEncontrada()
     {
         // Arrange
         var service = Substitute.For<IItinerarioService>();
         service.UpdateAsync(Arg.Any<int>(), Arg.Any<ItinerarioCreateDto>()).Returns(
-            Task.FromException(new Exception("No existe")));
+            Task.FromException(new EntidadNoEncontradaException("No existe")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.Update(99, CrearCreateDto());
+        // Act & Assert
+        await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.Update(99, CrearCreateDto()));
+    }
 
-        // Assert
-        Assert.IsType<BadRequestObjectResult>(resultado);
+    [Fact]
+    public async Task Update_CuandoElItinerarioNoExiste_PropagaEntidadNoEncontrada()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        service.UpdateAsync(Arg.Any<int>(), Arg.Any<ItinerarioCreateDto>()).Returns(
+            Task.FromException(new EntidadNoEncontradaException("Itinerario no encontrado.")));
+        var controlador = CrearControlador(service);
+
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.Update(99, CrearCreateDto()));
+        Assert.Equal("Itinerario no encontrado.", excepcion.Message);
     }
 
     [Fact]
@@ -231,20 +234,18 @@ public class ItinerariosControllerTests
     }
 
     [Fact]
-    public async Task Delete_CuandoElServicioFalla_DevuelveNotFound()
+    public async Task Delete_CuandoNoExiste_PropagaEntidadNoEncontrada()
     {
         // Arrange
         var service = Substitute.For<IItinerarioService>();
         service.DeleteAsync(99).Returns(
-            Task.FromException(new Exception("Itinerario no encontrado")));
+            Task.FromException(new EntidadNoEncontradaException("Itinerario no encontrado")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.Delete(99);
-
-        // Assert
-        var notFound = Assert.IsType<NotFoundObjectResult>(resultado);
-        Assert.Equal("Itinerario no encontrado", notFound.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.Delete(99));
+        Assert.Equal("Itinerario no encontrado", excepcion.Message);
     }
 
     [Fact]
@@ -265,20 +266,18 @@ public class ItinerariosControllerTests
     }
 
     [Fact]
-    public async Task AsignarParadas_CuandoElServicioFalla_DevuelveBadRequest()
+    public async Task AsignarParadas_CuandoHayReglaDeNegocio_PropagaReglaDeNegocio()
     {
         // Arrange
         var service = Substitute.For<IItinerarioService>();
         service.AsignarParadasAsync(Arg.Any<int>(), Arg.Any<List<AsignarParadaAItinerarioDto>>())
-            .Returns(Task.FromException(new Exception("Parada inexistente")));
+            .Returns(Task.FromException(new ReglaDeNegocioException("Parada inexistente")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.AsignarParadas(1, [new(99, 1)]);
-
-        // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
-        Assert.Equal("Parada inexistente", badRequest.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(
+            () => controlador.AsignarParadas(1, [new(99, 1)]));
+        Assert.Equal("Parada inexistente", excepcion.Message);
     }
 
     [Fact]
@@ -299,19 +298,33 @@ public class ItinerariosControllerTests
     }
 
     [Fact]
-    public async Task AsignarPaquetes_CuandoElServicioFalla_DevuelveBadRequest()
+    public async Task AsignarPaquetes_CuandoHayReglaDeNegocio_PropagaReglaDeNegocio()
     {
         // Arrange
         var service = Substitute.For<IItinerarioService>();
         service.AsignarPaquetesAsync(Arg.Any<int>(), Arg.Any<List<AsignarPaqueteAItinerarioDto>>())
-            .Returns(Task.FromException(new Exception("Paquete inexistente")));
+            .Returns(Task.FromException(new ReglaDeNegocioException("Paquete inexistente")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.AsignarPaquetes(1, [new(99)]);
+        // Act & Assert
+        await Assert.ThrowsAsync<ReglaDeNegocioException>(
+            () => controlador.AsignarPaquetes(1, [new(99)]));
+    }
 
-        // Assert
-        Assert.IsType<BadRequestObjectResult>(resultado);
+    [Fact]
+    public async Task AsignarPaquetes_CuandoElGuiaNoEstaAutorizado_PropagaNoAutorizado()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        service.AsignarPaquetesAsync(Arg.Any<int>(), Arg.Any<List<AsignarPaqueteAItinerarioDto>>())
+            .Returns(Task.FromException(
+                new NoAutorizadoException("El guía con ID 3 no está autorizado para el paquete 8.")));
+        var controlador = CrearControlador(service);
+
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<NoAutorizadoException>(
+            () => controlador.AsignarPaquetes(1, [new(8)]));
+        Assert.Equal("El guía con ID 3 no está autorizado para el paquete 8.", excepcion.Message);
     }
 
     [Fact]
@@ -332,39 +345,35 @@ public class ItinerariosControllerTests
     }
 
     [Fact]
-    public async Task AsignarTuristas_CuandoNoExisteElItinerario_DevuelveNotFound()
+    public async Task AsignarTuristas_CuandoNoExisteElItinerario_PropagaEntidadNoEncontrada()
     {
         // Arrange
         var service = Substitute.For<IItinerarioService>();
         service.AsignarTuristasAsync(Arg.Any<int>(), Arg.Any<List<AsignarTuristaAItinerarioDto>>())
-            .Returns(Task.FromException(new KeyNotFoundException("Itinerario no encontrado")));
+            .Returns(Task.FromException(new EntidadNoEncontradaException("Itinerario no encontrado")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.AsignarTuristas(
-            99, [new(10, new DateTime(2026, 1, 5))]);
-
-        // Assert
-        var notFound = Assert.IsType<NotFoundObjectResult>(resultado);
-        Assert.Equal("Itinerario no encontrado", notFound.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.AsignarTuristas(
+                99, [new(10, new DateTime(2026, 1, 5))]));
+        Assert.Equal("Itinerario no encontrado", excepcion.Message);
     }
 
     [Fact]
-    public async Task AsignarTuristas_CuandoLaOperacionEsInvalida_DevuelveBadRequest()
+    public async Task AsignarTuristas_CuandoLaOperacionEsInvalida_PropagaReglaDeNegocio()
     {
         // Arrange
         var service = Substitute.For<IItinerarioService>();
         service.AsignarTuristasAsync(Arg.Any<int>(), Arg.Any<List<AsignarTuristaAItinerarioDto>>())
-            .Returns(Task.FromException(new InvalidOperationException("Turista no válido")));
+            .Returns(Task.FromException(new ReglaDeNegocioException("Turista no válido")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.AsignarTuristas(
-            1, [new(99, new DateTime(2026, 1, 5))]);
-
-        // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
-        Assert.Equal("Turista no válido", badRequest.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(
+            () => controlador.AsignarTuristas(
+                1, [new(99, new DateTime(2026, 1, 5))]));
+        Assert.Equal("Turista no válido", excepcion.Message);
     }
 
     [Fact]
@@ -398,25 +407,41 @@ public class ItinerariosControllerTests
     }
 
     [Fact]
-    public async Task GenerarAutomatico_CuandoLaOperacionEsInvalida_DevuelveBadRequest()
+    public async Task GenerarAutomatico_CuandoLaOperacionEsInvalida_PropagaReglaDeNegocio()
     {
         // Arrange
         var service = Substitute.For<IItinerarioService>();
         service.GenerarItinerarioAutomaticoAsync(Arg.Any<ItineraryGenerationParametersDto>())
             .Returns(Task.FromException<Itinerario>(
-                new InvalidOperationException("No hay paradas suficientes")));
+                new ReglaDeNegocioException("No hay paradas suficientes")));
         var controlador = CrearControlador(service);
         var dto = new ItineraryGenerationParametersDto(
             2, NivelEsfuerzo.Medio, [TipoActividad.Visita], 1, 1,
             new TimeOnly(9, 0), new TimeOnly(17, 0));
 
-        // Act
-        var resultado = await controlador.GenerarAutomatico(dto);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(
+            () => controlador.GenerarAutomatico(dto));
+        Assert.Equal("No hay paradas suficientes", excepcion.Message);
+    }
 
-        // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
-        Assert.Equal("No hay paradas suficientes",
-            ControllerTestHelper.Propiedad(badRequest.Value, "mensaje"));
+    [Fact]
+    public async Task GenerarAutomatico_CuandoLaCantidadEsInvalida_PropagaReglaDeNegocio()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        service.GenerarItinerarioAutomaticoAsync(Arg.Any<ItineraryGenerationParametersDto>())
+            .Returns(Task.FromException<Itinerario>(
+                new ReglaDeNegocioException("La cantidad total debe ser mayor a cero.")));
+        var controlador = CrearControlador(service);
+        var dto = new ItineraryGenerationParametersDto(
+            0, NivelEsfuerzo.Medio, [TipoActividad.Visita], 1, 1,
+            new TimeOnly(9, 0), new TimeOnly(17, 0));
+
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(
+            () => controlador.GenerarAutomatico(dto));
+        Assert.Equal("La cantidad total debe ser mayor a cero.", excepcion.Message);
     }
 
     [Fact]
@@ -477,43 +502,37 @@ public class ItinerariosControllerTests
     }
 
     [Fact]
-    public async Task CancelarParada_CuandoNoExiste_DevuelveNotFound()
+    public async Task CancelarParada_CuandoNoExiste_PropagaEntidadNoEncontrada()
     {
         // Arrange
         var service = Substitute.For<IItinerarioService>();
         service.ReemplazarParadaCanceladaAsync(Arg.Any<CancelarParadaItinerarioDto>())
             .Returns(Task.FromException<CancelarParadaRespuestaDto>(
-                new KeyNotFoundException("Parada no encontrada")));
+                new EntidadNoEncontradaException("Parada no encontrada")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.CancelarParada(
-            new CancelarParadaItinerarioDto(1, 99));
-
-        // Assert
-        var notFound = Assert.IsType<NotFoundObjectResult>(resultado);
-        Assert.Equal("Parada no encontrada",
-            ControllerTestHelper.Propiedad(notFound.Value, "message"));
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.CancelarParada(
+                new CancelarParadaItinerarioDto(1, 99)));
+        Assert.Equal("Parada no encontrada", excepcion.Message);
     }
 
     [Fact]
-    public async Task CancelarParada_CuandoNoHayAlternativa_DevuelveBadRequest()
+    public async Task CancelarParada_CuandoNoHayAlternativa_PropagaReglaDeNegocio()
     {
         // Arrange
         var service = Substitute.For<IItinerarioService>();
         service.ReemplazarParadaCanceladaAsync(Arg.Any<CancelarParadaItinerarioDto>())
             .Returns(Task.FromException<CancelarParadaRespuestaDto>(
-                new InvalidOperationException("No hay alternativas disponibles")));
+                new ReglaDeNegocioException("No hay alternativas disponibles")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.CancelarParada(
-            new CancelarParadaItinerarioDto(1, 2));
-
-        // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
-        Assert.Equal("No hay alternativas disponibles",
-            ControllerTestHelper.Propiedad(badRequest.Value, "message"));
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(
+            () => controlador.CancelarParada(
+                new CancelarParadaItinerarioDto(1, 2)));
+        Assert.Equal("No hay alternativas disponibles", excepcion.Message);
     }
 
     [Fact]

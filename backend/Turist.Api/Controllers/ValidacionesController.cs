@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Turist.Services.DTOs.Validacion;
 using Turist.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 namespace Turist.Api.Controllers;
 
 /// <summary>
@@ -27,8 +28,7 @@ public class ValidacionesController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<ValidacionResponseDto>>> GetAll()
     {
-        try { return Ok(await _service.GetAllAsync()); }
-        catch (Exception ex) { return StatusCode(500, ex.Message); }
+        return Ok(await _service.GetAllAsync());
     }
 
     /// <summary>
@@ -39,8 +39,7 @@ public class ValidacionesController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ValidacionResponseDto>> GetById(int id)
     {
-        try { return Ok(await _service.GetByIdAsync(id)); }
-        catch (Exception ex) { return NotFound(ex.Message); }
+        return Ok(await _service.GetByIdAsync(id));
     }
 
     /// <summary>
@@ -51,8 +50,8 @@ public class ValidacionesController : ControllerBase
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] ValidacionCreateDto dto)
     {
-        try { await _service.CreateAsync(dto); return Ok(new { mensaje = "Validación creada" }); }
-        catch (Exception ex) { return BadRequest(ex.Message); }
+        await _service.CreateAsync(dto);
+        return Ok(new { mensaje = "Validación creada" });
     }
 
     /// <summary>
@@ -64,8 +63,8 @@ public class ValidacionesController : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<ActionResult> Update(int id, [FromBody] ValidacionCreateDto dto)
     {
-        try { await _service.UpdateAsync(id, dto); return NoContent(); }
-        catch (Exception ex) { return BadRequest(ex.Message); }
+        await _service.UpdateAsync(id, dto);
+        return NoContent();
     }
 
     /// <summary>
@@ -76,8 +75,8 @@ public class ValidacionesController : ControllerBase
     [HttpDelete("{id:int}")]
     public async Task<ActionResult> Delete(int id)
     {
-        try { await _service.DeleteAsync(id); return NoContent(); }
-        catch (Exception ex) { return NotFound(ex.Message); }
+        await _service.DeleteAsync(id);
+        return NoContent();
     }
 
     /// <summary>
@@ -86,24 +85,16 @@ public class ValidacionesController : ControllerBase
     /// <param name="jefeId">Identificador del jefe de operaciones.</param>
     /// <param name="request">Datos de la validación.</param>
     /// <returns>Mensaje de confirmación; 404 si falta un recurso o 400 si la validación no es válida.</returns>
-    [HttpPost("jefes/{jefeId}/validar")]
-    public async Task<ActionResult> ValidarItinerario(int jefeId, [FromBody] ValidacionItinerarioDto request)
-    {
-        try
-        {
-            // Delegamos al servicio pasando el jefeId de la ruta y el DTO
-            await _service.ValidacionJefeDeOperaciones(jefeId, request);
+    ///la clase ya tiene [Authorize(Roles JefeOperaciones)], así que solo un jefe llega hasta aquí, el menor igual 0 deja fuera a la cuenta admin
+   [HttpPost("validar")]
+      public async Task<ActionResult> ValidarItinerario([FromBody] ValidacionItinerarioDto request)
+      {
+          var id = User.FindFirstValue(ClaimTypes.NameIdentifier);
+          if (!int.TryParse(id, out var jefeId) || jefeId <= 0)
+              throw new UnauthorizedAccessException("No se pudo identificar al jefe autenticado.");
 
-            return Ok(new { mensaje = "Validación registrada exitosamente." });
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(new { mensaje = ex.Message });
-        }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(new { mensaje = ex.Message });
-        }
+          await _service.ValidacionJefeDeOperaciones(jefeId, request);
+        return Ok(new { mensaje = "Validación registrada exitosamente." });
     }
     /**
  * Obtiene los itinerarios con su última validación
@@ -113,15 +104,8 @@ public class ValidacionesController : ControllerBase
     public async Task<ActionResult<IEnumerable<ItinerarioParaValidarDto>>>
         GetItinerariosParaValidar()
     {
-        try
-        {
-            var resultado = await _service.ObtenerItinerariosParaValidarAsync();
+        var resultado = await _service.ObtenerItinerariosParaValidarAsync();
 
-            return Ok(resultado);
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { mensaje = ex.Message });
-        }
+        return Ok(resultado);
     }
 }

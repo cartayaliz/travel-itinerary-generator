@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Turist.Services.DTOs.Parada;
 using Turist.Services.Interfaces;
-
+using System.Security.Claims;
 namespace Turist.Api.Controllers;
 
 /// <summary>
@@ -23,7 +23,23 @@ public class ParadasController : ControllerBase
     {
         _paradaService = paradaService;
     }
+    private bool EsJefe() => User.IsInRole("JefeOperaciones");
 
+    private int ObtenerUsuarioId()
+    {
+        var id = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(id, out var usuarioId) || usuarioId <= 0)
+            throw new UnauthorizedAccessException("No se pudo identificar al usuario autenticado.");
+        return usuarioId;
+    }
+
+    // El jefe puede gestionar cualquier parada; el guía, solo las suyas.
+    private async Task<bool> PuedeGestionarAsync(int paradaId)
+    {
+        if (EsJefe()) return true;
+        var parada = await _paradaService.GetByIdAsync(paradaId);
+        return parada.GuiaID == ObtenerUsuarioId();
+    }
     /// <summary>
     /// Obtiene todas las paradas.
     /// </summary>
@@ -31,14 +47,7 @@ public class ParadasController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<ParadaResponseDto>>> GetAll()
     {
-        try
-        {
-            return Ok(await _paradaService.GetAllAsync());
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, ex.Message);
-        }
+        return Ok(await _paradaService.GetAllAsync());
     }
 
     /// <summary>
@@ -49,14 +58,7 @@ public class ParadasController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ParadaResponseDto>> GetById(int id)
     {
-        try
-        {
-            return Ok(await _paradaService.GetByIdAsync(id));
-        }
-        catch (Exception ex)
-        {
-            return NotFound(ex.Message);
-        }
+        return Ok(await _paradaService.GetByIdAsync(id));
     }
 
     /// <summary>
@@ -64,19 +66,13 @@ public class ParadasController : ControllerBase
     /// </summary>
     /// <param name="dto">Datos de la solicitud.</param>
     /// <returns>Mensaje de confirmación; 400 si los datos no son válidos.</returns>
-    [Authorize(Roles = "GuiaTuristico")]
+    [Authorize(Roles = "GuiaTuristico,JefeOperaciones")]
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] ParadaCreateDto dto)
     {
-        try
-        {
-            await _paradaService.CreateAsync(dto);
-            return Ok(new { mensaje = "Parada creada exitosamente" });
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        var datos = EsJefe() ? dto : dto with { GuiaID = ObtenerUsuarioId() };
+        await _paradaService.CreateAsync(datos);
+        return Ok(new { mensaje = "Parada creada exitosamente" });
     }
 
     /// <summary>
@@ -85,19 +81,15 @@ public class ParadasController : ControllerBase
     /// <param name="id">Identificador del recurso.</param>
     /// <param name="dto">Datos de la solicitud.</param>
     /// <returns>204 si se actualizó; 400 si los datos no son válidos.</returns>
-    [Authorize(Roles = "GuiaTuristico")]
+     [Authorize(Roles = "GuiaTuristico,JefeOperaciones")]
     [HttpPut("{id:int}")]
     public async Task<ActionResult> Update(int id, [FromBody] ParadaCreateDto dto)
     {
-        try
-        {
-            await _paradaService.UpdateAsync(id, dto);
-            return NoContent();
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        if (!await PuedeGestionarAsync(id)) return Forbid();
+
+        var datos = EsJefe() ? dto : dto with { GuiaID = ObtenerUsuarioId() };
+        await _paradaService.UpdateAsync(id, datos);
+        return NoContent();
     }
 
     /// <summary>
@@ -105,18 +97,13 @@ public class ParadasController : ControllerBase
     /// </summary>
     /// <param name="id">Identificador del recurso.</param>
     /// <returns>204 si se eliminó; 404 si no existe.</returns>
-    [Authorize(Roles = "GuiaTuristico")]
+    [Authorize(Roles = "GuiaTuristico,JefeOperaciones")]
     [HttpDelete("{id:int}")]
     public async Task<ActionResult> Delete(int id)
     {
-        try
-        {
-            await _paradaService.DeleteAsync(id);
-            return NoContent();
-        }
-        catch (Exception ex)
-        {
-            return NotFound(ex.Message);
-        }
+        if (!await PuedeGestionarAsync(id)) return Forbid();
+
+        await _paradaService.DeleteAsync(id);
+        return NoContent();
     }
 }

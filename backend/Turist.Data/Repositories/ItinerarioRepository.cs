@@ -7,7 +7,11 @@ namespace Turist.Data.Repositories;
 /// <summary>
 /// Repositorio EF Core para los itinerarios.
 /// </summary>
-public class ItinerarioRepository : IItinerarioRepository
+public class ItinerarioRepository
+    : IItinerarioRepository,
+      IItinerarioAsignacionRepository,
+      IItinerarioParadasRepository,
+      IItinerarioValidacionRepository
 {
     private readonly TuristDbContext _context;
 
@@ -170,6 +174,7 @@ public class ItinerarioRepository : IItinerarioRepository
         var itinerarios = await _context.Itinerarios
             .Where(i => i.ItinerarioTuristas
                 .Any(it => it.TuristaID == turistaId))
+            .Include(i => i.Guia)
             .Include(i => i.ItinerarioParadas)
                 .ThenInclude(ip => ip.Parada)
             .ToListAsync();

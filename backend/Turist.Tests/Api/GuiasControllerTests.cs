@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using NSubstitute;
 using Turist.Api.Controllers;
 using Turist.Services.DTOs.Usuario.Guia;
+using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 using Xunit;
 
@@ -36,7 +37,7 @@ public class GuiasControllerTests
     }
 
     [Fact]
-    public async Task GetAll_CuandoElServicioFalla_DevuelveError500()
+    public async Task GetAll_CuandoHayErrorInesperado_PropagaLaExcepcion()
     {
         // Arrange
         var service = Substitute.For<IGuiaService>();
@@ -44,12 +45,8 @@ public class GuiasControllerTests
             Task.FromException<IEnumerable<GuiaResponseDto>>(new Exception("fallo")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.GetAll();
-
-        // Assert
-        var error = Assert.IsType<ObjectResult>(resultado.Result);
-        Assert.Equal(500, error.StatusCode);
+        // Act & Assert
+        await Assert.ThrowsAsync<Exception>(() => controlador.GetAll());
     }
 
     [Fact]
@@ -70,20 +67,18 @@ public class GuiasControllerTests
     }
 
     [Fact]
-    public async Task Create_CuandoElServicioFalla_DevuelveBadRequest()
+    public async Task Create_CuandoHayReglaDeNegocio_PropagaReglaDeNegocio()
     {
         // Arrange
         var service = Substitute.For<IGuiaService>();
         service.CreateAsync(Arg.Any<GuiaCreateDto>()).Returns(
-            Task.FromException(new Exception("El usuario ya existe")));
+            Task.FromException(new ReglaDeNegocioException("El usuario ya existe")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.Create(CrearCreateDto());
-
-        // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
-        Assert.Equal("El usuario ya existe", badRequest.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(
+            () => controlador.Create(CrearCreateDto()));
+        Assert.Equal("El usuario ya existe", excepcion.Message);
     }
 
     [Fact]
@@ -104,21 +99,19 @@ public class GuiasControllerTests
     }
 
     [Fact]
-    public async Task AsignarPaquetesAutorizados_CuandoElServicioFalla_DevuelveBadRequest()
+    public async Task AsignarPaquetesAutorizados_CuandoHayReglaDeNegocio_PropagaReglaDeNegocio()
     {
         // Arrange
         var service = Substitute.For<IGuiaService>();
         service.AsignarPaquetesAutorizadosAsync(
                 Arg.Any<int>(), Arg.Any<List<AsignarPaqueteAGuiaDto>>())
-            .Returns(Task.FromException(new Exception("Paquete inexistente")));
+            .Returns(Task.FromException(new ReglaDeNegocioException("Paquete inexistente")));
         var controlador = CrearControlador(service);
 
-        // Act
-        var resultado = await controlador.AsignarPaquetesAutorizados(
-            1, [new AsignarPaqueteAGuiaDto(99)]);
-
-        // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
-        Assert.Equal("Paquete inexistente", badRequest.Value);
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(
+            () => controlador.AsignarPaquetesAutorizados(
+                1, [new AsignarPaqueteAGuiaDto(99)]));
+        Assert.Equal("Paquete inexistente", excepcion.Message);
     }
 }

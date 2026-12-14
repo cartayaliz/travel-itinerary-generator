@@ -1,18 +1,19 @@
 using Microsoft.AspNetCore.Mvc;
 using Turist.Services.DTOs.Itinerario;
-using Turist.Services.Interfaces;
+using Turist.Services.Interfaces.Itinerarios;
 using Turist.Services.Mappers;
 using Turist.Services.DTOs.Parada;
 using Microsoft.AspNetCore.Authorization;
+
 namespace Turist.Api.Controllers;
 
-using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 /// <summary>
 /// Controlador de gestión de itinerarios.
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class ItinerariosController : ControllerBase
 {
     private readonly IItinerarioService _service;
@@ -25,6 +26,27 @@ public class ItinerariosController : ControllerBase
     {
         _service = service;
     }
+
+    private bool EsJefe() => User.IsInRole("JefeOperaciones");
+
+    private int ObtenerUsuarioId()
+    {
+        var id = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (!int.TryParse(id, out var usuarioId) || usuarioId <= 0)
+            throw new UnauthorizedAccessException("No se pudo identificar al usuario autenticado.");
+
+        return usuarioId;
+    }
+
+    private async Task<bool> PuedeGestionarAsync(int itinerarioId)
+    {
+        if (EsJefe()) return true;
+
+        var itinerario = await _service.GetByIdAsync(itinerarioId);
+        return itinerario.GuiaID == ObtenerUsuarioId();
+    }
+
     /// <summary>
     /// Obtiene todos los itinerarios.
     /// </summary>
@@ -33,8 +55,7 @@ public class ItinerariosController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<ItinerarioResponseDto>>> GetAll()
     {
-        try { return Ok(await _service.GetAllAsync()); }
-        catch (Exception ex) { return StatusCode(500, ex.Message); }
+        return Ok(await _service.GetAllAsync());
     }
 
     /// <summary>
@@ -45,8 +66,7 @@ public class ItinerariosController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ItinerarioResponseDto>> GetById(int id)
     {
-        try { return Ok(await _service.GetByIdAsync(id)); }
-        catch (Exception ex) { return NotFound(ex.Message); }
+        return Ok(await _service.GetByIdAsync(id));
     }
 
     /// <summary>
@@ -57,29 +77,21 @@ public class ItinerariosController : ControllerBase
     [HttpGet("{id:int}/paradas")]
     public async Task<ActionResult<IEnumerable<ParadaResponseDto>>> GetParadas(int id)
     {
-        try
-        {
-            return Ok(await _service.GetParadasAsync(id));
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(ex.Message);
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, ex.Message);
-        }
+        return Ok(await _service.GetParadasAsync(id));
     }
     /// <summary>
     /// Crea un itinerario.
     /// </summary>
     /// <param name="dto">Datos de la solicitud.</param>
     /// <returns>Mensaje de confirmación; 400 si los datos no son válidos.</returns>
+    [Authorize(Roles = "GuiaTuristico,JefeOperaciones")]
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] ItinerarioCreateDto dto)
     {
-        try { await _service.CreateAsync(dto); return Ok(new { mensaje = "Itinerario creado" }); }
-        catch (Exception ex) { return BadRequest(ex.Message); }
+        var datos = EsJefe() ? dto : dto with { GuiaID = ObtenerUsuarioId() };
+
+        await _service.CreateAsync(datos);
+        return Ok(new { mensaje = "Itinerario creado" });
     }
 
     /// <summary>
@@ -87,24 +99,32 @@ public class ItinerariosController : ControllerBase
     /// </summary>
     /// <param name="id">Identificador del recurso.</param>
     /// <param name="dto">Datos de la solicitud.</param>
-    /// <returns>204 si se actualizó; 400 si los datos no son válidos.</returns>
+    /// <returns>204 si se actualizó; 400 si los datos no son válidos; 403 si el itinerario pertenece a otro guía.</returns>
+    [Authorize(Roles = "GuiaTuristico,JefeOperaciones")]
     [HttpPut("{id:int}")]
     public async Task<ActionResult> Update(int id, [FromBody] ItinerarioCreateDto dto)
     {
-        try { await _service.UpdateAsync(id, dto); return NoContent(); }
-        catch (Exception ex) { return BadRequest(ex.Message); }
+        if (!await PuedeGestionarAsync(id)) return Forbid();
+
+        var datos = EsJefe() ? dto : dto with { GuiaID = ObtenerUsuarioId() };
+
+        await _service.UpdateAsync(id, datos);
+        return NoContent();
     }
 
     /// <summary>
     /// Elimina un itinerario.
     /// </summary>
     /// <param name="id">Identificador del recurso.</param>
-    /// <returns>204 si se eliminó; 404 si no existe.</returns>
+    /// <returns>204 si se eliminó; 404 si no existe; 403 si pertenece a otro guía.</returns>
+    [Authorize(Roles = "GuiaTuristico,JefeOperaciones")]
     [HttpDelete("{id:int}")]
     public async Task<ActionResult> Delete(int id)
     {
-        try { await _service.DeleteAsync(id); return NoContent(); }
-        catch (Exception ex) { return NotFound(ex.Message); }
+        if (!await PuedeGestionarAsync(id)) return Forbid();
+
+        await _service.DeleteAsync(id);
+        return NoContent();
     }
     //==============
     // Endpoint para asignar paradas
@@ -114,12 +134,15 @@ public class ItinerariosController : ControllerBase
     /// </summary>
     /// <param name="id">Identificador del recurso.</param>
     /// <param name="dto">Paradas y orden en que se visitan.</param>
-    /// <returns>Mensaje de confirmación; 400 si la asignación no es válida.</returns>
+    /// <returns>Mensaje de confirmación; 400 si la asignación no es válida; 403 si el itinerario pertenece a otro guía.</returns>
+    [Authorize(Roles = "GuiaTuristico,JefeOperaciones")]
     [HttpPost("{id:int}/paradas")]
     public async Task<ActionResult> AsignarParadas(int id, [FromBody] List<AsignarParadaAItinerarioDto> dto)
     {
-        try { await _service.AsignarParadasAsync(id, dto); return Ok(new { mensaje = "Paradas asignadas" }); }
-        catch (Exception ex) { return BadRequest(ex.Message); }
+        if (!await PuedeGestionarAsync(id)) return Forbid();
+
+        await _service.AsignarParadasAsync(id, dto);
+        return Ok(new { mensaje = "Paradas asignadas" });
     }
     //==============
     // Endpoint para asignar paquetes 
@@ -129,12 +152,15 @@ public class ItinerariosController : ControllerBase
     /// </summary>
     /// <param name="id">Identificador del recurso.</param>
     /// <param name="dto">Paquetes a asociar.</param>
-    /// <returns>Mensaje de confirmación; 400 si la asignación no es válida.</returns>
+    /// <returns>Mensaje de confirmación; 400 si la asignación no es válida; 403 si el itinerario pertenece a otro guía.</returns>
+    [Authorize(Roles = "GuiaTuristico,JefeOperaciones")]
     [HttpPost("{id:int}/paquetes")]
     public async Task<ActionResult> AsignarPaquetes(int id, [FromBody] List<AsignarPaqueteAItinerarioDto> dto)
     {
-        try { await _service.AsignarPaquetesAsync(id, dto); return Ok(new { mensaje = "Paquetes asignados" }); }
-        catch (Exception ex) { return BadRequest(ex.Message); }
+        if (!await PuedeGestionarAsync(id)) return Forbid();
+
+        await _service.AsignarPaquetesAsync(id, dto);
+        return Ok(new { mensaje = "Paquetes asignados" });
     }
     //==============
     // Endpoint para asignar turistas 
@@ -144,24 +170,16 @@ public class ItinerariosController : ControllerBase
     /// </summary>
     /// <param name="id">Identificador del recurso.</param>
     /// <param name="dto">Turistas y fecha de incorporación.</param>
-    /// <returns>Mensaje de confirmación; 404 si falta un recurso o 400 si la asignación no es válida.</returns>
+    /// <returns>Mensaje de confirmación; 404 si falta un recurso, 400 si la asignación no es válida o 403 si el itinerario pertenece a otro guía.</returns>
+    [Authorize(Roles = "GuiaTuristico,JefeOperaciones")]
     [HttpPost("{id:int}/turistas")]
     public async Task<ActionResult> AsignarTuristas(int id, [FromBody] List<AsignarTuristaAItinerarioDto> dto)
     {
-        try
-        {
-            // El controlador recibe la petición HTTP y la delega al Service
-            await _service.AsignarTuristasAsync(id, dto);
-            return Ok(new { mensaje = "Turistas asignados exitosamente" });
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(ex.Message);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        if (!await PuedeGestionarAsync(id)) return Forbid();
+
+        // El controlador recibe la petición HTTP y la delega al Service
+        await _service.AsignarTuristasAsync(id, dto);
+        return Ok(new { mensaje = "Turistas asignados exitosamente" });
     }
     //==============
     // Endpoint para generar itinerarios de forma automática 
@@ -171,21 +189,17 @@ public class ItinerariosController : ControllerBase
     /// </summary>
     /// <param name="dto">Parámetros de generación.</param>
     /// <returns>Itinerario generado; 400 si no se puede construir con esos parámetros.</returns>
+    [Authorize(Roles = "GuiaTuristico,JefeOperaciones")]
     [HttpPost("generar-automatico")]
     public async Task<IActionResult> GenerarAutomatico([FromBody] ItineraryGenerationParametersDto dto)
     {
-        try
-        {
-            var itinerarioCreado = await _service.GenerarItinerarioAutomaticoAsync(dto);
+        var datos = EsJefe() ? dto : dto with { GuiaID = ObtenerUsuarioId() };
 
-            var responseDto = ItinerarioMapper.ToResponseDto(itinerarioCreado);
+        var itinerarioCreado = await _service.GenerarItinerarioAutomaticoAsync(datos);
 
-            return Ok(responseDto);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(new { mensaje = ex.Message });
-        }
+        var responseDto = ItinerarioMapper.ToResponseDto(itinerarioCreado);
+
+        return Ok(responseDto);
     }
 
     /// <summary>
@@ -196,15 +210,7 @@ public class ItinerariosController : ControllerBase
     [HttpGet("mis-itinerarios")]
     public async Task<ActionResult<IEnumerable<MiItinerarioDto>>> GetMisItinerarios()
     {
-        var usuarioIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        if (!int.TryParse(usuarioIdClaim, out var turistaId))
-        {
-            return Unauthorized(new
-            {
-                mensaje = "No se pudo identificar al turista autenticado."
-            });
-        }
+        var turistaId = ObtenerUsuarioId();
 
         var itinerarios = await _service.GetByTuristaIdAsync(turistaId);
 
@@ -214,23 +220,15 @@ public class ItinerariosController : ControllerBase
     /// Registra y procesa la cancelación de una parada dentro de un itinerario, sustituyéndola por una alternativa válida.
     /// </summary>
     /// <param name="dto">Información de la parada cancelada y parámetros de búsqueda de alternativas.</param>
-    /// <returns>Respuesta HTTP con el itinerario actualizado o el error correspondiente.</returns>
+    /// <returns>Respuesta HTTP con el itinerario actualizado o el error correspondiente; 403 si el itinerario pertenece a otro guía.</returns>
+    [Authorize(Roles = "GuiaTuristico,JefeOperaciones")]
     [HttpPost("cancelar-parada")]
     public async Task<IActionResult> CancelarParada([FromBody] CancelarParadaItinerarioDto dto)
     {
-        try
-        {
-            var itinerarioActualizado = await _service.ReemplazarParadaCanceladaAsync(dto);
-            return Ok(itinerarioActualizado);
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(new { message = ex.Message });
-        }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(new { message = ex.Message });
-        }
+        if (!await PuedeGestionarAsync(dto.ItinerarioId)) return Forbid();
+
+        var itinerarioActualizado = await _service.ReemplazarParadaCanceladaAsync(dto);
+        return Ok(itinerarioActualizado);
     }
 
     /**
@@ -241,15 +239,7 @@ public class ItinerariosController : ControllerBase
     [HttpGet("mis-itinerarios-guia")]
     public async Task<ActionResult<IEnumerable<ItinerarioResponseDto>>> GetMisItinerariosGuia()
     {
-        var usuarioIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        if (!int.TryParse(usuarioIdClaim, out var guiaId))
-        {
-            return Unauthorized(new
-            {
-                mensaje = "No se pudo identificar al guía autenticado."
-            });
-        }
+        var guiaId = ObtenerUsuarioId();
 
         var itinerarios = await _service.GetByGuiaIdAsync(guiaId);
 

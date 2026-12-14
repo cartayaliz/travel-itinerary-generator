@@ -29,14 +29,7 @@ public class JefesController : ControllerBase
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] JefeCreateDto dto)
     {
-        try
-        {
-            await _service.CreateAsync(dto);
-            return Ok(new { mensaje = "Jefe creado" });
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        await _service.CreateAsync(dto);
+        return Ok(new { mensaje = "Jefe creado" });
     }
 }
