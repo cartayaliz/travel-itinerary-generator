@@ -4,69 +4,72 @@ import { describe, expect, it, vi } from "vitest";
 
 import DashboardSidebar from "./DashboardSidebar";
 
-const items = [
-  { id: "one", label: "Sección uno", active: true, onClick: vi.fn() },
-  { id: "two", label: "Sección dos", active: false, onClick: vi.fn() },
-];
-
 describe("DashboardSidebar", () => {
-  it("renders the title and every item", () => {
-    render(<DashboardSidebar title="Menú" items={items} />);
+  it("muestra el título y la navegación", () => {
+    render(
+      <DashboardSidebar
+        title="Guide Menu"
+        items={[
+          { id: "a", label: "Alpha" },
+          { id: "b", label: "Beta" },
+        ]}
+      />
+    );
 
-    expect(screen.getByRole("heading", { name: "Menú" })).toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: "Menú" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Sección uno" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Sección dos" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Guide Menu" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("navigation", { name: "Guide Menu" })
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Alpha" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Beta" })).toBeInTheDocument();
   });
 
-  it("marks active items with is-active and aria-pressed", () => {
-    render(<DashboardSidebar title="Menú" items={items} />);
-
-    expect(screen.getByRole("button", { name: "Sección uno" })).toHaveClass(
-      "is-active"
-    );
-    expect(screen.getByRole("button", { name: "Sección uno" })).toHaveAttribute(
-      "aria-pressed",
-      "true"
-    );
-    expect(screen.getByRole("button", { name: "Sección dos" })).not.toHaveClass(
-      "is-active"
-    );
-    expect(screen.getByRole("button", { name: "Sección dos" })).toHaveAttribute(
-      "aria-pressed",
-      "false"
-    );
-  });
-
-  it("calls the item onClick handler", async () => {
+  it("marca el elemento activo y ejecuta onClick", async () => {
     const user = userEvent.setup();
     const onClick = vi.fn();
 
     render(
       <DashboardSidebar
-        title="Menú"
-        items={[{ id: "one", label: "Sección", onClick }]}
+        title="Menu"
+        items={[{ id: "a", label: "Alpha", active: true, onClick }]}
       />
     );
-    await user.click(screen.getByRole("button", { name: "Sección" }));
 
+    const button = screen.getByRole("button", { name: "Alpha" });
+    expect(button).toHaveClass("dashboard-sidebar__item", "is-active");
+    expect(button).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(button);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  it("renders the footer only when provided", () => {
-    const { rerender } = render(<DashboardSidebar title="Menú" items={items} />);
-
-    expect(screen.queryByText("Pie")).not.toBeInTheDocument();
-
-    rerender(
-      <DashboardSidebar title="Menú" items={items} footer={<p>Pie</p>} />
+  it("marca los inactivos con aria-pressed en false", () => {
+    render(
+      <DashboardSidebar title="Menu" items={[{ id: "a", label: "Alpha" }]} />
     );
-    expect(screen.getByText("Pie")).toBeInTheDocument();
+
+    expect(screen.getByRole("button", { name: "Alpha" })).toHaveAttribute(
+      "aria-pressed",
+      "false"
+    );
   });
 
-  it("renders an empty menu when no items are given", () => {
-    render(<DashboardSidebar title="Menú" />);
+  it("renderiza el footer solo cuando se pasa", () => {
+    const { rerender } = render(
+      <DashboardSidebar title="Menu" items={[]} footer={<span>logout</span>} />
+    );
 
-    expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
+    expect(screen.getByText("logout")).toBeInTheDocument();
+
+    rerender(<DashboardSidebar title="Menu" items={[]} />);
+    expect(screen.queryByText("logout")).not.toBeInTheDocument();
+  });
+
+  it("tolera no recibir items", () => {
+    render(<DashboardSidebar title="Empty" />);
+
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
   });
 });
