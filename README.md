@@ -40,6 +40,9 @@ La solución está organizada **por capas** con dependencias invertidas detrás 
 Requisitos: .NET 10 SDK, Node.js 20+ y Docker.
 
 ```bash
+# 0. Configuración (solo primera vez): crear el .env en la RAÍZ del repo
+cp .env.example .env    # y rellenar los valores vacíos
+
 # 1. Infraestructura (PostgreSQL + Redis)
 docker compose up -d
 
