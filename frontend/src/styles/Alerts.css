@@ -57,3 +57,9 @@
   color: #92400e;
   border: 1px solid #f59e0b;
 }
+/* Estilo para acciones destructivas (Rojo suave) */
+.alert-danger {
+  background-color: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #f87171;
+}

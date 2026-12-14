@@ -276,13 +276,17 @@ function ValidateItinerariesTab() {
       />
       {deleteId && (
         <ConfirmModal 
-          title="¿Eliminar itinerario?"
-          message="Esta acción no se puede deshacer. ¿Estás seguro de que deseas eliminar este itinerario permanentemente?"
+          title="¿Eliminar itinerario?"          
           confirmText="Sí, eliminar"
           onConfirm={() => handleDelete(deleteId)}
           onCancel={() => setDeleteId(null)}
-          isDestructive={true} // Esto hace que el botón de confirmar sea rojo
-        />
+          isDestructive={true}
+        >
+          <Alerts 
+            mensaje="Esta acción no se puede deshacer. ¿Estás seguro de que deseas eliminar este itinerario permanentemente?"
+            tipo="danger" 
+          />
+        </ConfirmModal>
       )}
     </>
   );
