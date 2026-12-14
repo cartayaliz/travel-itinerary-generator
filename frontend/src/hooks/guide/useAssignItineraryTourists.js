@@ -1,8 +1,12 @@
 import { useState } from "react";
-import { asignarTuristasAItinerario } from "../../services/itinerarioService";
+import {
+    asignarTuristasAItinerario,
+    desasignarTuristasDeItinerario,
+} from "../../services/itinerarioService";
 
 /**
- * Gestiona la asignación de turistas a un itinerario desde el panel del guía.
+ * Gestiona la asignación y desapasignación de turistas a un itinerario
+ * desde el panel del guía.
  */
 export function useAssignItineraryTourists() {
   const [saving, setSaving] = useState(false);
@@ -34,6 +38,27 @@ export function useAssignItineraryTourists() {
     }
   }
 
+  /**
+   * @param {number} itineraryId
+   * @param {Array<number>} touristIds - IDs de turistas a desapasignar.
+   */
+  async function desasignarTuristas(itineraryId, touristIds) {
+    setError("");
+    setSuccess("");
+    setSaving(true);
+
+    try {
+      const response = await desasignarTuristasDeItinerario(itineraryId, touristIds);
+      setSuccess(response?.mensaje || "Turistas desasignados correctamente del itinerario.");
+      return true;
+    } catch (err) {
+      setError(err.message || "No se pudieron desasignar los turistas del itinerario.");
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }
+
   function clearMessages() {
     setError("");
     setSuccess("");
@@ -44,6 +69,7 @@ export function useAssignItineraryTourists() {
     error,
     success,
     assignTourists,
+    desasignarTuristas,
     clearMessages,
   };
 }
