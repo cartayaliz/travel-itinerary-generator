@@ -658,6 +658,72 @@ public class ItinerariosControllerTests
     }
 
     [Fact]
+    public async Task DesasignarTuristas_CuandoElServicioResponde_DevuelveOk()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        service.DesasignarTuristasAsync(1, Arg.Any<List<int>>())
+            .Returns(Task.CompletedTask);
+        var controlador = CrearControladorJefe(service);
+
+        // Act
+        var resultado = await controlador.DesasignarTuristas(1, [10, 11]);
+
+        // Assert
+        var ok = Assert.IsType<OkObjectResult>(resultado);
+        await service.Received(1).DesasignarTuristasAsync(1, Arg.Is<List<int>>(
+            ids => ids.SequenceEqual(new[] { 10, 11 })));
+    }
+
+    [Fact]
+    public async Task DesasignarTuristas_CuandoNoEnvíaIds_DevuelveBadRequest()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        var controlador = CrearControladorJefe(service);
+
+        // Act
+        var resultado = await controlador.DesasignarTuristas(1, []);
+
+        // Assert
+        Assert.IsType<BadRequestObjectResult>(resultado);
+        await service.DidNotReceive().DesasignarTuristasAsync(
+            Arg.Any<int>(), Arg.Any<List<int>>());
+    }
+
+    [Fact]
+    public async Task DesasignarTuristas_CuandoNoExisteElItinerario_PropagaEntidadNoEncontrada()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        service.DesasignarTuristasAsync(Arg.Any<int>(), Arg.Any<List<int>>())
+            .Returns(Task.FromException(new EntidadNoEncontradaException("Itinerario no encontrado")));
+        var controlador = CrearControladorJefe(service);
+
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.DesasignarTuristas(99, [10]));
+        Assert.Equal("Itinerario no encontrado", excepcion.Message);
+    }
+
+    [Fact]
+    public async Task DesasignarTuristas_CuandoElItinerarioEsDeOtroGuia_DevuelveForbid()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        service.GetByIdAsync(2).Returns(Task.FromResult(CrearDto(2) with { GuiaID = 2 }));
+        var controlador = CrearControlador(service);
+
+        // Act
+        var resultado = await controlador.DesasignarTuristas(2, [10]);
+
+        // Assert
+        Assert.IsType<ForbidResult>(resultado);
+        await service.DidNotReceive().DesasignarTuristasAsync(
+            Arg.Any<int>(), Arg.Any<List<int>>());
+    }
+
+    [Fact]
     public async Task CancelarParada_CuandoElItinerarioEsDeOtroGuia_DevuelveForbid()
     {
         // Arrange

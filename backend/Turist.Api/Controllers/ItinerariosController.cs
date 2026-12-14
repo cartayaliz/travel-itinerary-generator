@@ -182,6 +182,27 @@ public class ItinerariosController : ControllerBase
         return Ok(new { mensaje = "Turistas asignados exitosamente" });
     }
     //==============
+    // Endpoint para desapasignar turistas
+    //==============
+    /// <summary>
+    /// Elimina la asignación de los turistas indicados de un itinerario.
+    /// </summary>
+    /// <param name="id">Identificador del itinerario.</param>
+    /// <param name="turistaIds">Identificadores de los turistas a desapasignar.</param>
+    /// <returns>Mensaje de confirmación; 404 si el itinerario no existe; 403 si pertenece a otro guía.</returns>
+    [Authorize(Roles = "GuiaTuristico,JefeOperaciones")]
+    [HttpDelete("{id:int}/turistas")]
+    public async Task<ActionResult> DesasignarTuristas(int id, [FromBody] List<int> turistaIds)
+    {
+        if (!await PuedeGestionarAsync(id)) return Forbid();
+
+        if (turistaIds == null || !turistaIds.Any())
+            return BadRequest(new { mensaje = "Debes indicar al menos un ID de turista." });
+
+        await _service.DesasignarTuristasAsync(id, turistaIds);
+        return Ok(new { mensaje = "Turistas desasignados exitosamente" });
+    }
+    //==============
     // Endpoint para generar itinerarios de forma automática 
     //==============
     /// <summary>

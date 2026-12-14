@@ -127,6 +127,23 @@ public class ItinerarioRepository
         await _context.Itinerario_Turistas.AddRangeAsync(turistas);
         await _context.SaveChangesAsync();
     }
+
+    /// <inheritdoc/>
+    public async Task DesasignarTuristasAsync(int itinerarioId, List<int> turistaIds)
+    {
+        if (!turistaIds.Any()) return;
+
+        var relaciones = await _context.Itinerario_Turistas
+            .Where(it => it.ItinerarioID == itinerarioId
+                      && turistaIds.Contains(it.TuristaID))
+            .ToListAsync();
+
+        if (relaciones.Any())
+        {
+            _context.Itinerario_Turistas.RemoveRange(relaciones);
+            await _context.SaveChangesAsync();
+        }
+    }
     //==============
     // Obtiene todos los itinerarios, incluyendo sus paradas y la información detallada de cada parada.
     //==============

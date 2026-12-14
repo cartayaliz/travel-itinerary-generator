@@ -9,6 +9,7 @@ import CreateActivityTab from "../../components/guide/CreateActivityTab";
 import ProfileTab from "../../components/guide/ProfileTab";
 import AssignTouristPackageForm from "../../components/guide/AssignTouristPackageForm";
 import AssignItineraryTouristForm from "../../components/guide/AssignItineraryTouristForm";
+import UnassignItineraryTouristForm from "../../components/guide/UnassignItineraryTouristForm";
 import Alerts from "../../components/ui/Alerts";
 import { useGuideItineraries } from "../../hooks/guide/useGuideItineraries";
 
@@ -85,6 +86,10 @@ function GuideDashboard() {
 
       {activeTab === "Assign Tourists" && (
         <AssignItineraryTouristForm itineraries={itineraries} />
+      )}
+
+      {activeTab === "Unassign Tourists" && (
+        <UnassignItineraryTouristForm itineraries={itineraries} />
       )}
     </DashboardLayout>
   );
