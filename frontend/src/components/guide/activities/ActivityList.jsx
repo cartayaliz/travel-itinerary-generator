@@ -1,7 +1,12 @@
+import { useState } from "react";
 import Button from "../../ui/Button";
+import ConfirmModal from "../../ui/ConfirmModal";
+import Alerts from "../../ui/Alerts";
 import { TIPO_PARADA } from "../../../hooks/guide/useGuideActivities";
 
 function ActivityList({ activities = [], loading, deletingId, onDelete }) {
+    const [stopToDelete, setStopToDelete] = useState(null);
+
     if (loading) {
         return <p>Loading stops...</p>;
     }
@@ -11,6 +16,7 @@ function ActivityList({ activities = [], loading, deletingId, onDelete }) {
     }
 
     return (
+        <>
         <div className="itinerary-list">
             {activities.map((item) => {
                 const stopId = item.paradaID ?? item.ParadaID;
@@ -60,12 +66,31 @@ function ActivityList({ activities = [], loading, deletingId, onDelete }) {
                             texto={isDeleting ? "Deleting..." : "Delete"}
                             className="btn-delete"
                             disabled={isDeleting}
-                            onClick={() => onDelete(stopId)}
+                            onClick={() => setStopToDelete(stopId)}
                         />
                     </article>
                 );
             })}
         </div>
+        {stopToDelete !== null && (
+            <ConfirmModal
+                title="¿Eliminar parada?"
+                confirmText="Sí, eliminar"
+                isDestructive={true}
+                onCancel={() => setStopToDelete(null)}
+                onConfirm={() => {
+                    const id = stopToDelete;
+                    setStopToDelete(null);
+                    onDelete(id);
+                }}
+            >
+                <Alerts
+                    mensaje="Esta acción eliminará la parada permanentemente y no se puede deshacer."
+                    tipo="danger"
+                />
+            </ConfirmModal>
+        )}
+    </>
     );
 }
 
