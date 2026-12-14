@@ -28,7 +28,7 @@ public class TuristasController : ControllerBase
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] TuristaCreateDto dto)
     {
-        await _service.CreateAsync(dto);
+        await _service.CreateAsync(dto with { GrupoID = null });
         return Ok(new { mensaje = "Turista creado" });
     }
     /// <summary>

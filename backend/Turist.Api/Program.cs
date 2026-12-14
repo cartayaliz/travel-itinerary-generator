@@ -13,6 +13,7 @@ using Turist.Services.Interfaces.Itinerarios;
 using Turist.Services.Security;
 using Turist.Services.Services;
 using Turist.Services.Services.Itinerarios;
+using Microsoft.AspNetCore.RateLimiting;
 
 // Carga las variables del archivo .env antes de configurar la aplicación.
 DotNetEnv.Env.Load("../../.env");
@@ -124,7 +125,11 @@ builder.Services.AddScoped<IValidacionRepository, ValidacionRepository>();
 builder.Services.AddScoped<IValoracionRepository, ValoracionRepository>();
 builder.Services.AddScoped<ITuristaRepository, TuristaRepository>();
 builder.Services.AddScoped<IGuiaRepository, GuiaRepository>();
-builder.Services.AddScoped<IReporteRepository, ReporteRepository>();
+builder.Services.AddScoped<IReporteRepository>(sp => new ReporteRepository(
+    sp.GetRequiredService<IReporteActividadRepository>(),
+    sp.GetRequiredService<IReporteItinerarioRepository>(),
+    sp.GetRequiredService<IReporteValoracionRepository>(),
+    sp.GetRequiredService<IReporteComparacionRepository>()));
 builder.Services.AddScoped<IReporteActividadRepository, ReporteActividadRepository>();
 builder.Services.AddScoped<IReporteItinerarioRepository, ReporteItinerarioRepository>();
 builder.Services.AddScoped<IReporteValoracionRepository, ReporteValoracionRepository>();
@@ -185,7 +190,11 @@ builder.Services.AddCors(options =>
 // 8. Controladores y OpenAPI
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
-
+builder.Services.AddRateLimiter(o =>
+ {
+     o.RejectionStatusCode = 429;
+     o.AddFixedWindowLimiter("login", l => { l.PermitLimit = 5; l.Window = TimeSpan.FromMinutes(1); });
+ });
 var app = builder.Build();
 
 // 9. Pipeline HTTP
@@ -196,7 +205,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("AllowFrontend");
-
+app.UseRateLimiter();
 // Los errores de negocio se traducen a HTTP una sola vez aquí (patrón de mapeo
 // de excepciones); los controladores no necesitan bloques try/catch.
 app.UseMiddleware<ExceptionMiddleware>();
