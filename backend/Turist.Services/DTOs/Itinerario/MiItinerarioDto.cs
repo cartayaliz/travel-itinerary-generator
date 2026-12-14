@@ -20,11 +20,12 @@ public record ParadaEnItinerarioDto(
 /// <param name="FechaCreacion">Fecha en que se creó el itinerario.</param>
 /// <param name="GuiaID">Identificador del guía responsable.</param>
 /// <param name="Paradas">Paradas del itinerario en orden de recorrido.</param>
+/// <param name="GuiaNombre">Nombre del guía que creó el itinerario, si se conoce.</param>
 public record MiItinerarioDto(
     int ItinerarioID,
     string Nombre,
     DateTime FechaCreacion,
     int GuiaID,
     List<ParadaEnItinerarioDto> Paradas,
-    string? GuiaNombre = null   // nombre del guía que creó el itinerario
+    string? GuiaNombre = null
 );
