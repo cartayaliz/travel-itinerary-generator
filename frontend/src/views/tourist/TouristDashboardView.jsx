@@ -1,6 +1,4 @@
 
-import { useState } from "react";
-
 import { cerrarSesion } from "../../services/sessionService";
 import { obtenerMisItinerarios } from "../../services/turistaService";
 import DashboardLayout from "../../components/dashboard/DashboardLayout";

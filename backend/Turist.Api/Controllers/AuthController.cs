@@ -5,7 +5,7 @@ using Turist.Services.Interfaces;
 using Turist.Services.DTOs.Auth;
 using Turist.Services.Security;
 using Microsoft.AspNetCore.Authorization;
-Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
 namespace Turist.Api.Controllers
 {
     /// <summary>

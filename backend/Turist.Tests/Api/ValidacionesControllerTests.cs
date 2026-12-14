@@ -192,7 +192,7 @@ public class ValidacionesControllerTests
         var controlador = CrearControlador(service);
 
         // Act
-        var resultado = await controlador.ValidarItinerario(2, dto);
+        var resultado = await controlador.ValidarItinerario(dto);
 
         // Assert
         Assert.IsType<OkObjectResult>(resultado);
@@ -211,7 +211,7 @@ public class ValidacionesControllerTests
 
         // Act & Assert
         var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
-            () => controlador.ValidarItinerario(2,
+            () => controlador.ValidarItinerario(
                 new ValidacionItinerarioDto(
                     EstadoValidacion.Aprobado, new DateTime(2026, 1, 10),
                     "Todo correcto", 99)));
@@ -230,7 +230,7 @@ public class ValidacionesControllerTests
 
         // Act & Assert
         var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(
-            () => controlador.ValidarItinerario(2,
+            () => controlador.ValidarItinerario(
                 new ValidacionItinerarioDto(
                     EstadoValidacion.Rechazado, new DateTime(2026, 1, 10),
                     "Duplicada", 1)));

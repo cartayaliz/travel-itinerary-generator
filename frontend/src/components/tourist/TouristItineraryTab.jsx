@@ -1,6 +1,6 @@
 
 import Alerts from "../ui/Alerts";
-import ExportButton from "../components"
+import ExportButton from "../../components/ExportButton"
 import { useTouristItinerary } from "../../hooks/tourist/useTouristItinerary";
 
 const EFFORT_CLASSES = {
