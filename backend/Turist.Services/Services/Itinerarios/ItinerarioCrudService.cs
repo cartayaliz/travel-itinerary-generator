@@ -101,7 +101,7 @@ public class ItinerarioCrudService : IItinerarioCrudService
 
         itinerario.FueEditadoPorGuia = true;
 
-        // Borramos las validaciones anteriores para que vuelva a estar Pendiente
+        // Borramos las validaciones anteriores para que vuelva a estar EnRevision
         await _validacionRepository.EliminarValidacionesPorItinerarioIdAsync(id);
 
         await _repository.UpdateAsync(itinerario);

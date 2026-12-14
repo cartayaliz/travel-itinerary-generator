@@ -16,7 +16,7 @@ public class ItinerarioServiceTests
 {
     private static ItinerarioResponseDto CrearDto(int id = 1) =>
         new(id, "Ruta 1", OrigenItinerario.Manual, new DateTime(2026, 1, 1),
-            1, "Guía 1", 2, 1, 1, 0, 2, "Pendiente", "", false);
+            1, "Guía 1", 2, 1, 1, 0, 2, "EnRevision", "", false);
 
     private sealed record Fachada(
         IItinerarioCrudService Crud,
