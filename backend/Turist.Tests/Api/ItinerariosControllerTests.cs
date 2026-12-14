@@ -567,4 +567,158 @@ public class ItinerariosControllerTests
         Assert.Contains("No se pudo identificar", excepcion.Message);
         await service.DidNotReceive().GetByGuiaIdAsync(Arg.Any<int>());
     }
+
+    // ==========================================
+    // Autorización por propiedad e identidad del claim
+    // ==========================================
+
+    [Fact]
+    public async Task Update_CuandoElItinerarioEsDeOtroGuia_DevuelveForbid()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        service.GetByIdAsync(2).Returns(Task.FromResult(CrearDto(2) with { GuiaID = 2 }));
+        var controlador = CrearControlador(service);
+
+        // Act
+        var resultado = await controlador.Update(2, CrearCreateDto());
+
+        // Assert
+        Assert.IsType<ForbidResult>(resultado);
+        await service.DidNotReceive().UpdateAsync(
+            Arg.Any<int>(), Arg.Any<ItinerarioCreateDto>());
+    }
+
+    [Fact]
+    public async Task Delete_CuandoElItinerarioEsDeOtroGuia_DevuelveForbid()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        service.GetByIdAsync(2).Returns(Task.FromResult(CrearDto(2) with { GuiaID = 2 }));
+        var controlador = CrearControlador(service);
+
+        // Act
+        var resultado = await controlador.Delete(2);
+
+        // Assert
+        Assert.IsType<ForbidResult>(resultado);
+        await service.DidNotReceive().DeleteAsync(Arg.Any<int>());
+    }
+
+    [Fact]
+    public async Task AsignarParadas_CuandoElItinerarioEsDeOtroGuia_DevuelveForbid()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        service.GetByIdAsync(2).Returns(Task.FromResult(CrearDto(2) with { GuiaID = 2 }));
+        var controlador = CrearControlador(service);
+
+        // Act
+        var resultado = await controlador.AsignarParadas(2, [new(1, 1)]);
+
+        // Assert
+        Assert.IsType<ForbidResult>(resultado);
+        await service.DidNotReceive().AsignarParadasAsync(
+            Arg.Any<int>(), Arg.Any<List<AsignarParadaAItinerarioDto>>());
+    }
+
+    [Fact]
+    public async Task AsignarPaquetes_CuandoElItinerarioEsDeOtroGuia_DevuelveForbid()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        service.GetByIdAsync(2).Returns(Task.FromResult(CrearDto(2) with { GuiaID = 2 }));
+        var controlador = CrearControlador(service);
+
+        // Act
+        var resultado = await controlador.AsignarPaquetes(2, [new(1)]);
+
+        // Assert
+        Assert.IsType<ForbidResult>(resultado);
+        await service.DidNotReceive().AsignarPaquetesAsync(
+            Arg.Any<int>(), Arg.Any<List<AsignarPaqueteAItinerarioDto>>());
+    }
+
+    [Fact]
+    public async Task AsignarTuristas_CuandoElItinerarioEsDeOtroGuia_DevuelveForbid()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        service.GetByIdAsync(2).Returns(Task.FromResult(CrearDto(2) with { GuiaID = 2 }));
+        var controlador = CrearControlador(service);
+
+        // Act
+        var resultado = await controlador.AsignarTuristas(
+            2, [new(10, new DateTime(2026, 1, 5))]);
+
+        // Assert
+        Assert.IsType<ForbidResult>(resultado);
+        await service.DidNotReceive().AsignarTuristasAsync(
+            Arg.Any<int>(), Arg.Any<List<AsignarTuristaAItinerarioDto>>());
+    }
+
+    [Fact]
+    public async Task CancelarParada_CuandoElItinerarioEsDeOtroGuia_DevuelveForbid()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        service.GetByIdAsync(2).Returns(Task.FromResult(CrearDto(2) with { GuiaID = 2 }));
+        var controlador = CrearControlador(service);
+
+        // Act
+        var resultado = await controlador.CancelarParada(
+            new CancelarParadaItinerarioDto(2, 1));
+
+        // Assert
+        Assert.IsType<ForbidResult>(resultado);
+        await service.DidNotReceive().ReemplazarParadaCanceladaAsync(
+            Arg.Any<CancelarParadaItinerarioDto>());
+    }
+
+    [Fact]
+    public async Task Update_CuandoElItinerarioEsDelGuia_DevuelveNoContentYFuerzaSuIdentificador()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        service.GetByIdAsync(1).Returns(Task.FromResult(CrearDto(1)));
+        var dto = CrearCreateDto() with { GuiaID = 99 };
+        var controlador = CrearControlador(service);
+
+        // Act
+        var resultado = await controlador.Update(1, dto);
+
+        // Assert
+        Assert.IsType<NoContentResult>(resultado);
+        await service.Received(1).UpdateAsync(1, dto with { GuiaID = 1 });
+    }
+
+    [Fact]
+    public async Task Create_ComoGuia_FuerzaSuIdentificador()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        var dto = CrearCreateDto() with { GuiaID = 99 };
+        var controlador = CrearControlador(service);
+
+        // Act
+        await controlador.Create(dto);
+
+        // Assert
+        await service.Received(1).CreateAsync(dto with { GuiaID = 1 });
+    }
+
+    [Fact]
+    public async Task Create_ComoJefe_RespetaElGuiaIndicado()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        var dto = CrearCreateDto() with { GuiaID = 99 };
+        var controlador = CrearControladorJefe(service);
+
+        // Act
+        await controlador.Create(dto);
+
+        // Assert
+        await service.Received(1).CreateAsync(dto);
+    }
 }
