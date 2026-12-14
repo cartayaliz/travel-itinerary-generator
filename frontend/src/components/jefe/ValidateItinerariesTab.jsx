@@ -6,8 +6,11 @@ import {
   obtenerItinerariosParaValidar,
   validarItinerarioComoJefe,
 } from "../../services/validacionesService";
+import { eliminarItinerario } from "../../services/itinerarioService";
 import ItineraryModal from "./ItineraryModal";
 import CancelStopModal from "./CancelStopModal";
+import ConfirmModal from "../ui/ConfirmModal";
+
 
 function ValidateItinerariesTab() {
 
@@ -19,12 +22,13 @@ function ValidateItinerariesTab() {
   const [exitoMsg, setExitoMsg] = useState("");
   const [tipoExito, setTipoExito] = useState("exito"); // <--- NUEVO ESTADO
   const [selectedItinerary, setSelectedItinerary] = useState(null);
-
+  const [deleteId, setDeleteId] = useState(null);
   const [stopToManage, setStopToManage] = useState(null);
 
   // Función auxiliar que se usa cuando recargas la lista (sin poner el loading en true)
   const refrescarLista = async () => {
     try {
+
       const lista = await obtenerItinerariosParaValidar();
       setItinerarios(lista);
     } catch (error) {
@@ -110,6 +114,24 @@ function ValidateItinerariesTab() {
     return fechaB - fechaA; // Orden descendente
   });
 
+    // Para eliminar un itinerario
+  const handleDelete = async (id) => {
+    setErrorMsg("");
+    setExitoMsg("");
+    
+    try {
+      await eliminarItinerario(id);
+      setExitoMsg(`Itinerario #${id} eliminado correctamente.`);
+      setTipoExito("exito");
+      setDeleteId(null); // Cierra el modal
+      await refrescarLista(); // Recarga la lista
+    } catch (error) {
+      console.error("Error al eliminar itinerario:", error);
+      setErrorMsg(error.message || "No se pudo eliminar el itinerario.");
+      setDeleteId(null); 
+    }
+  };
+
   return (
     <>
       <header className="main-header">
@@ -184,6 +206,13 @@ function ValidateItinerariesTab() {
                     onClick={() => setStopToManage(it)} 
                     className="btn-primary"
                   />
+                  <div style={{ marginLeft: "auto" }}>
+                    <Button 
+                      texto="Delete" 
+                      onClick={() => setDeleteId(it.id)} 
+                      className="btn-delete" 
+                    />
+                  </div>
                 </div>
 
                 {puedeValidar && (
@@ -227,6 +256,7 @@ function ValidateItinerariesTab() {
                           )
                         }
                       />
+                      
                     </div>
                   </div>
                 )}
@@ -244,6 +274,16 @@ function ValidateItinerariesTab() {
         onClose={() => setStopToManage(null)}
         onSuccess={() => refrescarLista()} 
       />
+      {deleteId && (
+        <ConfirmModal 
+          title="¿Eliminar itinerario?"
+          message="Esta acción no se puede deshacer. ¿Estás seguro de que deseas eliminar este itinerario permanentemente?"
+          confirmText="Sí, eliminar"
+          onConfirm={() => handleDelete(deleteId)}
+          onCancel={() => setDeleteId(null)}
+          isDestructive={true} // Esto hace que el botón de confirmar sea rojo
+        />
+      )}
     </>
   );
 }
