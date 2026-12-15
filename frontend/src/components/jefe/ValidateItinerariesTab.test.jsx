@@ -8,6 +8,7 @@ import {
   obtenerItinerariosParaValidar,
   validarItinerarioComoJefe,
 } from "../../services/validacionesService";
+import { eliminarItinerario } from "../../services/itinerarioService";
 
 vi.mock("../../services/validacionesService", async (importOriginal) => {
   const actual = await importOriginal();
@@ -17,6 +18,10 @@ vi.mock("../../services/validacionesService", async (importOriginal) => {
     validarItinerarioComoJefe: vi.fn(),
   };
 });
+
+vi.mock("../../services/itinerarioService", () => ({
+  eliminarItinerario: vi.fn(),
+}));
 
 vi.mock("./ItineraryModal", () => ({
   default: () => <div>itinerary-modal</div>,
@@ -39,6 +44,7 @@ const itinerarioEnRevision = {
 beforeEach(() => {
   obtenerItinerariosParaValidar.mockReset();
   validarItinerarioComoJefe.mockReset();
+  vi.mocked(eliminarItinerario).mockReset();
   obtenerItinerariosParaValidar.mockResolvedValue([itinerarioEnRevision]);
 });
 
@@ -153,5 +159,61 @@ describe("ValidateItinerariesTab", () => {
     await screen.findByText("Ruta Norte");
 
     expect(screen.getByText(/Editado por el Guía/)).toBeInTheDocument();
+  });
+
+  it("elimina un itinerario tras confirmarlo", async () => {
+    const user = userEvent.setup();
+    vi.mocked(eliminarItinerario).mockResolvedValue({});
+
+    render(<ValidateItinerariesTab />);
+    await screen.findByText("Ruta Norte");
+
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    expect(
+      await screen.findByRole("heading", { name: "¿Eliminar itinerario?" })
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Sí, eliminar" }));
+
+    expect(eliminarItinerario).toHaveBeenCalledWith(7);
+    expect(
+      await screen.findByText("Itinerario #7 eliminado correctamente.")
+    ).toBeInTheDocument();
+    expect(obtenerItinerariosParaValidar).toHaveBeenCalledTimes(2);
+  });
+
+  it("muestra el error si eliminar falla y cierra el modal", async () => {
+    const user = userEvent.setup();
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(eliminarItinerario).mockRejectedValue(new Error("No se pudo"));
+
+    render(<ValidateItinerariesTab />);
+    await screen.findByText("Ruta Norte");
+
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await screen.findByRole("heading", { name: "¿Eliminar itinerario?" });
+    await user.click(screen.getByRole("button", { name: "Sí, eliminar" }));
+
+    expect(await screen.findByText("No se pudo")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "¿Eliminar itinerario?" })
+    ).not.toBeInTheDocument();
+    errorSpy.mockRestore();
+  });
+
+  it("permite cancelar la eliminación", async () => {
+    const user = userEvent.setup();
+
+    render(<ValidateItinerariesTab />);
+    await screen.findByText("Ruta Norte");
+
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await screen.findByRole("heading", { name: "¿Eliminar itinerario?" });
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+
+    expect(
+      screen.queryByRole("heading", { name: "¿Eliminar itinerario?" })
+    ).not.toBeInTheDocument();
+    expect(eliminarItinerario).not.toHaveBeenCalled();
   });
 });
