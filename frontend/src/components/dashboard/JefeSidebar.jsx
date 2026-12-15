@@ -39,14 +39,14 @@ function JefeSidebar({ activeTab, onTabChange, onLogout }) {
 
         {
             id: "package",
-            label: "Package",
+            label: "Packages",
             active: activeTab === "package",
             onClick: () => onTabChange("package"),
         },
 
         {
             id: "category",
-            label: "Category",
+            label: "Categories",
             active: activeTab === "category",
             onClick: () => onTabChange("category"),
         },

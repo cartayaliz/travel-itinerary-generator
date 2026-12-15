@@ -8,6 +8,10 @@ import {
   crearPaquete,
   eliminarPaquete,
 } from "../../services/paqueteService";
+import {
+  obtenerTodosLosItinerarios,
+  asignarPaquetesAItinerario,
+} from "../../services/itinerarioService";
 
 vi.mock("../../services/paqueteService", () => ({
   obtenerTodosLosPaquetes: vi.fn(),
@@ -15,9 +19,19 @@ vi.mock("../../services/paqueteService", () => ({
   eliminarPaquete: vi.fn(),
 }));
 
+vi.mock("../../services/itinerarioService", () => ({
+  obtenerTodosLosItinerarios: vi.fn(),
+  asignarPaquetesAItinerario: vi.fn(),
+}));
+
 const paquetesMock = [
   { paqueteID: 1, nombre: "Habana Vieja", destino: "La Habana" },
   { paqueteID: 2, nombre: "Valle de Viñales", destino: "Pinar del Río" },
+];
+
+const itinerariosMock = [
+  { itinerarioID: 10, nombre: "Circuito Histórico" },
+  { itinerarioID: 11, nombre: "Ruta Natural" },
 ];
 
 beforeEach(() => {
@@ -26,6 +40,8 @@ beforeEach(() => {
   vi.mocked(obtenerTodosLosPaquetes).mockResolvedValue(paquetesMock);
   vi.mocked(crearPaquete).mockResolvedValue({});
   vi.mocked(eliminarPaquete).mockResolvedValue({});
+  vi.mocked(obtenerTodosLosItinerarios).mockResolvedValue(itinerariosMock);
+  vi.mocked(asignarPaquetesAItinerario).mockResolvedValue({});
 });
 
 describe("PackageTab", () => {
@@ -37,12 +53,20 @@ describe("PackageTab", () => {
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Package Name")).toBeInTheDocument();
     expect(screen.getByLabelText("Destination")).toBeInTheDocument();
-    expect(
-      screen.getAllByRole("button", { name: "Create Package" }).length
-    ).toBeGreaterThanOrEqual(1);
+
+    const createButtons = screen.getAllByRole("button", {
+      name: "Create Package",
+    });
+    expect(createButtons).toHaveLength(2);
+    expect(createButtons[0]).toBeDisabled();
+    expect(createButtons[1]).toBeEnabled();
+
     expect(
       screen.getByRole("button", { name: "Delete Package" })
-    ).toBeInTheDocument();
+    ).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: "Assign Package" })
+    ).toBeEnabled();
   });
 
   it("valida que nombre y destino estén completos al crear", async () => {
@@ -230,7 +254,9 @@ describe("PackageTab", () => {
 
     await waitFor(() => expect(eliminarPaquete).toHaveBeenCalledWith("2"));
     expect(
-      await screen.findByText('Paquete "Valle de Viñales" eliminado correctamente.')
+      await screen.findByText(
+        'Paquete "Valle de Viñales" eliminado correctamente.'
+      )
     ).toBeInTheDocument();
     expect(obtenerTodosLosPaquetes).toHaveBeenCalledTimes(2);
   });
@@ -265,5 +291,62 @@ describe("PackageTab", () => {
     await user.click(deleteSubmitBtn);
 
     expect(await screen.findByText("Tiene itinerarios")).toBeInTheDocument();
+  });
+
+  it("cambia a modo asignar, carga itinerarios y paquetes y asigna el paquete", async () => {
+    const user = userEvent.setup();
+    render(<PackageTab />);
+
+    await user.click(screen.getByRole("button", { name: "Assign Package" }));
+
+    const selectItinerario = await screen.findByLabelText(
+      "Select an Itinerary"
+    );
+    const selectPaquete = await screen.findByLabelText("Select a Package");
+
+    await waitFor(() => {
+      expect(selectItinerario).toHaveValue("10");
+      expect(selectPaquete).toHaveValue("1");
+    });
+
+    await user.selectOptions(selectItinerario, "11");
+    await user.selectOptions(selectPaquete, "2");
+
+    const [, assignSubmitBtn] = screen.getAllByRole("button", {
+      name: "Assign Package",
+    });
+    await user.click(assignSubmitBtn);
+
+    await waitFor(() =>
+      expect(asignarPaquetesAItinerario).toHaveBeenCalledWith("11", [
+        { PaqueteID: 2 },
+      ])
+    );
+    expect(
+      await screen.findByText(
+        'Paquete "Valle de Viñales" asignado al itinerario "Ruta Natural".'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it("muestra error si falla asignar un paquete", async () => {
+    const user = userEvent.setup();
+    vi.mocked(asignarPaquetesAItinerario).mockRejectedValueOnce(
+      new Error("Guía no autorizado")
+    );
+
+    render(<PackageTab />);
+
+    await user.click(screen.getByRole("button", { name: "Assign Package" }));
+    await screen.findByLabelText("Select an Itinerary");
+
+    const [, assignSubmitBtn] = screen.getAllByRole("button", {
+      name: "Assign Package",
+    });
+    await user.click(assignSubmitBtn);
+
+    expect(
+      await screen.findByText("Guía no autorizado")
+    ).toBeInTheDocument();
   });
 });
