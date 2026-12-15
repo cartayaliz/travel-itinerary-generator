@@ -67,7 +67,7 @@ public class ItinerarioCrudServiceTests
         Assert.Equal("Guía 1", resultado[0].NombreGuia);
         Assert.All(resultado, i =>
         {
-            Assert.Equal("Pendiente", i.Estado);
+            Assert.Equal("EnRevision", i.Estado);
             Assert.Equal(string.Empty, i.Observaciones);
         });
         Assert.Null(resultado[1].NombreGuia);

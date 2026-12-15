@@ -245,7 +245,7 @@ public class ValidacionesControllerTests
         var itinerarios = new[]
         {
             new ItinerarioParaValidarDto(1, "Ruta 1", 1, "Guía 1",
-                "Pendiente", "", new DateTime(2026, 1, 1), false)
+                "EnRevision", "", new DateTime(2026, 1, 1), false)
         };
         service.ObtenerItinerariosParaValidarAsync().Returns(
             Task.FromResult<IEnumerable<ItinerarioParaValidarDto>>(itinerarios));

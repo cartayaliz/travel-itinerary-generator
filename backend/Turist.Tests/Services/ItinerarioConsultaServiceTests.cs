@@ -53,7 +53,7 @@ public class ItinerarioConsultaServiceTests
         var unico = Assert.Single(resultado);
         Assert.Equal(1, unico.ItinerarioID);
         Assert.Equal("Guía 1", unico.NombreGuia);
-        Assert.Equal("Pendiente", unico.Estado);
+        Assert.Equal("EnRevision", unico.Estado);
     }
 
     [Fact]

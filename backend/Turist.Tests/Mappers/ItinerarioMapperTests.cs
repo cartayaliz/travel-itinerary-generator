@@ -148,7 +148,7 @@ public class ItinerarioMapperTests
     }
 
     [Fact]
-    public void ToResponseDto_SinValidaciones_DevuelvePendiente()
+    public void ToResponseDto_SinValidaciones_DevuelveEnRevision()
     {
         // Arrange
         var itinerario = CrearItinerario(conValidacion: false);
@@ -157,7 +157,7 @@ public class ItinerarioMapperTests
         var dto = ItinerarioMapper.ToResponseDto(itinerario);
 
         // Assert
-        Assert.Equal("Pendiente", dto.Estado);
+        Assert.Equal("EnRevision", dto.Estado);
         Assert.Equal("", dto.Observaciones);
     }
 
