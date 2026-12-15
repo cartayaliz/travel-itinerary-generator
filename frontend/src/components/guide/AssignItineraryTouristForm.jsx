@@ -100,6 +100,18 @@ function AssignItineraryTouristForm({
     return userName ? `${nombre} (${userName})` : nombre;
   }
 
+  /** Nombre visible del grupo actual de un turista, o null si no tiene. */
+  function buscarNombreGrupo(grupoId) {
+    if (grupoId === null || grupoId === undefined || grupoId === "") return null;
+    const grupo = groups.find(
+      (g) => String(g.grupoID ?? g.GrupoID) === String(grupoId)
+    );
+    if (!grupo) return null;
+    return (
+      grupo.nombre ?? grupo.Nombre ?? `Group #${grupo.grupoID ?? grupo.GrupoID}`
+    );
+  }
+
   function toggleTourist(id) {
     setValidationError("");
     setSelectedIds((prev) =>
@@ -316,6 +328,9 @@ function AssignItineraryTouristForm({
             )}
             {filtrados.map((turista) => {
               const id = turista.usuarioID ?? turista.UsuarioID;
+              const nombreGrupoActual = buscarNombreGrupo(
+                turista.grupoID ?? turista.GrupoID
+              );
               return (
                 <label
                   key={`tourist-${id}`}
@@ -328,6 +343,9 @@ function AssignItineraryTouristForm({
                     style={{ marginRight: "0.5rem" }}
                   />
                   {etiquetaTurista(turista)}
+                  <small style={{ opacity: 0.7 }}>
+                    {nombreGrupoActual ? ` — ${nombreGrupoActual}` : " — no group"}
+                  </small>
                 </label>
               );
             })}
@@ -339,8 +357,22 @@ function AssignItineraryTouristForm({
           label="Travel group"
           value={groupChoice}
           onChange={(event) => {
-            setGroupChoice(event.target.value);
+            const valor = event.target.value;
+            setGroupChoice(valor);
             setValidationError("");
+            // Elegir un grupo existente añade todos sus miembros a la
+            // selección: asignar el grupo es asignar a su gente de golpe.
+            if (valor && valor !== NUEVO_GRUPO) {
+              const ids = tourists
+                .filter(
+                  (turista) =>
+                    String(turista.grupoID ?? turista.GrupoID ?? "") === valor
+                )
+                .map((turista) => turista.usuarioID ?? turista.UsuarioID);
+              if (ids.length > 0) {
+                setSelectedIds((prev) => [...new Set([...prev, ...ids])]);
+              }
+            }
           }}
           options={groupOptions}
         />
