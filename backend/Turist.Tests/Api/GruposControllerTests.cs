@@ -1,3 +1,5 @@
+using System.Reflection;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NSubstitute;
 using Turist.Api.Controllers;
@@ -173,5 +175,59 @@ public class GruposControllerTests
         var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
             () => controlador.Delete(99));
         Assert.Equal("Grupo no encontrado", excepcion.Message);
+    }
+
+    [Fact]
+    public async Task ReemplazarMiembros_CuandoElServicioResponde_DevuelveOk()
+    {
+        // Arrange
+        var service = Substitute.For<IGrupoService>();
+        var dto = new GrupoMiembrosDto([4, 5]);
+        service.ReemplazarMiembrosAsync(1, dto.TuristaIds).Returns(Task.CompletedTask);
+        var controlador = CrearControlador(service);
+
+        // Act
+        var resultado = await controlador.ReemplazarMiembros(1, dto);
+
+        // Assert
+        Assert.IsType<OkObjectResult>(resultado);
+        await service.Received(1).ReemplazarMiembrosAsync(1, dto.TuristaIds);
+    }
+
+    [Fact]
+    public async Task ReemplazarMiembros_CuandoNoExiste_PropagaEntidadNoEncontrada()
+    {
+        // Arrange
+        var service = Substitute.For<IGrupoService>();
+        service.ReemplazarMiembrosAsync(99, Arg.Any<List<int>>()).Returns(
+            Task.FromException(new EntidadNoEncontradaException("Grupo no encontrado.")));
+        var controlador = CrearControlador(service);
+
+        // Act & Assert
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(
+            () => controlador.ReemplazarMiembros(99, new GrupoMiembrosDto([4])));
+        Assert.Equal("Grupo no encontrado.", excepcion.Message);
+    }
+
+    [Fact]
+    public void Mutaciones_SoloPermitenLosRolesGuiaYJefe()
+    {
+        // Arrange
+        var tipo = typeof(GruposController);
+        var metodos = new[]
+        {
+            tipo.GetMethod(nameof(GruposController.Create))!,
+            tipo.GetMethod(nameof(GruposController.Update))!,
+            tipo.GetMethod(nameof(GruposController.Delete))!,
+            tipo.GetMethod(nameof(GruposController.ReemplazarMiembros))!,
+        };
+
+        // Act & Assert
+        foreach (var metodo in metodos)
+        {
+            var atributo = metodo.GetCustomAttribute<AuthorizeAttribute>();
+            Assert.NotNull(atributo);
+            Assert.Equal("JefeOperaciones,GuiaTuristico", atributo!.Roles);
+        }
     }
 }

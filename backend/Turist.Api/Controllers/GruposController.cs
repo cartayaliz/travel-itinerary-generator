@@ -50,7 +50,7 @@ public class GruposController : ControllerBase
     /// </summary>
     /// <param name="dto">Datos de la solicitud.</param>
     /// <returns>Mensaje de confirmación; 400 si los datos no son válidos.</returns>
-    [Authorize(Roles = "JefeOperaciones")]
+    [Authorize(Roles = "JefeOperaciones,GuiaTuristico")]
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] GrupoCreateDto dto)
     {
@@ -64,7 +64,7 @@ public class GruposController : ControllerBase
     /// <param name="id">Identificador del recurso.</param>
     /// <param name="dto">Datos de la solicitud.</param>
     /// <returns>204 si se actualizó; 400 si los datos no son válidos.</returns>
-    [Authorize(Roles = "JefeOperaciones")]
+    [Authorize(Roles = "JefeOperaciones,GuiaTuristico")]
     [HttpPut("{id:int}")]
     public async Task<ActionResult> Update(int id, [FromBody] GrupoCreateDto dto)
     {
@@ -73,11 +73,27 @@ public class GruposController : ControllerBase
     }
 
     /// <summary>
-    /// Elimina un grupo.
+    /// Reemplaza los miembros del grupo: los indicados entran (aunque
+    /// estuvieran en otro grupo) y los actuales que falten quedan sin grupo.
+    /// </summary>
+    /// <param name="id">Identificador del grupo.</param>
+    /// <param name="dto">Nueva lista completa de miembros.</param>
+    /// <returns>Mensaje de confirmación; 404 si el grupo o un turista no existe.</returns>
+    [Authorize(Roles = "JefeOperaciones,GuiaTuristico")]
+    [HttpPut("{id:int}/turistas")]
+    public async Task<ActionResult> ReemplazarMiembros(
+        int id, [FromBody] GrupoMiembrosDto dto)
+    {
+        await _service.ReemplazarMiembrosAsync(id, dto.TuristaIds);
+        return Ok(new { mensaje = "Miembros del grupo actualizados exitosamente" });
+    }
+
+    /// <summary>
+    /// Elimina un grupo; solo si no tiene miembros.
     /// </summary>
     /// <param name="id">Identificador del recurso.</param>
-    /// <returns>204 si se eliminó; 404 si no existe.</returns>
-    [Authorize(Roles = "JefeOperaciones")]
+    /// <returns>204 si se eliminó; 404 si no existe; 400 si tiene miembros.</returns>
+    [Authorize(Roles = "JefeOperaciones,GuiaTuristico")]
     [HttpDelete("{id:int}")]
     public async Task<ActionResult> Delete(int id)
     {
