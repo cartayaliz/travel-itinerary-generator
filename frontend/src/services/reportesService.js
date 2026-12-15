@@ -67,8 +67,9 @@ export const obtenerSatisfaccionEsfuerzo = () =>
   apiFetch("/reportes/satisfaccion-esfuerzo");
 
 /**
- * Obtiene los itinerarios validados por un jefe de operaciones específico.
- * @param {number} jefeId
+ * Obtiene los itinerarios validados por el nombre de usuario
+ * único del jefe de operaciones.
+ * @param {string} userName
  * @returns {Promise<Array<{
  *   itinerarioID: number,
  *   nombreItinerario: string,
@@ -77,13 +78,16 @@ export const obtenerSatisfaccionEsfuerzo = () =>
  *   observaciones: string,
  *   estadoValidacion: string
  * }>>}
- * @throws {Error} Si `jefeId` es vacío o nulo.
+ * @throws {Error} Si userName es vacío o nulo.
  */
-export const obtenerItinerariosValidadosPorJefe = (jefeId) => {
-  if (jefeId === undefined || jefeId === null || jefeId === "") {
-    throw new Error("El identificador del jefe de operaciones es obligatorio.");
+export const obtenerItinerariosValidadosPorJefe = (userName) => {
+  if (typeof userName !== "string" || !userName.trim()) {
+    throw new Error("El nombre de usuario del jefe de operaciones es obligatorio.");
   }
-  return apiFetch(`/reportes/jefe/${encodeURIComponent(jefeId)}/itinerarios-validados`);
+
+  return apiFetch(
+    `/reportes/jefe/itinerarios-validados?userName=${encodeURIComponent(userName.trim())}`
+  );
 };
 
 /**

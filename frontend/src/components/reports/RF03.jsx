@@ -2,22 +2,22 @@ import { useState, useEffect, useMemo } from "react";
 import BarGraph from "../charts/BarGraph";
 import Alerts from "../ui/Alerts";
 import ExportButton from "../ExportButton";
-import { obtenerItinerariosValidadosPorJefe } from "../../services/reportesService";
-import "./Reports.css";
+import SortableTable from "./SortableTable";
 
-/**
- * @typedef {Object} ItinerarioValidadoJefe
- * @property {number} itinerarioID - Identificador del itinerario.
- * @property {string} nombreItinerario - Nombre del itinerario.
- * @property {string} fechaCreacion - Fecha de creación del itinerario.
- * @property {string} fechaValidacion - Fecha de validación por el Jefe de Operaciones.
- * @property {string} observaciones - Observaciones o revisiones emitidas.
- * @property {string} estadoValidacion - Estado de validación del itinerario.
- */
+import {
+  obtenerItinerariosValidadosPorJefe,
+} from "../../services/reportesService";
+
+import { obtenerJefes } from "../../services/jefeService";
+
+import { suscribirseASesion } from "../../services/sessionService";
+import "./Reports.css";
 
 function formatearFecha(fecha) {
   if (!fecha) return "—";
+
   const parsed = new Date(fecha);
+
   return Number.isNaN(parsed.getTime())
     ? String(fecha)
     : parsed.toLocaleDateString();
@@ -25,29 +25,113 @@ function formatearFecha(fecha) {
 
 function obtenerClaseEstado(estado) {
   const normalizado = String(estado ?? "").trim().toLowerCase();
+
   if (
-    normalizado.includes("approved")
+    normalizado.includes("approved") ||
+    normalizado.includes("aprobado")
   ) {
     return "approved";
   }
+
+  if (
+    normalizado.includes("rejected") ||
+    normalizado.includes("rechazado")
+  ) {
+    return "rejected";
+  }
+
   return "pending";
 }
 
-function RF03()
-{
-    const [jefeIdInput, setJefeIdInput] = useState("1");
-  const [jefeIdActivo, setJefeIdActivo] = useState("1");
+function RF03() {
+  const [userNameActual, setUserNameActual] = useState(
+    () => localStorage.getItem("userName") || ""
+  );
 
-  /** @type {[ItinerarioValidadoJefe[], Function]} */
+  const [jefes, setJefes] = useState([]);
+  const [jefeSeleccionado, setJefeSeleccionado] = useState(
+    () => localStorage.getItem("userName") || ""
+  );
+
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadingJefes, setLoadingJefes] = useState(true);
   const [mensajeError, setMensajeError] = useState(null);
+  const [actualizacion, setActualizacion] = useState(0);
 
+  // Detectar cambios en la sesión.
   useEffect(() => {
-    let mounted = true;
+    const actualizarUsuario = () => {
+      const nuevoUserName = localStorage.getItem("userName") || "";
+
+      setUserNameActual(nuevoUserName);
+      setJefeSeleccionado(nuevoUserName);
+    };
+
+    const cancelarSuscripcion = suscribirseASesion(actualizarUsuario);
+
+    return cancelarSuscripcion;
+  }, []);
+
+  // Obtener todos los jefes de operaciones.
+  useEffect(() => {
+    let cancelado = false;
+
+    const cargarJefes = async () => {
+      setLoadingJefes(true);
+
+      try {
+        const resultado = await obtenerJefes();
+
+        if (!cancelado) {
+          const lista = Array.isArray(resultado) ? resultado : [];
+
+          setJefes(lista);
+
+          const usuarioActual = localStorage.getItem("userName") || "";
+
+          setJefeSeleccionado((seleccionActual) => {
+            if (
+              lista.some((jefe) => jefe.userName === seleccionActual)
+            ) {
+              return seleccionActual;
+            }
+
+            if (
+              lista.some((jefe) => jefe.userName === usuarioActual)
+            ) {
+              return usuarioActual;
+            }
+
+            return lista[0]?.userName || "";
+          });
+        }
+      } catch (err) {
+        if (!cancelado) {
+          setMensajeError(
+            err.message || "Could not load Operations Managers."
+          );
+        }
+      } finally {
+        if (!cancelado) {
+          setLoadingJefes(false);
+        }
+      }
+    };
+
+    cargarJefes();
+
+    return () => {
+      cancelado = true;
+    };
+  }, []);
+
+  // Consultar las validaciones del jefe seleccionado.
+  useEffect(() => {
+    let cancelado = false;
 
     const cargarReporte = async () => {
-      if (!jefeIdActivo) {
+      if (!jefeSeleccionado) {
         setData([]);
         setLoading(false);
         return;
@@ -57,42 +141,59 @@ function RF03()
       setMensajeError(null);
 
       try {
-        const resultado = await obtenerItinerariosValidadosPorJefe(jefeIdActivo);
-        if (mounted) {
+        const resultado =
+          await obtenerItinerariosValidadosPorJefe(jefeSeleccionado);
+
+        if (!cancelado) {
           setData(Array.isArray(resultado) ? resultado : []);
         }
       } catch (err) {
-        if (mounted) {
-          setMensajeError(err.message || "Error loading validation audit report.");
+        if (!cancelado) {
+          setData([]);
+          setMensajeError(
+            err.message || "Error loading validation audit report."
+          );
         }
       } finally {
-        if (mounted) {
+        if (!cancelado) {
           setLoading(false);
         }
       }
     };
 
     cargarReporte();
+
     return () => {
-      mounted = false;
+      cancelado = true;
     };
-  }, [jefeIdActivo]);
+  }, [jefeSeleccionado, actualizacion]);
 
-  const handleBuscar = (e) => {
-    e.preventDefault();
-    const limpio = String(jefeIdInput).trim();
-    if (!limpio) {
-      setMensajeError("Please enter a valid Operations Chief ID.");
-      return;
-    }
-    setJefeIdActivo(limpio);
-  };
+  // Escuchar nuevas validaciones.
+  useEffect(() => {
+    const actualizarReporte = () => {
+      setActualizacion((valor) => valor + 1);
+    };
 
-  // Agrupa cuántos itinerarios aparecen por estado de validación para el gráfico
+    window.addEventListener(
+      "validacionActualizada",
+      actualizarReporte
+    );
+
+    return () => {
+      window.removeEventListener(
+        "validacionActualizada",
+        actualizarReporte
+      );
+    };
+  }, []);
+
+  // Datos del gráfico.
   const chartData = useMemo(() => {
     const conteoPorEstado = data.reduce((acc, item) => {
       const estado = item.estadoValidacion || "Unspecified";
+
       acc[estado] = (acc[estado] || 0) + 1;
+
       return acc;
     }, {});
 
@@ -102,119 +203,158 @@ function RF03()
     }));
   }, [data]);
 
-return(
-  <div id="Reporte3">
-    <div className="report-card">
-      <div className="section-header">
-        <h2>RF-03: Validation Audit </h2>
-        <p style={{ color: "#666", marginBottom: "1rem" }}>
-          Reviews and observations issued by the Operations Manager on itineraries and visits.
-        </p>
+  // Columnas de la tabla.
+  const columns = useMemo(
+    () => [
+      {
+        key: "itinerarioID",
+        label: "ID",
+        type: "number",
+      },
+      {
+        key: "nombreItinerario",
+        label: "Itinerary",
+        type: "text",
+        sortValue: (row) =>
+          row.nombreItinerario || `Itinerary #${row.itinerarioID}`,
+        render: (row) =>
+          row.nombreItinerario || `Itinerary #${row.itinerarioID}`,
+      },
+      {
+        key: "fechaCreacion",
+        label: "Created",
+        type: "date",
+        render: (row) => formatearFecha(row.fechaCreacion),
+      },
+      {
+        key: "fechaValidacion",
+        label: "Validated",
+        type: "date",
+        render: (row) => formatearFecha(row.fechaValidacion),
+      },
+      {
+        key: "observaciones",
+        label: "Observations",
+        type: "text",
+        sortValue: (row) => row.observaciones || "",
+        render: (row) => row.observaciones || "—",
+      },
+      {
+        key: "estadoValidacion",
+        label: "Status",
+        type: "text",
+        sortValue: (row) => row.estadoValidacion || "",
+        render: (row) => (
+          <span
+            className={`status ${obtenerClaseEstado(
+              row.estadoValidacion
+            )}`}
+          >
+            {row.estadoValidacion || "Pending"}
+          </span>
+        ),
+      },
+    ],
+    []
+  );
 
-        <ExportButton
-                elementId="Reporte3"
-                fileName="Validation-Audit.pdf"
-              />
+  return (
+    <div id="Reporte3">
+      <div className="report-card">
+        <div className="section-header">
+          <h2>RF-03: Validation Audit</h2>
 
-      </div>
-      <form
-        onSubmit={handleBuscar}
-        style={{
-          display: "flex",
-          gap: "0.75rem",
-          alignItems: "center",
-          marginBottom: "1.25rem",
-          flexWrap: "wrap",
-        }}
-      >
-        <label htmlFor="jefeIdInput" style={{ fontWeight: 600 }}>
-          Operations Manager ID:
-        </label>
-        <input
-          id="jefeIdInput"
-          type="number"
-          min="1"
-          value={jefeIdInput}
-          onChange={(e) => setJefeIdInput(e.target.value)}
-          placeholder="e.g. 1"
+          <p style={{ color: "#666", marginBottom: "1rem" }}>
+            Reviews and observations issued by the Operations Manager
+            on itineraries and visits.
+          </p>
+
+          <ExportButton
+            elementId="Reporte3"
+            fileName="Validation-Audit.pdf"
+          />
+        </div>
+
+        {/* Selector de jefe */}
+        <div
           style={{
-            padding: "8px 12px",
-            borderRadius: "6px",
-            border: "1px solid #ccc",
-            width: "120px",
+            display: "flex",
+            gap: "0.75rem",
+            alignItems: "center",
+            marginBottom: "1.25rem",
+            flexWrap: "wrap",
           }}
-        />
-        <button type="submit" className="btn-primary">
-          Search
-        </button>
-      </form>
-      {loading && <p>Loading validation audit report...</p>}
-      <Alerts mensaje={mensajeError} />
-      {!loading && !mensajeError && (
-      <>
-      <table className="reports-table" style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-        <thead>
-          <tr style={{ borderBottom: "2px solid #ddd" }}>
-            <th style={{ padding: "10px" }}>ID</th>
-            <th style={{ padding: "10px" }}>Itinerary</th>
-            <th style={{ padding: "10px" }}>Created</th>
-            <th style={{ padding: "10px" }}>Validated</th>
-            <th style={{ padding: "10px" }}>Observations</th>
-            <th style={{ padding: "10px" }}>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.length === 0 ? (
-                <tr>
-                  <td colSpan="6" style={{ padding: "10px", textAlign: "center" }}>
-                    No validation records found for Operations Manager #{jefeIdActivo}.
-                  </td>
-                </tr>
-              ) : (
-                data.map((row) => {
-                  const statusClass = obtenerClaseEstado(row.estadoValidacion);
+        >
+          <label
+            htmlFor="jefeSeleccionado"
+            style={{ fontWeight: 600 }}
+          >
+            Operations Manager:
+          </label>
 
-                  return (
-                    <tr
-                      key={row.itinerarioID}
-                      style={{ borderBottom: "1px solid #eee" }}
-                    >
-                      <td style={{ padding: "10px" }}>{row.itinerarioID}</td>
-                      <td style={{ padding: "10px" }}>
-                        {row.nombreItinerario || `Itinerary #${row.itinerarioID}`}
-                      </td>
-                      <td style={{ padding: "10px" }}>
-                        {formatearFecha(row.fechaCreacion)}
-                      </td>
-                      <td style={{ padding: "10px" }}>
-                        {formatearFecha(row.fechaValidacion)}
-                      </td>
-                      <td style={{ padding: "10px" }}>
-                        {row.observaciones || "—"}
-                      </td>
-                      <td style={{ padding: "10px" }}>
-                        <span className={`status ${statusClass}`}>
-                          {row.estadoValidacion || "Pending"}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-        </tbody>
-      </table>
-      {chartData.length > 0 && (
-            <div style={{ marginTop: "2rem", height: "350px" }}>
-              <BarGraph
-                data={chartData}
-                title={`Itineraries by Validation Status (Operations Manager #${jefeIdActivo})`}
-              />
-            </div>
-          )}
-        </>
-      )}
+          <select
+            id="jefeSeleccionado"
+            value={jefeSeleccionado}
+            onChange={(e) => setJefeSeleccionado(e.target.value)}
+            disabled={loadingJefes || jefes.length === 0}
+          >
+            {loadingJefes && (
+              <option value="">Loading managers...</option>
+            )}
+
+            {!loadingJefes && jefes.length === 0 && (
+              <option value="">No managers available</option>
+            )}
+
+            {jefes.map((jefe) => (
+              <option
+                key={jefe.usuarioID}
+                value={jefe.userName}
+              >
+                {jefe.nombre} ({jefe.userName})
+                {jefe.userName === userNameActual ? " - You" : ""}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => setActualizacion((valor) => valor + 1)}
+            disabled={loading || !jefeSeleccionado}
+          >
+            Refresh
+          </button>
+        </div>
+
+        {loading && <p>Loading validation audit report...</p>}
+
+        <Alerts mensaje={mensajeError} />
+
+        {!loading && !mensajeError && (
+          <>
+            <SortableTable
+              columns={columns}
+              data={data}
+              rowKey={(row) =>
+                `${row.itinerarioID}-${row.fechaValidacion}-${row.estadoValidacion}`
+              }
+              emptyMessage={`No validation records found for ${jefeSeleccionado}.`}
+            />
+
+            {chartData.length > 0 && (
+              <div style={{ marginTop: "2rem", height: "350px" }}>
+                <BarGraph
+                  data={chartData}
+                  title={`Itineraries by Validation Status (${jefeSeleccionado})`}
+                />
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </div>
-  </div>
-    );
+  );
 }
+
 export default RF03;

@@ -29,6 +29,13 @@ public interface IReporteService
     Task<IEnumerable<ReporteItinerariosPorRevisorDto>> GetItinerariosValidadosPorJefeAsync(int jefeId);
 
     /// <summary>
+    /// Obtiene los itinerarios validados por el nombre de usuario del jefe de operaciones.
+    /// </summary>
+    /// <param name="userName">Nombre de usuario único del jefe.</param>
+    /// <returns>Itinerarios validados por el jefe.</returns>
+    Task<IEnumerable<ReporteItinerariosPorRevisorDto>> GetItinerariosValidadosPorJefeUserNameAsync(string userName);
+
+    /// <summary>
     /// Obtiene la satisfacción promedio agrupada por nivel de esfuerzo.
     /// </summary>
     /// <returns>Satisfacción por nivel de esfuerzo.</returns>

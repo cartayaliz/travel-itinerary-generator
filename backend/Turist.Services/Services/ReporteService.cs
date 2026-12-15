@@ -42,12 +42,18 @@ public class ReporteService : ReporteServiceBase, IReporteService
             ReporteMapper.ToActividadesUsadas);
 
     /// <inheritdoc/>
-    public Task<IEnumerable<ReporteItinerariosPorRevisorDto>>
-        GetItinerariosValidadosPorJefeAsync(int jefeId) =>
+    public Task<IEnumerable<ReporteItinerariosPorRevisorDto>> GetItinerariosValidadosPorJefeAsync(int jefeId) =>
         ObtenerReporteAsync(
             $"validados:{jefeId}",
             () => Repository.GetItinerariosValidadosByJefeIdAsync(jefeId),
             ReporteMapper.ToItinerariosValidados);
+
+    /// <inheritdoc/>
+    public Task<IEnumerable<ReporteItinerariosPorRevisorDto>> GetItinerariosValidadosPorJefeUserNameAsync(string userName) =>
+    ObtenerReporteAsync(
+        $"validados-usuario:{userName.Trim().ToLowerInvariant()}",
+        () => Repository.GetItinerariosValidadosByJefeUserNameAsync(userName),
+        ReporteMapper.ToItinerariosValidados);
 
     /// <inheritdoc/>
     public Task<IEnumerable<ReporteSatisfaccionEsfuerzoDto>> GetSatisfaccionPorEsfuerzoAsync() =>

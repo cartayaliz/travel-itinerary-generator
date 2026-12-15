@@ -67,4 +67,31 @@ public class ReporteItinerarioRepository : IReporteItinerarioRepository
             })
             .ToListAsync();
     }
+    /// <summary>
+    /// REPORTE 3: Obtiene los itinerarios validados por el nombre de usuario
+    /// de un jefe de operaciones.
+    /// </summary>
+    public async Task<IEnumerable<ReporteItinerarioRevisor>>
+        GetItinerariosValidadosByJefeUserNameAsync(string userName)
+    {
+        if (string.IsNullOrWhiteSpace(userName))
+            throw new ArgumentException(
+                "El nombre de usuario del jefe es obligatorio.",
+                nameof(userName));
+
+        var nombreUsuario = userName.Trim();
+
+        return await _context.Validaciones
+            .Where(v => v.Jefe.UserName == nombreUsuario)
+            .Select(v => new ReporteItinerarioRevisor
+            {
+                ItinerarioID = v.Itinerario.ItinerarioID,
+                NombreItinerario = v.Itinerario.Nombre,
+                FechaCreacion = v.Itinerario.FechaCreacion,
+                FechaValidacion = v.FechaValidacion,
+                Observaciones = v.Observaciones,
+                EstadoValidacion = v.Estado.ToString()
+            })
+            .ToListAsync();
+    }
 }

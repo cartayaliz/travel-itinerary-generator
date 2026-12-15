@@ -145,7 +145,7 @@ public class ItinerariosController : ControllerBase
         return Ok(new { mensaje = "Paradas asignadas" });
     }
     //==============
-    // Endpoint para asignar paquetes 
+    // Endpoint para asignar paquetes
     //==============
     /// <summary>
     /// Asigna paquetes turísticos al itinerario.
@@ -163,7 +163,7 @@ public class ItinerariosController : ControllerBase
         return Ok(new { mensaje = "Paquetes asignados" });
     }
     //==============
-    // Endpoint para asignar turistas 
+    // Endpoint para asignar turistas
     //==============
     /// <summary>
     /// Asigna turistas al itinerario.
@@ -203,7 +203,7 @@ public class ItinerariosController : ControllerBase
         return Ok(new { mensaje = "Turistas desasignados exitosamente" });
     }
     //==============
-    // Endpoint para generar itinerarios de forma automática 
+    // Endpoint para generar itinerarios de forma automática
     //==============
     /// <summary>
     /// Genera un itinerario automáticamente con los parámetros indicados.

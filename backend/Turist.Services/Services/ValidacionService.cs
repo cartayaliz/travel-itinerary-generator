@@ -4,6 +4,7 @@ using Turist.Services.DTOs.Validacion;
 using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 using Turist.Domain.Enums;
+using Microsoft.Extensions.Caching.Distributed;
 
 namespace Turist.Services.Services;
 
@@ -15,21 +16,27 @@ public class ValidacionService
     : CrudServiceBase<Validacion, ValidacionCreateDto, ValidacionResponseDto>,
       IValidacionService
 {
+    private readonly IValidacionRepository _validacionRepository;
     private readonly IItinerarioRepository _ItinerarioRepository;
     private readonly IItinerarioValidacionRepository _itinerarioValidaciones;
+    private readonly IDistributedCache _cache;
 
     /// <summary>Inicializa una nueva instancia de <see cref="ValidacionService"/>.</summary>
     /// <param name="repository">Repositorio de validaciones.</param>
     /// <param name="ItinerarioRepository">Repositorio de itinerarios, para el flujo del jefe.</param>
     /// <param name="itinerarioValidaciones">Repositorio de itinerarios con sus validaciones (ISP).</param>
+    /// <param name="cache">Caché distribuida utilizada para invalidar los reportes.</param>
     public ValidacionService(
         IValidacionRepository repository,
         IItinerarioRepository ItinerarioRepository,
-        IItinerarioValidacionRepository itinerarioValidaciones)
+        IItinerarioValidacionRepository itinerarioValidaciones,
+        IDistributedCache cache)
         : base(repository)
     {
+        _validacionRepository = repository;
         _ItinerarioRepository = ItinerarioRepository;
         _itinerarioValidaciones = itinerarioValidaciones;
+        _cache = cache;
     }
 
     /// <inheritdoc/>
@@ -65,10 +72,13 @@ public class ValidacionService
     public async Task ValidacionJefeDeOperaciones(int JefeID, ValidacionItinerarioDto dto)
     {
         // Obtenemos el itinerario
-        var itinerario = await _itinerarioValidaciones.GetByIdWithValidacionesAsync(dto.ItinerarioID);
+        var itinerario = await _itinerarioValidaciones
+            .GetByIdWithValidacionesAsync(dto.ItinerarioID);
+
         if (itinerario == null)
         {
-            throw new EntidadNoEncontradaException("El itinerario especificado no existe.");
+            throw new EntidadNoEncontradaException(
+                "El itinerario especificado no existe.");
         }
 
         // Verificamos el estado actual
@@ -78,9 +88,10 @@ public class ValidacionService
 
         if (ultimaValidacion != null &&
             (ultimaValidacion.Estado == EstadoValidacion.Aprobado ||
-            ultimaValidacion.Estado == EstadoValidacion.Rechazado))
+             ultimaValidacion.Estado == EstadoValidacion.Rechazado))
         {
-            throw new ReglaDeNegocioException($"El itinerario ya se encuentra en estado '{ultimaValidacion.Estado}' y no puede ser modificado.");
+            throw new ReglaDeNegocioException(
+                $"El itinerario ya se encuentra en estado '{ultimaValidacion.Estado}' y no puede ser modificado.");
         }
 
         // Guardamos la nueva validación
@@ -92,11 +103,27 @@ public class ValidacionService
             JefeID = JefeID,
             FechaValidacion = DateTime.UtcNow
         };
+
         await Repository.AddAsync(nuevaValidacion);
 
         // Quitamos la marca de editado porque el Jefe ya lo revisó
         itinerario.FueEditadoPorGuia = false;
+
         await _ItinerarioRepository.UpdateAsync(itinerario);
+
+        // Invalidamos la caché del reporte por ID
+        await _cache.RemoveAsync($"reportes:validados:{JefeID}");
+
+        // Obtenemos el UserName del jefe para invalidar la nueva caché de RF03
+        var userName = await _validacionRepository.ObtenerUserNameJefeAsync(JefeID);
+
+        if (!string.IsNullOrWhiteSpace(userName))
+        {
+            var claveUsuario = userName.Trim().ToLowerInvariant();
+
+            await _cache.RemoveAsync(
+                $"reportes:validados-usuario:{claveUsuario}");
+        }
     }
 
     /// <inheritdoc/>
