@@ -202,9 +202,16 @@ export async function asignarParadasAItinerario(itinerarioId, paradasDto) {
  *
  * @param {number} itinerarioId - Identificador del itinerario.
  * @param {Array<Object>} turistasDto - Lista de AsignarTuristaAItinerarioDto.
+ * @param {{grupoId?: number, nombreGrupo?: string}} [grupo] - Grupo de viaje
+ *   opcional. Si se omite, el backend asigna un grupo automático con el
+ *   nombre del itinerario.
  * @returns {Promise<{mensaje: string}>}
  */
-export async function asignarTuristasAItinerario(itinerarioId, turistasDto) {
+export async function asignarTuristasAItinerario(
+  itinerarioId,
+  turistasDto,
+  grupo = {}
+) {
   const id = normalizarIdPositivo(
     itinerarioId,
     "El identificador del itinerario no es válido."
@@ -214,7 +221,12 @@ export async function asignarTuristasAItinerario(itinerarioId, turistasDto) {
     throw new Error("Debes ingresar al menos un turista para asignar.");
   }
 
-  return apiFetch(`/Itinerarios/${id}/turistas`, {
+  const params = new URLSearchParams();
+  if (grupo.grupoId) params.set("grupoId", String(grupo.grupoId));
+  if (grupo.nombreGrupo) params.set("nombreGrupo", grupo.nombreGrupo);
+  const query = params.toString();
+
+  return apiFetch(`/Itinerarios/${id}/turistas${query ? `?${query}` : ""}`, {
     method: "POST",
     body: turistasDto,
   });

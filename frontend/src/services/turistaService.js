@@ -41,6 +41,17 @@ export function esVisitaCompletada(visita) {
 }
 
 /**
+ * Obtiene el listado de turistas registrado en el sistema
+ * (nombre, usuario y grupo de viaje).
+ * Requiere rol GuiaTuristico o JefeOperaciones.
+ *
+ * @returns {Promise<Array>} Lista de turistas; array vacío si no hay datos.
+ */
+export async function obtenerTuristas() {
+  return (await peticion("/Turistas")) ?? [];
+}
+
+/**
  * Obtiene los itinerarios asignados al turista autenticado.
  *
  * @returns {Promise<Array>} Itinerarios del turista; array vacío si no hay datos.

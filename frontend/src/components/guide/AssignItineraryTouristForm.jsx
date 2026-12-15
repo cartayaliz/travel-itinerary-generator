@@ -1,12 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Input from "../ui/Input";
 import Button from "../ui/Button";
 import Alerts from "../ui/Alerts";
+import Select from "../ui/Select";
 import { useAssignItineraryTourists } from "../../hooks/guide/useAssignItineraryTourists";
+import { obtenerTuristas } from "../../services/turistaService";
+import { obtenerGrupos } from "../../services/gruposService";
+
+/** Valor reservado del select para crear un grupo nuevo en línea. */
+const NUEVO_GRUPO = "__nuevo__";
 
 /**
  * Permite asignar turistas a un itinerario
  * mediante POST /api/Itinerarios/{id}/turistas.
+ *
+ * Los turistas se eligen de una lista con buscador (nombre o username) y el
+ * grupo de viaje se puede indicar, reutilizar uno existente o dejar el
+ * automático del itinerario.
  */
 function AssignItineraryTouristForm({
   defaultItineraryId = "",
@@ -16,7 +26,13 @@ function AssignItineraryTouristForm({
   const [itineraryId, setItineraryId] = useState(
     defaultItineraryId ? String(defaultItineraryId) : ""
   );
-  const [touristIdsInput, setTouristIdsInput] = useState("");
+  const [tourists, setTourists] = useState([]);
+  const [groups, setGroups] = useState([]);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [search, setSearch] = useState("");
+  const [groupChoice, setGroupChoice] = useState("");
+  const [newGroupName, setNewGroupName] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [validationError, setValidationError] = useState("");
 
   const {
@@ -33,36 +49,63 @@ function AssignItineraryTouristForm({
     }
   }, [defaultItineraryId]);
 
-  function parseTouristIds(rawValue) {
-    const tokens = rawValue
-      .split(",")
-      .map((item) => item.trim())
-      .filter(Boolean);
+  // Carga los turistas (para el selector) y los grupos de viaje existentes.
+  useEffect(() => {
+    let cancelado = false;
 
-    if (tokens.length === 0) {
-      return {
-        valid: false,
-        ids: [],
-        message: "Ingresa al menos un ID de turista.",
-      };
-    }
+    async function cargar() {
+      const [resTuristas, resGrupos] = await Promise.allSettled([
+        obtenerTuristas(),
+        obtenerGrupos(),
+      ]);
 
-    const ids = [];
-    for (const token of tokens) {
-      const parsed = Number(token);
-      if (!Number.isInteger(parsed) || parsed <= 0) {
-        return {
-          valid: false,
-          ids: [],
-          message: `El ID de turista "${token}" no es válido.`,
-        };
+      if (cancelado) return;
+
+      if (resTuristas.status === "fulfilled") {
+        setTourists(resTuristas.value);
+      } else {
+        setLoadError(
+          resTuristas.reason?.message ||
+            "No se pudo cargar la lista de turistas."
+        );
       }
-      if (!ids.includes(parsed)) {
-        ids.push(parsed);
+
+      if (resGrupos.status === "fulfilled") {
+        setGroups(resGrupos.value);
       }
     }
 
-    return { valid: true, ids, message: "" };
+    cargar();
+    return () => {
+      cancelado = true;
+    };
+  }, []);
+
+  const filtrados = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return tourists;
+
+    return tourists.filter((turista) => {
+      const nombre = (turista.nombre ?? turista.Nombre ?? "").toLowerCase();
+      const userName = (turista.userName ?? turista.UserName ?? "").toLowerCase();
+      return nombre.includes(query) || userName.includes(query);
+    });
+  }, [tourists, search]);
+
+  function etiquetaTurista(turista) {
+    const id = turista.usuarioID ?? turista.UsuarioID;
+    const nombre = turista.nombre ?? turista.Nombre ?? `Tourist #${id}`;
+    const userName = turista.userName ?? turista.UserName;
+    return userName ? `${nombre} (${userName})` : nombre;
+  }
+
+  function toggleTourist(id) {
+    setValidationError("");
+    setSelectedIds((prev) =>
+      prev.includes(id)
+        ? prev.filter((item) => item !== id)
+        : [...prev, id]
+    );
   }
 
   async function handleSubmit(event) {
@@ -78,37 +121,60 @@ function AssignItineraryTouristForm({
       return;
     }
 
-    const parsedTourists = parseTouristIds(touristIdsInput);
-    if (!parsedTourists.valid) {
-      setValidationError(parsedTourists.message);
+    if (selectedIds.length === 0) {
+      setValidationError("Selecciona al menos un turista.");
       return;
+    }
+
+    const grupo = {};
+    if (groupChoice === NUEVO_GRUPO) {
+      const nombre = newGroupName.trim();
+      if (!nombre) {
+        setValidationError("Escribe el nombre del grupo nuevo.");
+        return;
+      }
+      grupo.nombreGrupo = nombre;
+    } else if (groupChoice) {
+      grupo.grupoId = Number(groupChoice);
     }
 
     const fechaAsignacion = new Date().toISOString();
 
-    const payload = parsedTourists.ids.map((turistaID) => ({
+    const payload = selectedIds.map((turistaID) => ({
       TuristaID: turistaID,
       FechaAsignacion: fechaAsignacion,
     }));
 
-    const ok = await assignTourists(parsedItineraryId, payload);
+    const ok = await assignTourists(parsedItineraryId, payload, grupo);
 
     if (ok) {
-      setTouristIdsInput("");
+      setSelectedIds([]);
+      setSearch("");
+      setGroupChoice("");
+      setNewGroupName("");
       if (typeof onAssigned === "function") {
         onAssigned({
           itineraryId: parsedItineraryId,
-          touristIds: parsedTourists.ids,
+          touristIds: selectedIds,
         });
       }
     }
   }
 
+  const groupOptions = [
+    { value: "", label: "Auto — itinerary name (default)" },
+    ...groups.map((grupo) => ({
+      value: String(grupo.grupoID ?? grupo.GrupoID),
+      label: grupo.nombre ?? grupo.Nombre ?? `Group #${grupo.grupoID ?? grupo.GrupoID}`,
+    })),
+    { value: NUEVO_GRUPO, label: "+ New group…" },
+  ];
+
   return (
     <div className="form-container">
       <h3>Asignar Turistas a Itinerario</h3>
 
-      <Alerts mensaje={validationError || error} />
+      <Alerts mensaje={loadError || validationError || error} />
       {success && <Alerts mensaje={success} tipo="exito" />}
 
       <form onSubmit={handleSubmit}>
@@ -149,16 +215,73 @@ function AssignItineraryTouristForm({
           />
         )}
 
-        <Input
-          label="Tourist IDs (comma-separated)"
-          placeholder="8, 12"
-          value={touristIdsInput}
+        <div className="form-group" style={{ marginBottom: "0.75rem" }}>
+          <label htmlFor="assign-tourist-search">Tourists</label>
+          <input
+            id="assign-tourist-search"
+            type="search"
+            placeholder="Search by name or username…"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            style={{ width: "100%", marginBottom: "0.5rem" }}
+          />
+          <div
+            style={{
+              maxHeight: "180px",
+              overflowY: "auto",
+              border: "1px solid #ccc",
+              borderRadius: "6px",
+              padding: "0.5rem",
+            }}
+          >
+            {filtrados.length === 0 && (
+              <p style={{ margin: 0, opacity: 0.7 }}>
+                {loadError ? "—" : "No tourists found."}
+              </p>
+            )}
+            {filtrados.map((turista) => {
+              const id = turista.usuarioID ?? turista.UsuarioID;
+              return (
+                <label
+                  key={`tourist-${id}`}
+                  style={{ display: "block", padding: "0.2rem 0" }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.includes(id)}
+                    onChange={() => toggleTourist(id)}
+                    style={{ marginRight: "0.5rem" }}
+                  />
+                  {etiquetaTurista(turista)}
+                </label>
+              );
+            })}
+          </div>
+          <small>{selectedIds.length} seleccionado(s)</small>
+        </div>
+
+        <Select
+          label="Travel group"
+          value={groupChoice}
           onChange={(event) => {
-            setTouristIdsInput(event.target.value);
+            setGroupChoice(event.target.value);
             setValidationError("");
           }}
-          required
+          options={groupOptions}
         />
+
+        {groupChoice === NUEVO_GRUPO && (
+          <Input
+            label="New group name"
+            placeholder="Familia García"
+            value={newGroupName}
+            onChange={(event) => {
+              setNewGroupName(event.target.value);
+              setValidationError("");
+            }}
+            required
+          />
+        )}
 
         <div style={{ marginTop: "1rem", display: "flex", gap: "1rem" }}>
           <Button
