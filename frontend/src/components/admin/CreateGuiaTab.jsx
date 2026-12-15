@@ -46,9 +46,11 @@ function CreateGuiaTab() {
       });
 
       const data = await response.json().catch(() => ({}));
+      const errorMessage =
+        typeof data === "string" ? data : data?.message;
 
       if (!response.ok) {
-        throw new Error(data.message || data || "No se pudo crear el Guía Turístico.");
+        throw new Error(errorMessage || "No se pudo crear el Guía Turístico.");
       }
 
       setMensajeExito(`Guía Turístico "${userName.trim()}" creado correctamente.`);

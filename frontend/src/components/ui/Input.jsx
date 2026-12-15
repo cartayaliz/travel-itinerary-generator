@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useId, useState } from "react";
 
 function Input({
   label,
@@ -12,6 +12,7 @@ function Input({
   step,
 }) {
   const [mostrarPassword, setMostrarPassword] = useState(false);
+  const inputId = useId();
 
   const tipoInput = (
     type === "password" && mostrarPassword ? "text" : type
@@ -19,10 +20,11 @@ function Input({
 
   return (
     <div className="form-group">
-      <label>{label}</label>
+      <label htmlFor={inputId}>{label}</label>
 
       <div style={{ position: "relative" }}>
         <input
+          id={inputId}
           type={tipoInput}
           placeholder={placeholder}
           value={value}
