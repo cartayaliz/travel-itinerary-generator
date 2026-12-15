@@ -286,6 +286,34 @@ public class ValidacionServiceTests
     }
 
     [Fact]
+    public async Task ValidacionJefeDeOperaciones_CuandoElItinerarioFueEditadoPorElGuia_LimpiaLaMarca()
+    {
+        // Arrange
+        var validaciones = Substitute.For<IValidacionRepository>();
+        var itinerarios = Substitute.For<IItinerarioRepository>();
+        var itinerarioValidaciones = Substitute.For<IItinerarioValidacionRepository>();
+        var service = new ValidacionService(validaciones, itinerarios, itinerarioValidaciones);
+        var itinerario = new Itinerario
+        {
+            ItinerarioID = 5,
+            FueEditadoPorGuia = true,
+            Validaciones = []
+        };
+        itinerarioValidaciones.GetByIdWithValidacionesAsync(5)
+            .Returns(Task.FromResult<Itinerario?>(itinerario));
+
+        // Act
+        await service.ValidacionJefeDeOperaciones(2, new ValidacionItinerarioDto(
+            EstadoValidacion.Aprobado, DateTime.UtcNow, "Revisado", 5));
+
+        // Assert
+        Assert.False(itinerario.FueEditadoPorGuia);
+        await validaciones.Received(1).AddAsync(Arg.Is<Validacion>(v =>
+            v.ItinerarioID == 5 && v.Estado == EstadoValidacion.Aprobado));
+        await itinerarios.Received(1).UpdateAsync(itinerario);
+    }
+
+    [Fact]
     public async Task ObtenerItinerariosParaValidarAsync_MapeaYOrdenaPorFechaDescendente()
     {
         // Arrange
@@ -333,5 +361,39 @@ public class ValidacionServiceTests
         Assert.Equal("EnRevision", resultado[1].Estado);
         Assert.Equal(string.Empty, resultado[1].Observaciones);
         Assert.Null(resultado[1].NombreGuia);
+    }
+
+    [Fact]
+    public async Task ObtenerItinerariosParaValidarAsync_MapeaLaMarcaDeEditadoPorGuia()
+    {
+        // Arrange
+        var (_, itinerarios, service) = CrearServicio();
+        var editado = new Itinerario
+        {
+            ItinerarioID = 1,
+            Nombre = "Editado",
+            GuiaID = 1,
+            FechaCreacion = new DateTime(2026, 1, 1),
+            FueEditadoPorGuia = true,
+            Validaciones = []
+        };
+        var sinEditar = new Itinerario
+        {
+            ItinerarioID = 2,
+            Nombre = "Sin editar",
+            GuiaID = 1,
+            FechaCreacion = new DateTime(2026, 1, 2),
+            FueEditadoPorGuia = false,
+            Validaciones = []
+        };
+        itinerarios.GetAllWithUltimaValidacionAsync().Returns(
+            Task.FromResult<IEnumerable<Itinerario>>([editado, sinEditar]));
+
+        // Act
+        var resultado = (await service.ObtenerItinerariosParaValidarAsync()).ToList();
+
+        // Assert
+        Assert.True(resultado.Single(i => i.ItinerarioID == 1).FueEditadoPorGuia);
+        Assert.False(resultado.Single(i => i.ItinerarioID == 2).FueEditadoPorGuia);
     }
 }

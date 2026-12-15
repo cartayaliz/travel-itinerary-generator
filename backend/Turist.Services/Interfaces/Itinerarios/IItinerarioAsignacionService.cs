@@ -38,4 +38,12 @@ public interface IItinerarioAsignacionService
     /// <exception cref="KeyNotFoundException">Si el itinerario no existe.</exception>
     /// <exception cref="InvalidOperationException">Si un turista aparece asignado dos veces.</exception>
     Task AsignarTuristasAsync(int itinerarioId, List<AsignarTuristaAItinerarioDto> turistas);
+
+    /// <summary>
+    /// Elimina la asignación de los turistas indicados de un itinerario.
+    /// </summary>
+    /// <param name="itinerarioId">Identificador del itinerario.</param>
+    /// <param name="turistaIds">Identificadores de los turistas a desapasignar.</param>
+    /// <exception cref="KeyNotFoundException">Si el itinerario no existe.</exception>
+    Task DesasignarTuristasAsync(int itinerarioId, List<int> turistaIds);
 }

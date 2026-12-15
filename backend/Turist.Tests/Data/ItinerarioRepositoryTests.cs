@@ -369,6 +369,48 @@ public class ItinerarioRepositoryTests
         Assert.Equal(fecha, asignacion.FechaAsignacion);
     }
 
+    [Fact]
+    public async Task DesasignarTuristasAsync_EliminaLosTuristasIndicados()
+    {
+        // Arrange
+        await using var context = await TestData.CreateSeededContextAsync();
+        var repositorio = new ItinerarioRepository(context);
+
+        // El itinerario 1 ya tiene asignados los turistas 10 y 11 en el seed.
+        await repositorio.AsignarTuristasAsync(
+        [
+            new Itinerario_Turista { ItinerarioID = 1, TuristaID = 99, FechaAsignacion = new DateTime(2026, 2, 1) }
+        ]);
+
+        // Act
+        await repositorio.DesasignarTuristasAsync(1, [10, 99]);
+
+        // Assert
+        Assert.False(await context.Itinerario_Turistas
+            .AnyAsync(it => it.ItinerarioID == 1 && (it.TuristaID == 10 || it.TuristaID == 99)));
+        // El turista 11 no se tocó.
+        Assert.True(await context.Itinerario_Turistas
+            .AnyAsync(it => it.ItinerarioID == 1 && it.TuristaID == 11));
+    }
+
+    [Fact]
+    public async Task DesasignarTuristasAsync_ConListaVacia_NoHaceCambios()
+    {
+        // Arrange
+        await using var context = await TestData.CreateSeededContextAsync();
+        var repositorio = new ItinerarioRepository(context);
+        var antes = await context.Itinerario_Turistas
+            .CountAsync(it => it.ItinerarioID == 1);
+
+        // Act
+        await repositorio.DesasignarTuristasAsync(1, []);
+
+        // Assert
+        var despues = await context.Itinerario_Turistas
+            .CountAsync(it => it.ItinerarioID == 1);
+        Assert.Equal(antes, despues);
+    }
+
     [Theory]
     [InlineData(1, 10, true)]
     [InlineData(1, 11, true)]

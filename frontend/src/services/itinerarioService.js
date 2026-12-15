@@ -221,11 +221,51 @@ export async function asignarTuristasAItinerario(itinerarioId, turistasDto) {
 }
 
 /**
+ * Elimina la asignación de los turistas indicados de un itinerario.
+ *
+ * @param {number} itinerarioId - Identificador del itinerario.
+ * @param {Array<number>} turistaIds - Lista de IDs de turistas a desapasignar.
+ * @returns {Promise<{mensaje: string}>}
+ */
+export async function desasignarTuristasDeItinerario(itinerarioId, turistaIds) {
+  const id = normalizarIdPositivo(
+    itinerarioId,
+    "El identificador del itinerario no es válido."
+  );
+
+  if (!Array.isArray(turistaIds) || turistaIds.length === 0) {
+    throw new Error("Debes indicar al menos un ID de turista para desasignar.");
+  }
+
+  return apiFetch(`/Itinerarios/${id}/turistas`, {
+    method: "DELETE",
+    body: turistaIds,
+  });
+}
+
+/**
  * Cancela una parada de un itinerario y busca una alternativa en el grafo.
  */
 export async function cancelarParadaDeItinerario(data) {
   return apiFetch("/Itinerarios/cancelar-parada", {
     method: "POST",
     body: data,
+  });
+}
+
+/**
+ * Elimina un itinerario por su ID.
+ * 
+ * @param {number} id - Identificador del itinerario.
+ * @returns {Promise<Object>} Respuesta del servidor.
+ */
+export async function eliminarItinerario(id) {
+  const itinerarioId = normalizarIdPositivo(
+    id,
+    "El identificador del itinerario no es válido."
+  );
+  
+  return apiFetch(`/Itinerarios/${itinerarioId}`, {
+    method: "DELETE",
   });
 }

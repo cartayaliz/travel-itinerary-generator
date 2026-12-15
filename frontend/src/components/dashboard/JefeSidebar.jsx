@@ -36,6 +36,20 @@ function JefeSidebar({ activeTab, onTabChange, onLogout }) {
             active: false,
             onClick: () => navigate("/reports"),
         },
+
+        {
+            id: "create-package",
+            label: "Create Package",
+            active: activeTab === "create-package",
+            onClick: () => onTabChange("create-package"),
+        },
+
+        {
+            id: "create-category",
+            label: "Create Category",
+            active: activeTab === "create-category",
+            onClick: () => onTabChange("create-category"),
+        },
         
     ];
 

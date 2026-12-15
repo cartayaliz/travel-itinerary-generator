@@ -5,10 +5,10 @@ import DashboardLayout from "../../components/dashboard/DashboardLayout";
 import JefeSidebar from "../../components/dashboard/JefeSidebar";
 
 import ValidateItinerariesTab from "../../components/jefe/ValidateItinerariesTab";
-
 import AuthorizeGuidesTab from "../../components/jefe/AuthorizeGuidesTab";
-
 import CreateItineraryTab from "../../components/jefe/CreateItineraryTab";
+import CreatePackageTab from "../../components/jefe/CreatePackageTab";
+import CreateCategoryTab from "../../components/jefe/CreateCategoryTab";
 
 
 /**
@@ -37,6 +37,8 @@ function JefeDashboard() {
       {activeTab === "validate" && <ValidateItinerariesTab />}
       {activeTab === "authorize" && <AuthorizeGuidesTab />}
       {activeTab === "create-itinerary" && <CreateItineraryTab />}
+      {activeTab === "create-package" && <CreatePackageTab />}
+      {activeTab === "create-category" && <CreateCategoryTab />}
     </DashboardLayout>
   );
 }

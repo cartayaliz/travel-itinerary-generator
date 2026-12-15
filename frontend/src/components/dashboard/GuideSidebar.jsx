@@ -56,6 +56,14 @@ function GuideSidebar({ onLogout }) {
       }),
     },
     {
+      id: "unassign-tourists",
+      label: "Unassign Tourists",
+      active: isDashboard && currentTab === "Unassign Tourists",
+      onClick: () => navigate("/guia/dashboard", {
+        state: { tab: "Unassign Tourists" },
+      }),
+    },
+    {
       id: "profile",
       label: "Profile",
       active: isDashboard && currentTab === "Profile",

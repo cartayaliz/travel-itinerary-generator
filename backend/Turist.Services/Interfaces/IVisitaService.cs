@@ -26,8 +26,10 @@ public interface IVisitaService : ICrudService<VisitaResponseDto, VisitaCreateDt
     /// </summary>
     /// <param name="dto">Datos de la visita.</param>
     /// <param name="turistaId">Identificador del turista extraído del token.</param>
+    /// <param name="guiaId">Identificador del guía que registra la visita; si se indica, se comprueba que el itinerario le pertenezca.</param>
     /// <exception cref="Exception">
-    /// Si el itinerario no existe, el turista no está asignado o la visita ya fue registrada.
+    /// Si el itinerario no existe, no pertenece al guía indicado, el turista no está asignado
+    /// o la visita ya fue registrada.
     /// </exception>
 
     Task RegistrarVisitaAsync(RegistrarVisitaDto dto, int turistaId, int? guiaId = null);
