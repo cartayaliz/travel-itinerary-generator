@@ -9,6 +9,7 @@ import AuthorizeGuidesTab from "../../components/jefe/AuthorizeGuidesTab";
 import CreateItineraryTab from "../../components/jefe/CreateItineraryTab";
 import CreatePackageTab from "../../components/jefe/CreatePackageTab";
 import CreateCategoryTab from "../../components/jefe/CreateCategoryTab";
+import ManageGroupsTab from "../../components/groups/ManageGroupsTab";
 
 
 /**
@@ -39,6 +40,7 @@ function JefeDashboard() {
       {activeTab === "create-itinerary" && <CreateItineraryTab />}
       {activeTab === "create-package" && <CreatePackageTab />}
       {activeTab === "create-category" && <CreateCategoryTab />}
+      {activeTab === "manage-groups" && <ManageGroupsTab />}
     </DashboardLayout>
   );
 }

@@ -50,6 +50,13 @@ function JefeSidebar({ activeTab, onTabChange, onLogout }) {
             active: activeTab === "create-category",
             onClick: () => onTabChange("create-category"),
         },
+
+        {
+            id: "manage-groups",
+            label: "Manage Groups",
+            active: activeTab === "manage-groups",
+            onClick: () => onTabChange("manage-groups"),
+        },
         
     ];
 
