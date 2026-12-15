@@ -7,6 +7,7 @@ import {
   crearItinerario,
   crearItinerarioManual,
   desasignarTuristasDeItinerario,
+  eliminarItinerario,
   generarItinerarioAutomatico,
   obtenerItinerarioPorId,
   obtenerMisItinerarios,
@@ -247,6 +248,22 @@ describe("desasignarTuristasDeItinerario", () => {
 
   it("rechaza el id de itinerario inválido", async () => {
     await expect(desasignarTuristasDeItinerario(0, [1])).rejects.toThrow(
+      "El identificador del itinerario no es válido."
+    );
+  });
+});
+
+describe("eliminarItinerario", () => {
+  it("envía un DELETE al itinerario", async () => {
+    await eliminarItinerario(9);
+
+    expect(apiFetch).toHaveBeenCalledWith("/Itinerarios/9", {
+      method: "DELETE",
+    });
+  });
+
+  it("rechaza ids inválidos", async () => {
+    await expect(eliminarItinerario(0)).rejects.toThrow(
       "El identificador del itinerario no es válido."
     );
   });

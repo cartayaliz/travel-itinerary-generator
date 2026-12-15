@@ -91,6 +91,11 @@ describe("GuideSidebar", () => {
     expect(mocks.navigate).toHaveBeenCalledWith("/guia/dashboard", {
       state: { tab: "Profile" },
     });
+
+    await user.click(screen.getByRole("button", { name: "Unassign Tourists" }));
+    expect(mocks.navigate).toHaveBeenCalledWith("/guia/dashboard", {
+      state: { tab: "Unassign Tourists" },
+    });
   });
 
   it("navega a los itinerarios de otros guías", async () => {

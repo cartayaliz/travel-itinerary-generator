@@ -84,6 +84,15 @@ vi.mock("../../components/guide/AssignItineraryTouristForm", () => ({
   ),
 }));
 
+vi.mock("../../components/guide/UnassignItineraryTouristForm", () => ({
+  default: ({ itineraries }) => (
+    <div>
+      unassign-tourists-tab
+      <span data-testid="unassign-count">{itineraries.length}</span>
+    </div>
+  ),
+}));
+
 function renderView({ tab } = {}) {
   return render(
     <MemoryRouter

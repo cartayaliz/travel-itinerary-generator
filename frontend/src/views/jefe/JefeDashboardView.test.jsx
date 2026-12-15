@@ -31,6 +31,12 @@ vi.mock("../../components/dashboard/JefeSidebar", () => ({
       <button type="button" onClick={() => onTabChange("create-itinerary")}>
         Create Itinerary
       </button>
+      <button type="button" onClick={() => onTabChange("create-package")}>
+        Create Package
+      </button>
+      <button type="button" onClick={() => onTabChange("create-category")}>
+        Create Category
+      </button>
       <button type="button" onClick={onLogout}>
         Logout
       </button>
@@ -48,6 +54,14 @@ vi.mock("../../components/jefe/AuthorizeGuidesTab", () => ({
 
 vi.mock("../../components/jefe/CreateItineraryTab", () => ({
   default: () => <div>create-tab</div>,
+}));
+
+vi.mock("../../components/jefe/CreatePackageTab", () => ({
+  default: () => <div>create-package-tab</div>,
+}));
+
+vi.mock("../../components/jefe/CreateCategoryTab", () => ({
+  default: () => <div>create-category-tab</div>,
 }));
 
 beforeEach(() => {
@@ -86,6 +100,20 @@ describe("JefeDashboardView", () => {
     );
     expect(screen.getByText("create-tab")).toBeInTheDocument();
     expect(screen.queryByText("validate-tab")).not.toBeInTheDocument();
+  });
+
+  it("cambia a crear paquete y crear categoría", async () => {
+    const user = userEvent.setup();
+
+    render(<JefeDashboard />);
+
+    await user.click(screen.getByRole("button", { name: "Create Package" }));
+    expect(screen.getByTestId("active-tab")).toHaveTextContent("create-package");
+    expect(screen.getByText("create-package-tab")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Create Category" }));
+    expect(screen.getByTestId("active-tab")).toHaveTextContent("create-category");
+    expect(screen.getByText("create-category-tab")).toBeInTheDocument();
   });
 
   it("cierra sesión desde el sidebar", async () => {
