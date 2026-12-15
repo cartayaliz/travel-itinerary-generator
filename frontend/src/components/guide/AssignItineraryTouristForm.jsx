@@ -32,6 +32,7 @@ function AssignItineraryTouristForm({
   const [search, setSearch] = useState("");
   const [groupChoice, setGroupChoice] = useState("");
   const [newGroupName, setNewGroupName] = useState("");
+  const [bulkGroupId, setBulkGroupId] = useState("");
   const [loadError, setLoadError] = useState("");
   const [validationError, setValidationError] = useState("");
 
@@ -106,6 +107,32 @@ function AssignItineraryTouristForm({
         ? prev.filter((item) => item !== id)
         : [...prev, id]
     );
+  }
+
+  /**
+   * Marca de golpe a todos los turistas de un grupo: el guía añade el
+   * grupo completo en vez de ir miembro por miembro.
+   */
+  function addGroupMembers() {
+    if (!bulkGroupId) return;
+
+    const ids = tourists
+      .filter(
+        (turista) =>
+          String(turista.grupoID ?? turista.GrupoID ?? "") === bulkGroupId
+      )
+      .map((turista) => turista.usuarioID ?? turista.UsuarioID);
+
+    if (ids.length === 0) {
+      setValidationError("Ese grupo todavía no tiene turistas asignados.");
+      return;
+    }
+
+    setSelectedIds((prev) => [...new Set([...prev, ...ids])]);
+    setSearch("");
+    // Coherencia: si se añade el grupo, la asignación viaja con ese grupo.
+    setGroupChoice(bulkGroupId);
+    setValidationError("");
   }
 
   async function handleSubmit(event) {
@@ -217,6 +244,54 @@ function AssignItineraryTouristForm({
 
         <div className="form-group" style={{ marginBottom: "0.75rem" }}>
           <label htmlFor="assign-tourist-search">Tourists</label>
+
+          {groups.length > 0 && (
+            <div
+              style={{
+                display: "flex",
+                gap: "0.5rem",
+                alignItems: "flex-end",
+                marginBottom: "0.5rem",
+              }}
+            >
+              <div style={{ flex: 1 }}>
+                <select
+                  id="assign-quick-group"
+                  aria-label="Quick add: whole group"
+                  value={bulkGroupId}
+                  onChange={(event) => {
+                    setBulkGroupId(event.target.value);
+                    setValidationError("");
+                  }}
+                  style={{ width: "100%" }}
+                >
+                  <option value="">＋ Add whole group…</option>
+                  {groups.map((grupo) => {
+                    const id = grupo.grupoID ?? grupo.GrupoID;
+                    const nombre =
+                      grupo.nombre ?? grupo.Nombre ?? `Group #${id}`;
+                    const total = tourists.filter(
+                      (turista) =>
+                        String(turista.grupoID ?? turista.GrupoID ?? "") ===
+                        String(id)
+                    ).length;
+                    return (
+                      <option key={`bulk-${id}`} value={String(id)}>
+                        {nombre} ({total} {total === 1 ? "member" : "members"})
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+              <Button
+                texto="Add"
+                type="button"
+                onClick={addGroupMembers}
+                disabled={!bulkGroupId}
+              />
+            </div>
+          )}
+
           <input
             id="assign-tourist-search"
             type="search"
