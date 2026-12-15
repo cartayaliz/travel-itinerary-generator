@@ -29,3 +29,26 @@ export async function eliminarPaquete(id) {
     method: "DELETE",
   });
 }
+
+/**
+ * Asigna una o varias categorías a un paquete turístico.
+ *
+ * @param {number|string} paqueteId - Identificador del paquete turístico.
+ * @param {Array<{ CategoriaID: number }>} categoriasDto - Lista de AsignarCategoriaDto.
+ * @returns {Promise<{ mensaje: string }>}
+ */
+export async function asignarCategoriasAPaquete(paqueteId, categoriasDto) {
+  const id = Number(paqueteId);
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new Error("El identificador del paquete no es válido.");
+  }
+
+  if (!Array.isArray(categoriasDto) || categoriasDto.length === 0) {
+    throw new Error("Debes seleccionar al menos una categoría para asignar.");
+  }
+
+  return apiFetch(`/Paquetes/${id}/categorias`, {
+    method: "POST",
+    body: categoriasDto,
+  });
+}
