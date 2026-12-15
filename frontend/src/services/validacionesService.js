@@ -49,10 +49,11 @@ export async function obtenerItinerariosParaValidar() {
 }
 /**
  * Registra la validación de un itinerario por parte del Jefe de Operaciones.
- * @param {number} jefeId
- * @param {{ itinerarioId: number, estado: number, observaciones?: string }} payload
+ * @param {number} itinerarioId
+ * @param {number} estado
+ * @param {string} [observaciones]
  */
-export async function validarItinerarioComoJefe( itinerarioId, estado, observaciones = "" ) {
+export async function validarItinerarioComoJefe(itinerarioId, estado, observaciones = "") {
 
   return await apiFetch(`/Validaciones/validar`, {
     method: "POST",

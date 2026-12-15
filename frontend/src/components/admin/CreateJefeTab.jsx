@@ -44,9 +44,11 @@ function CreateJefeTab() {
       });
 
       const data = await response.json().catch(() => ({}));
+      const errorMessage =
+        typeof data === "string" ? data : data?.message;
 
       if (!response.ok) {
-        throw new Error(data.message || data || "No se pudo crear el Jefe de Operaciones.");
+        throw new Error(errorMessage || "No se pudo crear el Jefe de Operaciones.");
       }
 
       setMensajeExito(`Jefe de Operaciones "${userName.trim()}" creado correctamente.`);
