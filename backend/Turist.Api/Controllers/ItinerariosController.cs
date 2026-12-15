@@ -166,19 +166,25 @@ public class ItinerariosController : ControllerBase
     // Endpoint para asignar turistas 
     //==============
     /// <summary>
-    /// Asigna turistas al itinerario.
+    /// Asigna turistas al itinerario y los deja en un grupo de viaje.
     /// </summary>
     /// <param name="id">Identificador del recurso.</param>
     /// <param name="dto">Turistas y fecha de incorporación.</param>
+    /// <param name="grupoId">Identificador de un grupo existente (opcional, tiene prioridad sobre <paramref name="nombreGrupo"/>).</param>
+    /// <param name="nombreGrupo">Nombre de un grupo existente; si no existe, se crea (opcional).</param>
     /// <returns>Mensaje de confirmación; 404 si falta un recurso, 400 si la asignación no es válida o 403 si el itinerario pertenece a otro guía.</returns>
     [Authorize(Roles = "GuiaTuristico,JefeOperaciones")]
     [HttpPost("{id:int}/turistas")]
-    public async Task<ActionResult> AsignarTuristas(int id, [FromBody] List<AsignarTuristaAItinerarioDto> dto)
+    public async Task<ActionResult> AsignarTuristas(
+        int id,
+        [FromBody] List<AsignarTuristaAItinerarioDto> dto,
+        [FromQuery] int? grupoId = null,
+        [FromQuery] string? nombreGrupo = null)
     {
         if (!await PuedeGestionarAsync(id)) return Forbid();
 
         // El controlador recibe la petición HTTP y la delega al Service
-        await _service.AsignarTuristasAsync(id, dto);
+        await _service.AsignarTuristasAsync(id, dto, grupoId, nombreGrupo);
         return Ok(new { mensaje = "Turistas asignados exitosamente" });
     }
     //==============

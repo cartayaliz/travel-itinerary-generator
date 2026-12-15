@@ -89,8 +89,12 @@ public class ItinerarioService : IItinerarioService
         => _asignacion.AsignarPaquetesAsync(itinerarioId, paquetes);
 
     /// <inheritdoc/>
-    public Task AsignarTuristasAsync(int itinerarioId, List<AsignarTuristaAItinerarioDto> turistas)
-        => _asignacion.AsignarTuristasAsync(itinerarioId, turistas);
+    public Task AsignarTuristasAsync(
+        int itinerarioId,
+        List<AsignarTuristaAItinerarioDto> turistas,
+        int? grupoId = null,
+        string? nombreGrupo = null)
+        => _asignacion.AsignarTuristasAsync(itinerarioId, turistas, grupoId, nombreGrupo);
 
     /// <inheritdoc/>
     public Task DesasignarTuristasAsync(int itinerarioId, List<int> turistaIds)

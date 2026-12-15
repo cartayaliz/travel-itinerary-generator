@@ -20,6 +20,8 @@ public class ItinerarioAsignacionServiceTests
         IItinerarioRepository Itinerarios,
         IItinerarioAsignacionRepository Asignaciones,
         IGuiaRepository Guias,
+        IGrupoRepository Grupos,
+        ITuristaRepository Turistas,
         ItinerarioAsignacionService Service);
 
     private static Servicio CrearServicio()
@@ -27,12 +29,28 @@ public class ItinerarioAsignacionServiceTests
         var itinerarios = Substitute.For<IItinerarioRepository>();
         var asignaciones = Substitute.For<IItinerarioAsignacionRepository>();
         var guias = Substitute.For<IGuiaRepository>();
+        var grupos = Substitute.For<IGrupoRepository>();
+        var turistasRepo = Substitute.For<ITuristaRepository>();
 
         return new Servicio(
             itinerarios,
             asignaciones,
             guias,
-            new ItinerarioAsignacionService(itinerarios, asignaciones, guias));
+            grupos,
+            turistasRepo,
+            new ItinerarioAsignacionService(itinerarios, asignaciones, guias, grupos, turistasRepo));
+    }
+
+    /// <summary>
+    /// Deja el repositorio de turistas devolviendo un turista por cada ID indicado.
+    /// </summary>
+    private static void DevolverTuristas(Servicio s, params int[] ids)
+    {
+        foreach (var id in ids)
+        {
+            s.Turistas.GetByIdAsync(id).Returns(Task.FromResult<Usuario?>(
+                new Turista { UsuarioID = id, Nombre = $"Turista {id}", UserName = $"turista{id}" }));
+        }
     }
 
     // ==========================================
@@ -198,6 +216,7 @@ public class ItinerarioAsignacionServiceTests
         // Arrange
         var s = CrearServicio();
         s.Itinerarios.GetByIdAsync(1).Returns(Task.FromResult<Itinerario?>(CrearItinerario(1)));
+        DevolverTuristas(s, 4, 5);
         var fecha = new DateTime(2026, 1, 5);
 
         // Act
@@ -209,6 +228,85 @@ public class ItinerarioAsignacionServiceTests
             lista.Count == 2 &&
             lista.All(t => t.ItinerarioID == 1 && t.FechaAsignacion == fecha) &&
             lista.Select(t => t.TuristaID).SequenceEqual(new[] { 4, 5 })));
+    }
+
+    [Fact]
+    public async Task AsignarTuristasAsync_SinGrupoIndicado_CreaUnGrupoConElNombreDelItinerario()
+    {
+        // Arrange
+        var s = CrearServicio();
+        s.Itinerarios.GetByIdAsync(1).Returns(
+            Task.FromResult<Itinerario?>(CrearItinerario(1, nombre: "Ruta 1")));
+        DevolverTuristas(s, 4);
+        s.Grupos.GetAllAsync().Returns(Task.FromResult<IEnumerable<Grupo>>(Array.Empty<Grupo>()));
+        s.Grupos.When(g => g.AddAsync(Arg.Any<Grupo>()))
+            .Do(ci => ci.Arg<Grupo>().GrupoID = 42);
+
+        // Act
+        await s.Service.AsignarTuristasAsync(1, [new(4, DateTime.UtcNow)]);
+
+        // Assert
+        await s.Grupos.Received(1).AddAsync(Arg.Is<Grupo>(g => g.Nombre == "Ruta 1 #1"));
+        await s.Turistas.Received(1).UpdateAsync(
+            Arg.Is<Usuario>(u => u is Turista && ((Turista)u).GrupoID == 42));
+    }
+
+    [Fact]
+    public async Task AsignarTuristasAsync_ConNombreDeGrupoExistente_LoReutilizaSinCrearlo()
+    {
+        // Arrange
+        var s = CrearServicio();
+        s.Itinerarios.GetByIdAsync(1).Returns(Task.FromResult<Itinerario?>(CrearItinerario(1)));
+        DevolverTuristas(s, 4);
+        s.Grupos.GetAllAsync().Returns(Task.FromResult<IEnumerable<Grupo>>(
+            [new Grupo { GrupoID = 7, Nombre = "Familia García" }]));
+
+        // Act
+        await s.Service.AsignarTuristasAsync(
+            1, [new(4, DateTime.UtcNow)], nombreGrupo: "Familia García");
+
+        // Assert
+        await s.Grupos.DidNotReceive().AddAsync(Arg.Any<Grupo>());
+        await s.Turistas.Received(1).UpdateAsync(
+            Arg.Is<Usuario>(u => u is Turista && ((Turista)u).GrupoID == 7));
+    }
+
+    [Fact]
+    public async Task AsignarTuristasAsync_ConGrupoIdInexistente_LanzaErrorSinAsignar()
+    {
+        // Arrange
+        var s = CrearServicio();
+        s.Itinerarios.GetByIdAsync(1).Returns(Task.FromResult<Itinerario?>(CrearItinerario(1)));
+        DevolverTuristas(s, 4);
+        s.Grupos.GetByIdAsync(99).Returns(Task.FromResult<Grupo?>(null));
+
+        // Act
+        var accion = () => s.Service.AsignarTuristasAsync(
+            1, [new(4, DateTime.UtcNow)], grupoId: 99);
+
+        // Assert
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
+        Assert.Equal("No se encontró el grupo con ID 99.", excepcion.Message);
+        await s.Asignaciones.DidNotReceive().LimpiarTuristasAsync(Arg.Any<int>());
+        await s.Turistas.DidNotReceive().UpdateAsync(Arg.Any<Usuario>());
+    }
+
+    [Fact]
+    public async Task AsignarTuristasAsync_CuandoElTuristaNoExiste_LanzaErrorSinAsignar()
+    {
+        // Arrange
+        var s = CrearServicio();
+        s.Itinerarios.GetByIdAsync(1).Returns(Task.FromResult<Itinerario?>(CrearItinerario(1)));
+        s.Turistas.GetByIdAsync(4).Returns(Task.FromResult<Usuario?>(null));
+
+        // Act
+        var accion = () => s.Service.AsignarTuristasAsync(1, [new(4, DateTime.UtcNow)]);
+
+        // Assert
+        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
+        Assert.Equal("No se encontró el turista con ID 4.", excepcion.Message);
+        await s.Asignaciones.DidNotReceive().LimpiarTuristasAsync(Arg.Any<int>());
+        await s.Grupos.DidNotReceive().AddAsync(Arg.Any<Grupo>());
     }
 
     [Fact]

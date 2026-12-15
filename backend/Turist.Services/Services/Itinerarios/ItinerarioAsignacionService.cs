@@ -15,19 +15,27 @@ public class ItinerarioAsignacionService : IItinerarioAsignacionService
     private readonly IItinerarioRepository _repository;
     private readonly IItinerarioAsignacionRepository _asignaciones;
     private readonly IGuiaRepository _guiaRepository;
+    private readonly IGrupoRepository _grupoRepository;
+    private readonly ITuristaRepository _turistaRepository;
 
     /// <summary>Inicializa una nueva instancia de <see cref="ItinerarioAsignacionService"/>.</summary>
     /// <param name="repository">Repositorio de itinerarios, para validar la existencia.</param>
     /// <param name="asignaciones">Repositorio de las relaciones N:M del itinerario (ISP).</param>
     /// <param name="guiaRepository">Repositorio de guías, para validar la autorización por paquete.</param>
+    /// <param name="grupoRepository">Repositorio de grupos, para resolver el grupo de viaje.</param>
+    /// <param name="turistaRepository">Repositorio de turistas, para aplicarles el grupo de viaje.</param>
     public ItinerarioAsignacionService(
         IItinerarioRepository repository,
         IItinerarioAsignacionRepository asignaciones,
-        IGuiaRepository guiaRepository)
+        IGuiaRepository guiaRepository,
+        IGrupoRepository grupoRepository,
+        ITuristaRepository turistaRepository)
     {
         _repository = repository;
         _asignaciones = asignaciones;
         _guiaRepository = guiaRepository;
+        _grupoRepository = grupoRepository;
+        _turistaRepository = turistaRepository;
     }
 
     /// <inheritdoc/>
@@ -93,7 +101,11 @@ public class ItinerarioAsignacionService : IItinerarioAsignacionService
     }
 
     /// <inheritdoc/>
-    public async Task AsignarTuristasAsync(int itinerarioId, List<AsignarTuristaAItinerarioDto> turistas)
+    public async Task AsignarTuristasAsync(
+        int itinerarioId,
+        List<AsignarTuristaAItinerarioDto> turistas,
+        int? grupoId = null,
+        string? nombreGrupo = null)
     {
         var itinerario = await _repository.GetByIdAsync(itinerarioId)
             ?? throw new EntidadNoEncontradaException($"No se encontró el itinerario con ID {itinerarioId}.");
@@ -109,6 +121,23 @@ public class ItinerarioAsignacionService : IItinerarioAsignacionService
             throw new ReglaDeNegocioException($"El itinerario no puede tener al mismo turista asignado 2 veces. TuristaID(s) duplicado(s): {string.Join(", ", turistasDuplicados)}");
         }
 
+        // Cargamos los turistas antes de tocar nada para no dejar la
+        // asignación (ni el grupo) a medias si alguno no existe.
+        var turistasAAsignar = new List<Turista>();
+        foreach (var t in turistas)
+        {
+            var usuario = await _turistaRepository.GetByIdAsync(t.TuristaID);
+            if (usuario is not Turista turista)
+                throw new EntidadNoEncontradaException($"No se encontró el turista con ID {t.TuristaID}.");
+            turistasAAsignar.Add(turista);
+        }
+
+        // Solo tiene sentido resolver (y quizá crear) el grupo si hay turistas;
+        // una lista vacía no debe dejar grupos huérfanos en la base de datos.
+        var grupo = turistas.Count > 0
+            ? await ResolverGrupoAsync(itinerario, grupoId, nombreGrupo)
+            : null;
+
         await _asignaciones.LimpiarTuristasAsync(itinerarioId);
 
         var lista = turistas.Select(t => new Itinerario_Turista
@@ -119,6 +148,49 @@ public class ItinerarioAsignacionService : IItinerarioAsignacionService
         }).ToList();
 
         await _asignaciones.AsignarTuristasAsync(lista);
+
+        // Última asignación gana: cada turista queda en el grupo de esta
+        // asignación (antes podía pertenecer a otro grupo).
+        if (grupo is not null)
+        {
+            foreach (var turista in turistasAAsignar)
+            {
+                turista.GrupoID = grupo.GrupoID;
+                await _turistaRepository.UpdateAsync(turista);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Resuelve el grupo de viaje de la asignación: el existente indicado por
+    /// <paramref name="grupoId"/>, el que coincida con <paramref name="nombreGrupo"/>
+    /// (creándolo si hace falta) o, en su defecto, uno automático con el nombre
+    /// del itinerario para que ningún turista quede sin grupo.
+    /// </summary>
+    private async Task<Grupo> ResolverGrupoAsync(Itinerario itinerario, int? grupoId, string? nombreGrupo)
+    {
+        if (grupoId.HasValue)
+        {
+            return await _grupoRepository.GetByIdAsync(grupoId.Value)
+                ?? throw new EntidadNoEncontradaException($"No se encontró el grupo con ID {grupoId.Value}.");
+        }
+
+        var nombre = string.IsNullOrWhiteSpace(nombreGrupo)
+            ? $"{itinerario.Nombre} #{itinerario.ItinerarioID}"
+            : nombreGrupo.Trim();
+
+        // El nombre del grupo tiene índice único, así que se reutiliza el existente.
+        var existente = (await _grupoRepository.GetAllAsync())
+            .FirstOrDefault(g => g.Nombre == nombre);
+
+        if (existente is not null)
+        {
+            return existente;
+        }
+
+        var grupo = new Grupo { Nombre = nombre };
+        await _grupoRepository.AddAsync(grupo);
+        return grupo;
     }
 
     /// <inheritdoc/>
