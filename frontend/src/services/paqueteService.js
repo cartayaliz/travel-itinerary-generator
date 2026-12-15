@@ -18,3 +18,14 @@ export async function crearPaquete(dto) {
     body: dto,
   });
 }
+
+/**
+ * Elimina un paquete turístico por su identificador.
+ *
+ * @param {number|string} id - Identificador del paquete.
+ */
+export async function eliminarPaquete(id) {
+  return apiFetch(`/Paquetes/${id}`, {
+    method: "DELETE",
+  });
+}

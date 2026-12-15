@@ -38,17 +38,17 @@ function JefeSidebar({ activeTab, onTabChange, onLogout }) {
         },
 
         {
-            id: "create-package",
-            label: "Create Package",
-            active: activeTab === "create-package",
-            onClick: () => onTabChange("create-package"),
+            id: "package",
+            label: "Package",
+            active: activeTab === "package",
+            onClick: () => onTabChange("package"),
         },
 
         {
-            id: "create-category",
-            label: "Create Category",
-            active: activeTab === "create-category",
-            onClick: () => onTabChange("create-category"),
+            id: "category",
+            label: "Category",
+            active: activeTab === "category",
+            onClick: () => onTabChange("category"),
         },
         
     ];
