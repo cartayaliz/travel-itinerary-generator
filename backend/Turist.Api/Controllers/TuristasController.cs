@@ -42,6 +42,22 @@ public class TuristasController : ControllerBase
         return Ok(await _service.GetAllAsync());
     }
     /// <summary>
+    /// Obtiene el perfil del turista autenticado con su grupo de viaje.
+    /// </summary>
+    /// <returns>Perfil del turista; 401 si no se puede identificar al turista.</returns>
+    [Authorize(Roles = "Turista")]
+    [HttpGet("perfil")]
+    public async Task<ActionResult<TuristaPerfilDto>> GetPerfil()
+    {
+        var usuarioIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(usuarioIdClaim, out var turistaId) || turistaId <= 0)
+        {
+            return Unauthorized(new { mensaje = "No se pudo identificar al turista autenticado." });
+        }
+
+        return Ok(await _service.GetPerfilAsync(turistaId));
+    }
+    /// <summary>
     /// Asigna paquetes a un turista, validando que el guía autenticado esté autorizado.
     /// </summary>
     /// <param name="id">Identificador del recurso.</param>

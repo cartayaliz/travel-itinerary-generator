@@ -1,6 +1,6 @@
 
 import { cerrarSesion } from "../../services/sessionService";
-import { obtenerMisItinerarios } from "../../services/turistaService";
+import { obtenerMisItinerarios, obtenerMiPerfil } from "../../services/turistaService";
 import DashboardLayout from "../../components/dashboard/DashboardLayout";
 import TouristSidebar from "../../components/dashboard/TouristSidebar";
 import TouristItineraryTab from "../../components/tourist/TouristItineraryTab";
@@ -17,11 +17,18 @@ function TouristDashboard() {
 
   const touristName = localStorage.getItem("nombre") || "Tourist";
   const [itinerarios, setItinerarios] = useState([]);
+  const [perfil, setPerfil] = useState(null);
 
   useEffect(() => {
     obtenerMisItinerarios()
       .then((data) => setItinerarios(Array.isArray(data) ? data : []))
       .catch(() => setItinerarios([]));
+  }, []);
+
+  useEffect(() => {
+    obtenerMiPerfil()
+      .then((data) => setPerfil(data))
+      .catch(() => setPerfil(null));
   }, []);
 
   const asignado = itinerarios.length > 0;
@@ -40,6 +47,13 @@ function TouristDashboard() {
         <h1>Tourist Dashboard</h1>
         <p>Welcome back, {touristName}</p>
         <p>{asignado ? `My Trip: ${itinerarios[0].nombre}` : "You don't have an itinerary assigned yet"}</p>
+        {perfil && (
+          <p>
+            {perfil.grupoNombre
+              ? `Travel group: ${perfil.grupoNombre}`
+              : "Travel group: none yet"}
+          </p>
+        )}
         {!asignado && <p>You are not assigned to any guide yet</p>}
       </header>
 

@@ -45,6 +45,23 @@ public class TuristaService : ITuristaService
     }
 
     /// <inheritdoc/>
+    public async Task<TuristaPerfilDto> GetPerfilAsync(int turistaId)
+    {
+        var usuario = await _repository.GetByIdAsync(turistaId);
+
+        if (usuario is not Turista turista)
+            throw new EntidadNoEncontradaException("El usuario no es un Turista o no existe.");
+
+        return new TuristaPerfilDto(
+            turista.UsuarioID,
+            turista.Nombre,
+            turista.UserName,
+            turista.Edad,
+            turista.GrupoID,
+            turista.Grupo?.Nombre);
+    }
+
+    /// <inheritdoc/>
     public async Task CreateAsync(TuristaCreateDto dto)
     {
         var turista = new Turista

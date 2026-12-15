@@ -52,6 +52,15 @@ export async function obtenerTuristas() {
 }
 
 /**
+ * Obtiene el perfil del turista autenticado con su grupo de viaje.
+ *
+ * @returns {Promise<Object>} Perfil: nombre, username, edad y grupo.
+ */
+export async function obtenerMiPerfil() {
+  return peticion("/Turistas/perfil");
+}
+
+/**
  * Obtiene los itinerarios asignados al turista autenticado.
  *
  * @returns {Promise<Array>} Itinerarios del turista; array vacío si no hay datos.

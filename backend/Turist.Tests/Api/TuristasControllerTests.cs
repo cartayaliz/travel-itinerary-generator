@@ -176,4 +176,54 @@ public class TuristasControllerTests
         Assert.NotNull(atributo);
         Assert.Equal("GuiaTuristico,JefeOperaciones", atributo!.Roles);
     }
+
+    [Fact]
+    public async Task GetPerfil_ConTuristaAutenticado_DevuelveOkConElPerfil()
+    {
+        // Arrange
+        var service = Substitute.For<ITuristaService>();
+        var perfil = new TuristaPerfilDto(7, "Marta", "marta", 35, 2, "Familia García");
+        service.GetPerfilAsync(7).Returns(perfil);
+        var controlador = new TuristasController(service).ConUsuario(7, "Turista");
+
+        // Act
+        var resultado = await controlador.GetPerfil();
+
+        // Assert
+        var ok = Assert.IsType<OkObjectResult>(resultado.Result);
+        Assert.Same(perfil, ok.Value);
+        await service.Received(1).GetPerfilAsync(7);
+    }
+
+    [Fact]
+    public async Task GetPerfil_SinIdentificador_DevuelveUnauthorized()
+    {
+        // Arrange
+        var service = Substitute.For<ITuristaService>();
+        var controlador = new TuristasController(service).SinAutenticar();
+
+        // Act
+        var resultado = await controlador.GetPerfil();
+
+        // Assert
+        var unauthorized = Assert.IsType<UnauthorizedObjectResult>(resultado.Result);
+        Assert.Contains("No se pudo identificar",
+            (string)ControllerTestHelper.Propiedad(unauthorized.Value, "mensaje")!);
+        await service.DidNotReceive().GetPerfilAsync(Arg.Any<int>());
+    }
+
+    [Fact]
+    public void GetPerfil_SoloPermiteElRolTurista()
+    {
+        // Arrange
+        var metodo = typeof(TuristasController)
+            .GetMethod(nameof(TuristasController.GetPerfil))!;
+
+        // Act
+        var atributo = metodo.GetCustomAttribute<AuthorizeAttribute>();
+
+        // Assert
+        Assert.NotNull(atributo);
+        Assert.Equal("Turista", atributo!.Roles);
+    }
 }
