@@ -24,9 +24,17 @@ function renderRegister() {
   );
 }
 
-async function fillForm(user, { edad = "30", password = "secreta1" } = {}) {
-  await user.type(screen.getByLabelText("Nombre de usuario"), "maria");
-  await user.type(screen.getByLabelText("Nombre completo"), "María Pérez");
+async function fillForm(
+  user,
+  {
+    userName = "maria",
+    nombre = "María Pérez",
+    edad = "30",
+    password = "secreta1",
+  } = {}
+) {
+  await user.type(screen.getByLabelText("Nombre de usuario"), userName);
+  await user.type(screen.getByLabelText("Nombre completo"), nombre);
   await user.type(screen.getByLabelText("Edad"), edad);
   await user.type(screen.getByLabelText("Contraseña"), password);
 }
@@ -54,7 +62,9 @@ describe("RegisterView", () => {
     renderRegister();
     await user.click(screen.getByRole("button", { name: "Registrarse" }));
 
-    expect(screen.getByText("Por favor, llena todos los campos")).toBeInTheDocument();
+    expect(
+      screen.getByText("Por favor, llena todos los campos")
+    ).toBeInTheDocument();
     expect(registrarTurista).not.toHaveBeenCalled();
   });
 
@@ -66,7 +76,9 @@ describe("RegisterView", () => {
     await user.click(screen.getByRole("button", { name: "Registrarse" }));
 
     expect(
-      screen.getByText("La contraseña debe contener al menos una letra y un número")
+      screen.getByText(
+        "La contraseña debe contener al menos una letra y un número"
+      )
     ).toBeInTheDocument();
     expect(registrarTurista).not.toHaveBeenCalled();
   });
@@ -78,16 +90,21 @@ describe("RegisterView", () => {
     await fillForm(user, { edad: "0" });
     await user.click(screen.getByRole("button", { name: "Registrarse" }));
 
-    expect(screen.getByText("Tu edad debe ser mayor que 0")).toBeInTheDocument();
+    expect(
+      screen.getByText("Tu edad debe ser mayor que 0")
+    ).toBeInTheDocument();
     expect(registrarTurista).not.toHaveBeenCalled();
   });
 
-  it("registers the tourist and redirects to login", async () => {
+  it("trims userName and nombre, registers the tourist and redirects to login", async () => {
     const user = userEvent.setup();
     registrarTurista.mockResolvedValue({});
 
     renderRegister();
-    await fillForm(user);
+    await fillForm(user, {
+      userName: "  maria  ",
+      nombre: "  María Pérez  ",
+    });
     await user.click(screen.getByRole("button", { name: "Registrarse" }));
 
     await waitFor(() =>
@@ -99,6 +116,20 @@ describe("RegisterView", () => {
       edad: "30",
       password: "secreta1",
     });
+  });
+
+  it("shows a specific message when the userName already exists", async () => {
+    const user = userEvent.setup();
+    const mensajeDuplicado =
+      'El nombre de usuario "maria" ya está en uso. Elige otro.';
+    registrarTurista.mockRejectedValue(new Error(mensajeDuplicado));
+
+    renderRegister();
+    await fillForm(user);
+    await user.click(screen.getByRole("button", { name: "Registrarse" }));
+
+    expect(await screen.findByText(mensajeDuplicado)).toBeInTheDocument();
+    expect(screen.getByTestId("location")).toHaveTextContent("/register");
   });
 
   it("shows the registration error", async () => {
@@ -122,7 +153,9 @@ describe("RegisterView", () => {
     await user.click(screen.getByRole("button", { name: "Registrarse" }));
 
     expect(
-      await screen.findByText("No se pudo conectar con el servidor.")
+      await screen.findByText(
+        "No se pudo completar el registro. Intenta nuevamente."
+      )
     ).toBeInTheDocument();
   });
 
@@ -144,7 +177,9 @@ describe("RegisterView", () => {
 
     renderRegister();
     await user.click(screen.getByRole("button", { name: "Registrarse" }));
-    expect(screen.getByText("Por favor, llena todos los campos")).toBeInTheDocument();
+    expect(
+      screen.getByText("Por favor, llena todos los campos")
+    ).toBeInTheDocument();
 
     await user.type(screen.getByLabelText("Nombre de usuario"), "maria");
     expect(
