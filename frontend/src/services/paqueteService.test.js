@@ -39,6 +39,18 @@ describe("obtenerTodosLosPaquetes", () => {
   });
 });
 
+describe("eliminarPaquete", () => {
+  it("envía un DELETE al paquete", async () => {
+    apiFetch.mockResolvedValue({});
+
+    await eliminarPaquete(4);
+
+    expect(apiFetch).toHaveBeenCalledWith("/Paquetes/4", {
+      method: "DELETE",
+    });
+  });
+});
+
 describe("asignarCategoriasAPaquete", () => {
   it("envía las categorías seleccionadas al paquete", async () => {
     const categorias = [{ CategoriaID: 1 }, { CategoriaID: 3 }];
