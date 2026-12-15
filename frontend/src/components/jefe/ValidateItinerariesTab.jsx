@@ -84,11 +84,11 @@ function ValidateItinerariesTab() {
     }
 
     try {
-      await validarItinerarioComoJefe({
-        itinerarioId: id,
-        estado: estadoEnum,
-        observaciones: observacionesPorId[id] || "",
-      });
+      await validarItinerarioComoJefe(
+        id,
+        estadoEnum,
+        observacionesPorId[id] || ""
+      );
 
       setExitoMsg(`Itinerario #${id} marcado como "${etiquetaEstado}".`);
       // Recargamos la lista
