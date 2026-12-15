@@ -310,6 +310,75 @@ public class ItinerarioAsignacionServiceTests
     }
 
     [Fact]
+    public async Task AsignarTuristasAsync_SinGrupoIndicado_ConservaElGrupoActualDelTurista()
+    {
+        // Arrange
+        var s = CrearServicio();
+        s.Itinerarios.GetByIdAsync(1).Returns(Task.FromResult<Itinerario?>(CrearItinerario(1)));
+        s.Turistas.GetByIdAsync(4).Returns(Task.FromResult<Usuario?>(
+            new Turista { UsuarioID = 4, Nombre = "Ana", UserName = "ana", GrupoID = 7 }));
+
+        // Act
+        await s.Service.AsignarTuristasAsync(1, [new(4, DateTime.UtcNow)]);
+
+        // Assert: sin grupo explícito no se resuelve ni se mueve a nadie.
+        await s.Grupos.DidNotReceive().GetAllAsync();
+        await s.Grupos.DidNotReceive().AddAsync(Arg.Any<Grupo>());
+        await s.Turistas.DidNotReceive().UpdateAsync(Arg.Any<Usuario>());
+    }
+
+    [Fact]
+    public async Task AsignarTuristasAsync_SinGrupoIndicado_AsignaElAutomaticoSoloALosSinGrupo()
+    {
+        // Arrange
+        var s = CrearServicio();
+        s.Itinerarios.GetByIdAsync(1).Returns(
+            Task.FromResult<Itinerario?>(CrearItinerario(1, nombre: "Ruta 1")));
+        s.Turistas.GetByIdAsync(4).Returns(Task.FromResult<Usuario?>(
+            new Turista { UsuarioID = 4, Nombre = "Ana", UserName = "ana", GrupoID = 7 }));
+        DevolverTuristas(s, 5); // sin grupo
+        s.Grupos.GetAllAsync().Returns(Task.FromResult<IEnumerable<Grupo>>(Array.Empty<Grupo>()));
+        s.Grupos.When(g => g.AddAsync(Arg.Any<Grupo>()))
+            .Do(ci => ci.Arg<Grupo>().GrupoID = 42);
+
+        // Act
+        await s.Service.AsignarTuristasAsync(1,
+        [
+            new(4, DateTime.UtcNow),
+            new(5, DateTime.UtcNow)
+        ]);
+
+        // Assert
+        await s.Grupos.Received(1).AddAsync(Arg.Is<Grupo>(g => g.Nombre == "Ruta 1 #1"));
+        await s.Turistas.Received(1).UpdateAsync(
+            Arg.Is<Usuario>(u => u is Turista && ((Turista)u).UsuarioID == 5
+                && ((Turista)u).GrupoID == 42));
+        await s.Turistas.DidNotReceive().UpdateAsync(
+            Arg.Is<Usuario>(u => u is Turista && ((Turista)u).UsuarioID == 4));
+    }
+
+    [Fact]
+    public async Task AsignarTuristasAsync_ConGrupoExplicito_MueveTambienALosDeOtroGrupo()
+    {
+        // Arrange
+        var s = CrearServicio();
+        s.Itinerarios.GetByIdAsync(1).Returns(Task.FromResult<Itinerario?>(CrearItinerario(1)));
+        s.Turistas.GetByIdAsync(4).Returns(Task.FromResult<Usuario?>(
+            new Turista { UsuarioID = 4, Nombre = "Ana", UserName = "ana", GrupoID = 3 }));
+        s.Grupos.GetAllAsync().Returns(Task.FromResult<IEnumerable<Grupo>>(
+            [new Grupo { GrupoID = 7, Nombre = "Familia García" }]));
+
+        // Act
+        await s.Service.AsignarTuristasAsync(
+            1, [new(4, DateTime.UtcNow)], nombreGrupo: "Familia García");
+
+        // Assert: el grupo explícito sí mueve al turista que ya tenía grupo 3.
+        await s.Turistas.Received(1).UpdateAsync(
+            Arg.Is<Usuario>(u => u is Turista && ((Turista)u).UsuarioID == 4
+                && ((Turista)u).GrupoID == 7));
+    }
+
+    [Fact]
     public async Task DesasignarTuristasAsync_CuandoNoExisteElItinerario_LanzaKeyNotFoundException()
     {
         // Arrange

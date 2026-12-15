@@ -132,9 +132,17 @@ public class ItinerarioAsignacionService : IItinerarioAsignacionService
             turistasAAsignar.Add(turista);
         }
 
-        // Solo tiene sentido resolver (y quizá crear) el grupo si hay turistas;
-        // una lista vacía no debe dejar grupos huérfanos en la base de datos.
-        var grupo = turistas.Count > 0
+        // Grupo explícito (id o nombre) = intención deliberada del guía: se
+        // mueve a todos los turistas asignados. Sin indicar nada, el grupo
+        // automático solo rellena a los que aún no tienen grupo, para no
+        // scindir familias ya existentes (regla sticky).
+        var grupoExplicito = grupoId.HasValue || !string.IsNullOrWhiteSpace(nombreGrupo);
+
+        // Solo tiene sentido resolver (y quizá crear) el grupo si hay turistas
+        // y hace falta asignarlo; una lista vacía no debe dejar grupos
+        // huérfanos en la base de datos.
+        var hayTuristasSinGrupo = turistasAAsignar.Any(t => t.GrupoID is null);
+        var grupo = turistas.Count > 0 && (grupoExplicito || hayTuristasSinGrupo)
             ? await ResolverGrupoAsync(itinerario, grupoId, nombreGrupo)
             : null;
 
@@ -149,12 +157,15 @@ public class ItinerarioAsignacionService : IItinerarioAsignacionService
 
         await _asignaciones.AsignarTuristasAsync(lista);
 
-        // Última asignación gana: cada turista queda en el grupo de esta
-        // asignación (antes podía pertenecer a otro grupo).
         if (grupo is not null)
         {
             foreach (var turista in turistasAAsignar)
             {
+                // Explícito: todos pasan al grupo indicado (última asignación
+                // gana). Automático: solo los que no tienen grupo aún.
+                if (!grupoExplicito && turista.GrupoID is not null) continue;
+                if (turista.GrupoID == grupo.GrupoID) continue;
+
                 turista.GrupoID = grupo.GrupoID;
                 await _turistaRepository.UpdateAsync(turista);
             }
