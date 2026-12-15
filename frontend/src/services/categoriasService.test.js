@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { obtenerCategorias } from "./categoriasService";
+import { crearCategoria, obtenerCategorias } from "./categoriasService";
 import { apiFetch } from "./api";
 
 vi.mock("./api", () => ({
@@ -9,6 +9,19 @@ vi.mock("./api", () => ({
 
 beforeEach(() => {
   vi.mocked(apiFetch).mockReset();
+});
+
+describe("crearCategoria", () => {
+  it("envía la nueva categoría al backend", async () => {
+    apiFetch.mockResolvedValue({ mensaje: "ok" });
+
+    await crearCategoria({ Nombre: "Museos" });
+
+    expect(apiFetch).toHaveBeenCalledWith("/Categorias", {
+      method: "POST",
+      body: { Nombre: "Museos" },
+    });
+  });
 });
 
 describe("obtenerCategorias", () => {

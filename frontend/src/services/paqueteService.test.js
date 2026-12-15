@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { obtenerTodosLosPaquetes } from "./paqueteService";
+import { crearPaquete, obtenerTodosLosPaquetes } from "./paqueteService";
 import { apiFetch } from "./api";
 
 vi.mock("./api", () => ({
@@ -9,6 +9,19 @@ vi.mock("./api", () => ({
 
 beforeEach(() => {
   vi.mocked(apiFetch).mockReset();
+});
+
+describe("crearPaquete", () => {
+  it("envía el nuevo paquete al backend", async () => {
+    apiFetch.mockResolvedValue({ mensaje: "ok" });
+
+    await crearPaquete({ Nombre: "Habana", Destino: "Cuba" });
+
+    expect(apiFetch).toHaveBeenCalledWith("/Paquetes", {
+      method: "POST",
+      body: { Nombre: "Habana", Destino: "Cuba" },
+    });
+  });
 });
 
 describe("obtenerTodosLosPaquetes", () => {

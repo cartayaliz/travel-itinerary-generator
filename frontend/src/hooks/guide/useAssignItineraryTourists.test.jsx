@@ -2,14 +2,19 @@ import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAssignItineraryTourists } from "./useAssignItineraryTourists";
-import { asignarTuristasAItinerario } from "../../services/itinerarioService";
+import {
+  asignarTuristasAItinerario,
+  desasignarTuristasDeItinerario,
+} from "../../services/itinerarioService";
 
 vi.mock("../../services/itinerarioService", () => ({
   asignarTuristasAItinerario: vi.fn(),
+  desasignarTuristasDeItinerario: vi.fn(),
 }));
 
 beforeEach(() => {
   vi.mocked(asignarTuristasAItinerario).mockReset();
+  vi.mocked(desasignarTuristasDeItinerario).mockReset();
 });
 
 describe("useAssignItineraryTourists", () => {
@@ -96,5 +101,60 @@ describe("useAssignItineraryTourists", () => {
     });
 
     expect(result.current.error).toBe("");
+  });
+
+  it("desasigna turistas y usa el mensaje del backend", async () => {
+    desasignarTuristasDeItinerario.mockResolvedValue({ mensaje: "Listo" });
+
+    const { result } = renderHook(() => useAssignItineraryTourists());
+    let ok;
+
+    await act(async () => {
+      ok = await result.current.desasignarTuristas(5, [8, 9]);
+    });
+
+    expect(ok).toBe(true);
+    expect(desasignarTuristasDeItinerario).toHaveBeenCalledWith(5, [8, 9]);
+    expect(result.current.success).toBe("Listo");
+    expect(result.current.error).toBe("");
+  });
+
+  it("usa el mensaje por defecto al desasignar", async () => {
+    desasignarTuristasDeItinerario.mockResolvedValue({});
+
+    const { result } = renderHook(() => useAssignItineraryTourists());
+    await act(async () => {
+      await result.current.desasignarTuristas(5, [8]);
+    });
+
+    expect(result.current.success).toBe(
+      "Turistas desasignados correctamente del itinerario."
+    );
+  });
+
+  it("expone el error al desasignar", async () => {
+    desasignarTuristasDeItinerario.mockRejectedValue(new Error("No están"));
+
+    const { result } = renderHook(() => useAssignItineraryTourists());
+    let ok;
+    await act(async () => {
+      ok = await result.current.desasignarTuristas(5, [8]);
+    });
+
+    expect(ok).toBe(false);
+    expect(result.current.error).toBe("No están");
+  });
+
+  it("usa el mensaje por defecto cuando desasignar falla sin texto", async () => {
+    desasignarTuristasDeItinerario.mockRejectedValue({});
+
+    const { result } = renderHook(() => useAssignItineraryTourists());
+    await act(async () => {
+      await result.current.desasignarTuristas(5, [8]);
+    });
+
+    expect(result.current.error).toBe(
+      "No se pudieron desasignar los turistas del itinerario."
+    );
   });
 });
