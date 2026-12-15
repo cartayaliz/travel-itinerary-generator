@@ -33,7 +33,7 @@ function AuthorizeGuidesTab() {
         // Mapeamos los datos del backend al formato que espera el <Select>
         setGuiasDisponibles(guias.map(g => ({ 
           value: g.usuarioID || g.guiaID, 
-          label: g.nombre 
+          label: g.userName ?? g.UserName ?? g.nombre ?? g.Nombre, 
         })));
         
         setPaquetesDisponibles(paquetes.map(p => ({ 
@@ -66,10 +66,10 @@ function AuthorizeGuidesTab() {
       // Llamada al backend
       await autorizarPaquetesAGuia(guiaId, [paqueteId]);
       
-    const nombreGuia = guiasDisponibles.find(g => String(g.value) === String(guiaId))?.label;
+    const usernameGuia = guiasDisponibles.find(g => String(g.value) === String(guiaId))?.label;
     const nombrePaquete = paquetesDisponibles.find(p => String(p.value) === String(paqueteId))?.label;
       
-      setMensajeExito(`El guía ${nombreGuia} ha sido autorizado para el paquete ${nombrePaquete}.`);
+      setMensajeExito(`El guía ${usernameGuia} ha sido autorizado para el paquete ${nombrePaquete}.`);
       
       // Limpiamos el formulario
       setGuiaId("");

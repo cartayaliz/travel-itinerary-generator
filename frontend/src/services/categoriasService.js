@@ -28,3 +28,15 @@ export async function obtenerCategorias() {
             && category.nombre !== ""
         ));
 }
+
+/**
+ * Crea una nueva categoría de paradas.
+ *
+ * @param {{ Nombre: string }} dto
+ */
+export async function crearCategoria(dto) {
+  return apiFetch("/Categorias", {
+    method: "POST",
+    body: dto,
+  });
+}
