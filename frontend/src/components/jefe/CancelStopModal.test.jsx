@@ -81,6 +81,11 @@ describe("CancelStopModal", () => {
     await screen.findByText(/1\. Plaza/);
     await user.click(screen.getAllByRole("button", { name: "Cancel Stop" })[0]);
 
+    expect(
+      await screen.findByRole("heading", { name: "¿Cancelar esta parada?" })
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Sí, cancelar" }));
+
     await waitFor(() =>
       expect(cancelarParadaDeItinerario).toHaveBeenCalledWith({
         ItinerarioId: 11,
@@ -111,12 +116,32 @@ describe("CancelStopModal", () => {
 
     await screen.findByText(/1\. Plaza/);
     await user.click(screen.getAllByRole("button", { name: "Cancel Stop" })[0]);
+    await screen.findByRole("heading", { name: "¿Cancelar esta parada?" });
+    await user.click(screen.getByRole("button", { name: "Sí, cancelar" }));
 
     expect(
       await screen.findByText("No hay alternativas disponibles.")
     ).toBeInTheDocument();
     expect(onSuccess).not.toHaveBeenCalled();
     expect(screen.getByText(/1\. Plaza/)).toBeInTheDocument();
+  });
+
+  it("permite cerrar la confirmación sin cancelar", async () => {
+    const user = userEvent.setup();
+    obtenerParadasDeItinerario.mockResolvedValue(STOPS);
+
+    render(<CancelStopModal itinerario={ITINERARY} onClose={vi.fn()} onSuccess={vi.fn()} />);
+
+    await screen.findByText(/1\. Plaza/);
+    await user.click(screen.getAllByRole("button", { name: "Cancel Stop" })[0]);
+    await screen.findByRole("heading", { name: "¿Cancelar esta parada?" });
+
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+
+    expect(
+      screen.queryByRole("heading", { name: "¿Cancelar esta parada?" })
+    ).not.toBeInTheDocument();
+    expect(cancelarParadaDeItinerario).not.toHaveBeenCalled();
   });
 
   it("uses a generic message when the error has no message", async () => {
@@ -128,6 +153,8 @@ describe("CancelStopModal", () => {
 
     await screen.findByText(/1\. Plaza/);
     await user.click(screen.getAllByRole("button", { name: "Cancel Stop" })[0]);
+    await screen.findByRole("heading", { name: "¿Cancelar esta parada?" });
+    await user.click(screen.getByRole("button", { name: "Sí, cancelar" }));
 
     expect(
       await screen.findByText(

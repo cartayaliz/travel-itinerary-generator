@@ -70,14 +70,37 @@ describe("ActivityList", () => {
     expect(screen.getByText(/Duration: — min/)).toBeInTheDocument();
   });
 
-  it("deletes a stop by id", async () => {
+  it("deletes a stop by id after confirmation", async () => {
     const user = userEvent.setup();
     const onDelete = vi.fn();
 
     render(<ActivityList activities={[ACTIVITY, ATTRACTION]} onDelete={onDelete} />);
     await user.click(screen.getAllByRole("button", { name: "Delete" })[1]);
 
+    expect(
+      await screen.findByRole("heading", { name: "¿Eliminar parada?" })
+    ).toBeInTheDocument();
+    expect(onDelete).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Sí, eliminar" }));
+
     expect(onDelete).toHaveBeenCalledWith(2);
+  });
+
+  it("cancels deletion from the confirmation modal", async () => {
+    const user = userEvent.setup();
+    const onDelete = vi.fn();
+
+    render(<ActivityList activities={[ACTIVITY]} onDelete={onDelete} />);
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await screen.findByRole("heading", { name: "¿Eliminar parada?" });
+
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+
+    expect(
+      screen.queryByRole("heading", { name: "¿Eliminar parada?" })
+    ).not.toBeInTheDocument();
+    expect(onDelete).not.toHaveBeenCalled();
   });
 
   it("disables the delete button while deleting", () => {
