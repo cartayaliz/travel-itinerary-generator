@@ -269,3 +269,26 @@ export async function eliminarItinerario(id) {
     method: "DELETE",
   });
 }
+
+/**
+ * Asigna uno o varios paquetes turísticos a un itinerario existente.
+ *
+ * @param {number} itinerarioId - Identificador del itinerario.
+ * @param {Array<Object>} paquetesDto - Lista de AsignarPaqueteAItinerarioDto ({ PaqueteID }).
+ * @returns {Promise<{mensaje: string}>}
+ */
+export async function asignarPaquetesAItinerario(itinerarioId, paquetesDto) {
+  const id = normalizarIdPositivo(
+    itinerarioId,
+    "El identificador del itinerario no es válido."
+  );
+
+  if (!Array.isArray(paquetesDto) || paquetesDto.length === 0) {
+    throw new Error("Debes seleccionar al menos un paquete para asignar.");
+  }
+
+  return apiFetch(`/Itinerarios/${id}/paquetes`, {
+    method: "POST",
+    body: paquetesDto,
+  });
+}
