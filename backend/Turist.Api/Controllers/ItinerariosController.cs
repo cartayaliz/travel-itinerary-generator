@@ -5,7 +5,7 @@ using Turist.Services.Mappers;
 using Turist.Services.DTOs.Parada;
 using Microsoft.AspNetCore.Authorization;
 using Turist.Services.DTOs.Paquete;
-
+using Turist.Services.Interfaces;
 namespace Turist.Api.Controllers;
 
 using System.Security.Claims;
@@ -216,7 +216,7 @@ public class ItinerariosController : ControllerBase
             turistaIds.Add(await turistaService.ObtenerIdPorUserNameAsync(userName));
         }
 
-        return await NOMBRE(id, turistaIds);
+        return await DesasignarTuristas(id, turistaIds);
     }
     [Authorize(Roles = "GuiaTuristico,JefeOperaciones")]
     [HttpPost("{id:int}/turistas-por-username")]

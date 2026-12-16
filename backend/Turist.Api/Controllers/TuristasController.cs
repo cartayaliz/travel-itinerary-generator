@@ -3,6 +3,7 @@ using Turist.Services.DTOs.Usuario.Turista;
 using Turist.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
+using Turist.Services.DTOs.Paquete;
 namespace Turist.Api.Controllers;
 
 /// <summary>
