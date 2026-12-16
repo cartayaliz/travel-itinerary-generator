@@ -29,7 +29,53 @@ public class TuristaRepository : ITuristaRepository
     /// <inheritdoc/>
     public async Task<Usuario?> GetByIdAsync(int id)
     {
-        return await _context.Usuarios.OfType<Turista>().FirstOrDefaultAsync(t => t.UsuarioID == id);
+        return await _context.Usuarios
+            .OfType<Turista>()
+            .Include(t => t.Grupo)
+            .FirstOrDefaultAsync(t => t.UsuarioID == id);
+    }
+
+    /// <inheritdoc/>
+    public async Task<Usuario?> GetByIdWithGroupMembersAsync(int id)
+    {
+        return await _context.Usuarios
+            .OfType<Turista>()
+            .Include(t => t.Grupo)
+                .ThenInclude(grupo => grupo!.Turistas)
+            .FirstOrDefaultAsync(t => t.UsuarioID == id);
+    }
+
+    /// <inheritdoc/>
+    public async Task<IEnumerable<Turista>> GetByGroupIdAsync(int grupoId)
+    {
+        return await _context.Usuarios
+            .OfType<Turista>()
+            .Where(turista => turista.GrupoID == grupoId)
+            .ToListAsync();
+    }
+
+    /// <inheritdoc/>
+    public async Task<IEnumerable<Turista>> GetByIdsAsync(IEnumerable<int> ids)
+    {
+        var idsBuscados = ids.Distinct().ToList();
+        if (idsBuscados.Count == 0)
+            return [];
+
+        return await _context.Usuarios
+            .OfType<Turista>()
+            .Where(turista => idsBuscados.Contains(turista.UsuarioID))
+            .ToListAsync();
+    }
+
+    /// <inheritdoc/>
+    public async Task UpdateRangeAsync(IEnumerable<Turista> turistas)
+    {
+        var lista = turistas.ToList();
+        if (lista.Count == 0)
+            return;
+
+        _context.Usuarios.UpdateRange(lista);
+        await _context.SaveChangesAsync();
     }
 
     /// <inheritdoc/>

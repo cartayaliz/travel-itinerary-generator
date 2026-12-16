@@ -201,10 +201,16 @@ export async function asignarParadasAItinerario(itinerarioId, paradasDto) {
  * Asigna uno o varios turistas a un itinerario existente.
  *
  * @param {number} itinerarioId - Identificador del itinerario.
-  * @param {Array<Object>} turistasDto - Lista de AsignarTuristaPorUserNameDto.
+ * @param {Array<Object>} turistasDto - Lista de AsignarTuristaAItinerarioDto.
+ * @param {{grupoId?: number, nombreGrupo?: string}} [grupo] - Grupo de destino
+ *   opcional. Si se omite, se conserva la pertenencia actual de cada turista.
  * @returns {Promise<{mensaje: string}>}
  */
-export async function asignarTuristasAItinerario(itinerarioId, turistasDto) {
+export async function asignarTuristasAItinerario(
+  itinerarioId,
+  turistasDto,
+  grupo = {}
+) {
   const id = normalizarIdPositivo(
     itinerarioId,
     "El identificador del itinerario no es válido."
@@ -214,9 +220,14 @@ export async function asignarTuristasAItinerario(itinerarioId, turistasDto) {
     throw new Error("Debes ingresar al menos un turista para asignar.");
   }
 
-  return apiFetch(`/Itinerarios/${id}/turistas-por-username`, {
+  const params = new URLSearchParams();
+  if (grupo.grupoId) params.set("grupoId", String(grupo.grupoId));
+  if (grupo.nombreGrupo) params.set("nombreGrupo", grupo.nombreGrupo);
+  const query = params.toString();
+  return apiFetch(`/Itinerarios/${id}/turistas${query ? `?${query}` : ""}`, {
     method: "POST",
     body: turistasDto,
+    
   });
 }
 
@@ -290,5 +301,28 @@ export async function eliminarItinerario(id) {
 
   return apiFetch(`/Itinerarios/${itinerarioId}`, {
     method: "DELETE",
+  });
+}
+
+/**
+ * Asigna uno o varios paquetes turísticos a un itinerario existente.
+ *
+ * @param {number} itinerarioId - Identificador del itinerario.
+ * @param {Array<Object>} paquetesDto - Lista de AsignarPaqueteAItinerarioDto ({ PaqueteID }).
+ * @returns {Promise<{mensaje: string}>}
+ */
+export async function asignarPaquetesAItinerario(itinerarioId, paquetesDto) {
+  const id = normalizarIdPositivo(
+    itinerarioId,
+    "El identificador del itinerario no es válido."
+  );
+
+  if (!Array.isArray(paquetesDto) || paquetesDto.length === 0) {
+    throw new Error("Debes seleccionar al menos un paquete para asignar.");
+  }
+
+  return apiFetch(`/Itinerarios/${id}/paquetes`, {
+    method: "POST",
+    body: paquetesDto,
   });
 }

@@ -15,19 +15,31 @@ public class ItinerarioAsignacionService : IItinerarioAsignacionService
     private readonly IItinerarioRepository _repository;
     private readonly IItinerarioAsignacionRepository _asignaciones;
     private readonly IGuiaRepository _guiaRepository;
+    private readonly IGrupoRepository _grupoRepository;
+    private readonly ITuristaRepository _turistaRepository;
+    private readonly IUnitOfWork _unitOfWork;
 
     /// <summary>Inicializa una nueva instancia de <see cref="ItinerarioAsignacionService"/>.</summary>
     /// <param name="repository">Repositorio de itinerarios, para validar la existencia.</param>
     /// <param name="asignaciones">Repositorio de las relaciones N:M del itinerario (ISP).</param>
     /// <param name="guiaRepository">Repositorio de guías, para validar la autorización por paquete.</param>
+    /// <param name="grupoRepository">Repositorio de grupos, para resolver el grupo de viaje.</param>
+    /// <param name="turistaRepository">Repositorio de turistas, para aplicarles el grupo de viaje.</param>
+    /// <param name="unitOfWork">Unidad de trabajo que agrupa las asignaciones y cambios de grupo en una transacción.</param>
     public ItinerarioAsignacionService(
         IItinerarioRepository repository,
         IItinerarioAsignacionRepository asignaciones,
-        IGuiaRepository guiaRepository)
+        IGuiaRepository guiaRepository,
+        IGrupoRepository grupoRepository,
+        ITuristaRepository turistaRepository,
+        IUnitOfWork unitOfWork)
     {
         _repository = repository;
         _asignaciones = asignaciones;
         _guiaRepository = guiaRepository;
+        _grupoRepository = grupoRepository;
+        _turistaRepository = turistaRepository;
+        _unitOfWork = unitOfWork;
     }
 
     /// <inheritdoc/>
@@ -93,32 +105,83 @@ public class ItinerarioAsignacionService : IItinerarioAsignacionService
     }
 
     /// <inheritdoc/>
-    public async Task AsignarTuristasAsync(int itinerarioId, List<AsignarTuristaAItinerarioDto> turistas)
+    public async Task AsignarTuristasAsync(
+        int itinerarioId,
+        List<AsignarTuristaAItinerarioDto> turistas,
+        int? grupoId = null,
+        string? nombreGrupo = null)
     {
-        var itinerario = await _repository.GetByIdAsync(itinerarioId)
+        _ = await _repository.GetByIdAsync(itinerarioId)
             ?? throw new EntidadNoEncontradaException($"No se encontró el itinerario con ID {itinerarioId}.");
 
-        var turistasDuplicados = turistas
-            .GroupBy(t => t.TuristaID)
-            .Where(g => g.Count() > 1)
-            .Select(g => g.Key)
-            .ToList();
+        var solicitados = turistas ?? [];
+        var duplicados = solicitados.GroupBy(t => t.TuristaID)
+            .Where(grupo => grupo.Count() > 1).Select(grupo => grupo.Key).ToList();
+        if (duplicados.Count > 0)
+            throw new ReglaDeNegocioException(
+                $"El itinerario no puede tener al mismo turista asignado 2 veces. TuristaID(s) duplicado(s): {string.Join(", ", duplicados)}");
 
-        if (turistasDuplicados.Any())
+        var entidades = new List<Turista>();
+        foreach (var item in solicitados)
         {
-            throw new ReglaDeNegocioException($"El itinerario no puede tener al mismo turista asignado 2 veces. TuristaID(s) duplicado(s): {string.Join(", ", turistasDuplicados)}");
+            var usuario = await _turistaRepository.GetByIdAsync(item.TuristaID);
+            if (usuario is not Turista turista)
+                throw new EntidadNoEncontradaException($"No se encontró el turista con ID {item.TuristaID}.");
+            entidades.Add(turista);
         }
 
-        await _asignaciones.LimpiarTuristasAsync(itinerarioId);
-
-        var lista = turistas.Select(t => new Itinerario_Turista
+        var grupoExplicito = grupoId.HasValue || !string.IsNullOrWhiteSpace(nombreGrupo);
+        await _unitOfWork.ExecuteInTransactionAsync(async () =>
         {
-            ItinerarioID = itinerarioId,
-            TuristaID = t.TuristaID,
-            FechaAsignacion = t.FechaAsignacion
-        }).ToList();
+            // La asignación al itinerario no modifica grupos salvo instrucción explícita.
+            var destino = grupoExplicito
+                ? await ResolverGrupoAsync(grupoId, nombreGrupo)
+                : null;
 
-        await _asignaciones.AsignarTuristasAsync(lista);
+            var relacionesNuevas = new List<Itinerario_Turista>();
+            foreach (var item in solicitados)
+            {
+                if (await _repository.IsTuristaAssignedAsync(itinerarioId, item.TuristaID))
+                    continue;
+
+                relacionesNuevas.Add(new Itinerario_Turista
+                {
+                    ItinerarioID = itinerarioId,
+                    TuristaID = item.TuristaID,
+                    FechaAsignacion = item.FechaAsignacion
+                });
+            }
+
+            if (relacionesNuevas.Count > 0)
+                await _asignaciones.AsignarTuristasAsync(relacionesNuevas);
+
+            if (destino is null) return;
+            foreach (var turista in entidades)
+            {
+                if (turista.GrupoID == destino.GrupoID) continue;
+                turista.GrupoID = destino.GrupoID;
+                await _turistaRepository.UpdateAsync(turista);
+            }
+        });
+    }
+
+    private async Task<Grupo> ResolverGrupoAsync(int? grupoId, string? nombreGrupo)
+    {
+        if (grupoId.HasValue)
+            return await _grupoRepository.GetByIdAsync(grupoId.Value)
+                ?? throw new EntidadNoEncontradaException($"No se encontró el grupo con ID {grupoId.Value}.");
+
+        var nombre = (nombreGrupo ?? string.Empty).Trim();
+        if (nombre.Length == 0)
+            throw new ReglaDeNegocioException("El nombre del grupo no puede quedar vacío.");
+
+        var existente = (await _grupoRepository.GetAllAsync()).FirstOrDefault(grupo =>
+            string.Equals(grupo.Nombre.Trim(), nombre, StringComparison.OrdinalIgnoreCase));
+        if (existente is not null) return existente;
+
+        var nuevo = new Grupo { Nombre = nombre };
+        await _grupoRepository.AddAsync(nuevo);
+        return nuevo;
     }
 
     /// <inheritdoc/>

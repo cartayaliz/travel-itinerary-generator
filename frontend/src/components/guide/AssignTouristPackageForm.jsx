@@ -1,14 +1,24 @@
-import { useState } from "react";
-import Input from "../ui/Input";
+import { useEffect, useState } from "react";
 import Button from "../ui/Button";
 import Alerts from "../ui/Alerts";
 import { useGuideAuthorizedPackages } from "../../hooks/guide/useGuideAuthorizedPackages";
+import { obtenerTuristas } from "../../services/turistaService";
+import { obtenerTodosLosPaquetes } from "../../services/paqueteService";
 
+/**
+ * Permite asignar paquetes turísticos a un turista.
+ *
+ * El turista se elige de un listado (nombre o username) y los paquetes de
+ * una lista marcable: la UI nunca pide ni muestra IDs.
+ */
 function AssignTouristPackageForm({ onAssigned }) {
+  const [tourists, setTourists] = useState([]);
+  const [packages, setPackages] = useState([]);
   const [touristId, setTouristId] = useState("");
-  const [packageIdsInput, setPackageIdsInput] = useState("");
+  const [selectedPackageIds, setSelectedPackageIds] = useState([]);
+  const [loadError, setLoadError] = useState("");
   const [validationError, setValidationError] = useState("");
-  type
+
   const {
     saving,
     error,
@@ -17,24 +27,56 @@ function AssignTouristPackageForm({ onAssigned }) {
     clearMessages,
   } = useGuideAuthorizedPackages();
 
-  function parsePackageNames(rawValue) {
-    const tokens = rawValue
-      .split(",")
-      .map((item) => item.trim())
-      .filter(Boolean);
+  useEffect(() => {
+    let cancelado = false;
 
-    if (tokens.length === 0) {
-      return { valid: false, names: [], message: "Ingresa al menos un nombre de paquete." };
-    }
+    async function cargar() {
+      const [resTuristas, resPaquetes] = await Promise.allSettled([
+        obtenerTuristas(),
+        obtenerTodosLosPaquetes(),
+      ]);
 
-    const names = [];
-    for (const token of tokens) {
-      if (!names.includes(token)) {
-        names.push(token);
+      if (cancelado) return;
+
+      if (resTuristas.status === "fulfilled") {
+        setTourists(resTuristas.value);
+      } else {
+        setLoadError(
+          resTuristas.reason?.message ||
+            "No se pudo cargar la lista de turistas."
+        );
+      }
+
+      if (resPaquetes.status === "fulfilled") {
+        setPackages(resPaquetes.value);
+      } else {
+        setLoadError(
+          resPaquetes.reason?.message ||
+            "No se pudo cargar la lista de paquetes."
+        );
       }
     }
 
-    return { valid: true, names, message: "" };
+    cargar();
+    return () => {
+      cancelado = true;
+    };
+  }, []);
+
+  function etiquetaTurista(turista) {
+    const id = turista.usuarioID ?? turista.UsuarioID;
+    const nombre = turista.nombre ?? turista.Nombre ?? `Tourist #${id}`;
+    const userName = turista.userName ?? turista.UserName;
+    return userName ? `${nombre} (${userName})` : nombre;
+  }
+
+  function togglePackage(id) {
+    setValidationError("");
+    setSelectedPackageIds((prev) =>
+      prev.includes(id)
+        ? prev.filter((item) => item !== id)
+        : [...prev, id]
+    );
   }
 
   async function handleSubmit(event) {
@@ -44,28 +86,31 @@ function AssignTouristPackageForm({ onAssigned }) {
     setValidationError("");
     clearMessages();
 
-    const touristUserName = touristId.trim();
-    if (!touristUserName) {
-      setValidationError("Ingresa el username del turista.");
+    const parsedTouristId = Number(touristId);
+    if (!Number.isInteger(parsedTouristId) || parsedTouristId <= 0) {
+      setValidationError("Selecciona un turista.");
       return;
     }
 
-    const parsedPackages = parsePackageNames(packageIdsInput);
-    if (!parsedPackages.valid) {
-      setValidationError(parsedPackages.message);
+    if (selectedPackageIds.length === 0) {
+      setValidationError("Selecciona al menos un paquete.");
       return;
     }
 
-    const payload = parsedPackages.names.map((nombre) => ({
-      Nombre: nombre,
+    const payload = selectedPackageIds.map((paqueteID) => ({
+      PaqueteID: paqueteID,
     }));
 
-    const ok = await assignPackagesToTourist(touristUserName, payload);
+    const ok = await assignPackagesToTourist(parsedTouristId, payload);
 
     if (ok) {
-      setPackageIdsInput("");
+      setTouristId("");
+      setSelectedPackageIds([]);
       if (typeof onAssigned === "function") {
-        onAssigned({ touristUserName, packageNames: parsedPackages.names });
+        onAssigned({
+          touristId: parsedTouristId,
+          packageIds: selectedPackageIds,
+        });
       }
     }
   }
@@ -74,31 +119,72 @@ function AssignTouristPackageForm({ onAssigned }) {
     <div className="form-container">
       <h3>Assign Packages to Tourist</h3>
 
-      <Alerts mensaje={validationError || error} />
+      <Alerts mensaje={loadError || validationError || error} />
       {success && <Alerts mensaje={success} tipo="exito" />}
 
       <form onSubmit={handleSubmit}>
-        <Input
-         label="Tourist username"
-          placeholder="ana"
-          value={touristId}
-          onChange={(event) => {
-            setTouristId(event.target.value);
-            setValidationError("");
-          }}
-          required
-        />
+        <div className="form-group" style={{ marginBottom: "0.75rem" }}>
+          <label htmlFor="assign-package-tourist">Tourist</label>
+          <select
+            id="assign-package-tourist"
+            value={touristId}
+            onChange={(event) => {
+              setTouristId(event.target.value);
+              setValidationError("");
+            }}
+            required
+          >
+            <option value="">Select a tourist</option>
+            {tourists.map((turista) => {
+              const id = turista.usuarioID ?? turista.UsuarioID;
+              return (
+                <option key={`pkg-tourist-${id}`} value={id}>
+                  {etiquetaTurista(turista)}
+                </option>
+              );
+            })}
+          </select>
+        </div>
 
-        <Input
-          label="Package IDs (comma-separated)"
-          placeholder="1, 2"
-          value={packageIdsInput}
-          onChange={(event) => {
-            setPackageIdsInput(event.target.value);
-            setValidationError("");
-          }}
-          required
-        />
+        <div className="form-group" style={{ marginBottom: "0.75rem" }}>
+          <label>Packages</label>
+          <div
+            style={{
+              maxHeight: "180px",
+              overflowY: "auto",
+              border: "1px solid #ccc",
+              borderRadius: "6px",
+              padding: "0.5rem",
+            }}
+          >
+            {packages.length === 0 && (
+              <p style={{ margin: 0, opacity: 0.7 }}>
+                {loadError ? "—" : "No packages found."}
+              </p>
+            )}
+            {packages.map((paquete) => {
+              const id = paquete.paqueteID ?? paquete.PaqueteID;
+              const nombre = paquete.nombre ?? paquete.Nombre ?? `Package #${id}`;
+              const destino = paquete.destino ?? paquete.Destino;
+              return (
+                <label
+                  key={`package-${id}`}
+                  style={{ display: "block", padding: "0.2rem 0" }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={selectedPackageIds.includes(id)}
+                    onChange={() => togglePackage(id)}
+                    style={{ marginRight: "0.5rem" }}
+                  />
+                  {nombre}
+                  {destino ? ` — ${destino}` : ""}
+                </label>
+              );
+            })}
+          </div>
+          <small>{selectedPackageIds.length} seleccionado(s)</small>
+        </div>
 
         <div style={{ marginTop: "1rem", display: "flex", gap: "1rem" }}>
           <Button

@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
-import { crearPaquete, obtenerTodosLosPaquetes } from "./paqueteService";
 import { apiFetch } from "./api";
+import {
+  obtenerTodosLosPaquetes,
+  crearPaquete,
+  eliminarPaquete,
+  asignarCategoriasAPaquete,
+} from "./paqueteService";
 
 vi.mock("./api", () => ({
   apiFetch: vi.fn(),
@@ -33,4 +37,46 @@ describe("obtenerTodosLosPaquetes", () => {
     ]);
     expect(apiFetch).toHaveBeenCalledWith("/Paquetes");
   });
+});
+
+describe("eliminarPaquete", () => {
+  it("envía un DELETE al paquete", async () => {
+    apiFetch.mockResolvedValue({});
+
+    await eliminarPaquete(4);
+
+    expect(apiFetch).toHaveBeenCalledWith("/Paquetes/4", {
+      method: "DELETE",
+    });
+  });
+});
+
+describe("asignarCategoriasAPaquete", () => {
+  it("envía las categorías seleccionadas al paquete", async () => {
+    const categorias = [{ CategoriaID: 1 }, { CategoriaID: 3 }];
+
+    await asignarCategoriasAPaquete(2, categorias);
+
+    expect(apiFetch).toHaveBeenCalledWith("/Paquetes/2/categorias", {
+      method: "POST",
+      body: categorias,
+    });
+  });
+
+  it("exige al menos una categoría", async () => {
+    await expect(asignarCategoriasAPaquete(2, [])).rejects.toThrow(
+      "Debes seleccionar al menos una categoría para asignar."
+    );
+    expect(apiFetch).not.toHaveBeenCalled();
+  });
+
+  it.each([0, -1, "abc", null, undefined])(
+    "rechaza el id de paquete inválido (%s)",
+    async (id) => {
+      await expect(
+        asignarCategoriasAPaquete(id, [{ CategoriaID: 1 }])
+      ).rejects.toThrow("El identificador del paquete no es válido.");
+      expect(apiFetch).not.toHaveBeenCalled();
+    }
+  );
 });

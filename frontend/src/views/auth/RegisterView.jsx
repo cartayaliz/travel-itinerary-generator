@@ -39,12 +39,19 @@ function Register() {
 
     setCargando(true);
 
-  try {
-      await registrarTurista({ userName, nombre, edad, password });
+    try {
+      await registrarTurista({
+        userName: userName.trim(),
+        nombre: nombre.trim(),
+        edad,
+        password,
+      });
       navigate("/login");
     } catch (error) {
       console.error("Error en el registro:", error);
-      setMensajeError(error.message || "No se pudo conectar con el servidor.");
+      setMensajeError(
+        error?.message || "No se pudo completar el registro. Intenta nuevamente."
+      );
     } finally {
       setCargando(false);
     }

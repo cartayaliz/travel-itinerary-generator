@@ -30,9 +30,11 @@ describe("useAssignItineraryTourists", () => {
     });
 
     expect(ok).toBe(true);
-    expect(asignarTuristasAItinerario).toHaveBeenCalledWith(5, [
-      { turistaID: 1 },
-    ]);
+    expect(asignarTuristasAItinerario).toHaveBeenCalledWith(
+      5,
+      [{ turistaID: 1 }],
+      {}
+    );
     expect(result.current.success).toBe("Asignados 2 turistas");
     expect(result.current.error).toBe("");
     expect(result.current.saving).toBe(false);

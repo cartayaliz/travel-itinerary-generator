@@ -25,11 +25,11 @@ vi.mock("../../components/dashboard/AdminSidebar", () => ({
   default: ({ activeTab, onTabChange, onLogout }) => (
     <div>
       <span data-testid="admin-active-tab">{activeTab}</span>
-      <button type="button" onClick={() => onTabChange("create-jefe")}>
-        tab-jefe
+      <button type="button" onClick={() => onTabChange("users")}>
+        tab-users
       </button>
-      <button type="button" onClick={() => onTabChange("create-guia")}>
-        tab-guia
+      <button type="button" onClick={() => onTabChange("otra-tab")}>
+        tab-otra
       </button>
       <button type="button" onClick={onLogout}>
         Logout
@@ -38,21 +38,18 @@ vi.mock("../../components/dashboard/AdminSidebar", () => ({
   ),
 }));
 
-vi.mock("../../components/admin/CreateJefeTab", () => ({
-  default: () => <div>create-jefe-tab</div>,
-}));
-
-vi.mock("../../components/admin/CreateGuiaTab", () => ({
-  default: () => <div>create-guia-tab</div>,
+vi.mock("../../components/admin/UserTab", () => ({
+  default: () => <div>user-tab</div>,
 }));
 
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.clear();
 });
 
 describe("AdminDashboardView", () => {
-  it("muestra el nombre guardado y la pestaña de jefe por defecto", () => {
-    sessionStorage.setItem("nombre", "Root");
+  it("muestra el nombre guardado y la pestaña de usuarios por defecto", () => {
+    localStorage.setItem("nombre", "Root");
 
     render(<AdminDashboard />);
 
@@ -60,11 +57,8 @@ describe("AdminDashboardView", () => {
       screen.getByRole("heading", { name: "Admin Dashboard" })
     ).toBeInTheDocument();
     expect(screen.getByText("Welcome back, Root")).toBeInTheDocument();
-    expect(screen.getByText("create-jefe-tab")).toBeInTheDocument();
-    expect(screen.queryByText("create-guia-tab")).not.toBeInTheDocument();
-    expect(screen.getByTestId("admin-active-tab")).toHaveTextContent(
-      "create-jefe"
-    );
+    expect(screen.getByText("user-tab")).toBeInTheDocument();
+    expect(screen.getByTestId("admin-active-tab")).toHaveTextContent("users");
   });
 
   it("usa Administrador si no hay nombre en sesión", () => {
@@ -73,16 +67,19 @@ describe("AdminDashboardView", () => {
     expect(screen.getByText("Welcome back, Administrador")).toBeInTheDocument();
   });
 
-  it("cambia entre las pestañas de creación", async () => {
+  it("cambia de pestaña y vuelve a mostrar UserTab cuando activeTab es users", async () => {
     const user = userEvent.setup();
     render(<AdminDashboard />);
 
-    await user.click(screen.getByRole("button", { name: "tab-guia" }));
-    expect(screen.getByText("create-guia-tab")).toBeInTheDocument();
-    expect(screen.queryByText("create-jefe-tab")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "tab-otra" }));
+    expect(screen.queryByText("user-tab")).not.toBeInTheDocument();
+    expect(screen.getByTestId("admin-active-tab")).toHaveTextContent(
+      "otra-tab"
+    );
 
-    await user.click(screen.getByRole("button", { name: "tab-jefe" }));
-    expect(screen.getByText("create-jefe-tab")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "tab-users" }));
+    expect(screen.getByText("user-tab")).toBeInTheDocument();
+    expect(screen.getByTestId("admin-active-tab")).toHaveTextContent("users");
   });
 
   it("cierra sesión desde el sidebar", async () => {

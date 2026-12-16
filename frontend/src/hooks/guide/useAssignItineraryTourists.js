@@ -15,15 +15,20 @@ export function useAssignItineraryTourists() {
 
   /**
    * @param {number} itineraryId
-   * @param {Array<Object>} touristsDto - Ej: [{ UserName: "ana", FechaAsignacion: "2026-12-15T10:00:00.000Z" }]
+   * @param {Array<Object>} touristsDto - Ej: [{ turistaID: 5 }] o [{ TuristaID: 5 }]
+   * @param {{grupoId?: number, nombreGrupo?: string}} [grupo] - Grupo de viaje opcional.
    */
-  async function assignTourists(itineraryId, touristsDto) {
+  async function assignTourists(itineraryId, touristsDto, grupo = {}) {
     setError("");
     setSuccess("");
     setSaving(true);
 
     try {
-      const response = await asignarTuristasAItinerario(itineraryId, touristsDto);
+      const response = await asignarTuristasAItinerario(
+        itineraryId,
+        touristsDto,
+        grupo
+      );
       setSuccess(response?.mensaje || "Turistas asignados correctamente al itinerario.");
       return true;
     } catch (err) {

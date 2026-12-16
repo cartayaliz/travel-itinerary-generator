@@ -1,3 +1,5 @@
+using System.Reflection;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NSubstitute;
 using Turist.Api.Controllers;
@@ -117,5 +119,111 @@ public class TuristasControllerTests
             () => controlador.AsignarPaquetes(
                 10, [new AsignarPaqueteATuristaDto(99)]));
         Assert.Equal("Paquete inexistente", excepcion.Message);
+    }
+
+    [Fact]
+    public async Task GetAll_CuandoHayTuristas_DevuelveOkConLaLista()
+    {
+        // Arrange
+        var service = Substitute.For<ITuristaService>();
+        var turistas = new List<TuristaResponseDto>
+        {
+            new(1, "Marta López", "marta", 35, null),
+            new(2, "Ana Pérez", "ana", 28, 5)
+        };
+        service.GetAllAsync().Returns(turistas);
+        var controlador = CrearControlador(service);
+
+        // Act
+        var resultado = await controlador.GetAll();
+
+        // Assert
+        var ok = Assert.IsType<OkObjectResult>(resultado.Result);
+        var lista = Assert.IsAssignableFrom<IEnumerable<TuristaResponseDto>>(ok.Value);
+        Assert.Equal(2, lista.Count());
+        Assert.Contains(lista, t => t.UserName == "ana" && t.GrupoID == 5);
+        await service.Received(1).GetAllAsync();
+    }
+
+    [Fact]
+    public async Task GetAll_CuandoNoHayTuristas_DevuelveOkVacio()
+    {
+        // Arrange
+        var service = Substitute.For<ITuristaService>();
+        service.GetAllAsync().Returns(new List<TuristaResponseDto>());
+        var controlador = CrearControlador(service);
+
+        // Act
+        var resultado = await controlador.GetAll();
+
+        // Assert
+        var ok = Assert.IsType<OkObjectResult>(resultado.Result);
+        var lista = Assert.IsAssignableFrom<IEnumerable<TuristaResponseDto>>(ok.Value);
+        Assert.Empty(lista);
+    }
+
+    [Fact]
+    public void GetAll_SoloPermiteLosRolesGuiaYJefe()
+    {
+        // Arrange
+        var metodo = typeof(TuristasController)
+            .GetMethod(nameof(TuristasController.GetAll))!;
+
+        // Act
+        var atributo = metodo.GetCustomAttribute<AuthorizeAttribute>();
+
+        // Assert
+        Assert.NotNull(atributo);
+        Assert.Equal("GuiaTuristico,JefeOperaciones", atributo!.Roles);
+    }
+
+    [Fact]
+    public async Task GetPerfil_ConTuristaAutenticado_DevuelveOkConElPerfil()
+    {
+        // Arrange
+        var service = Substitute.For<ITuristaService>();
+        var perfil = new TuristaPerfilDto(7, "Marta", "marta", 35, 2, "Familia García", []);
+        service.GetPerfilAsync(7).Returns(perfil);
+        var controlador = new TuristasController(service).ConUsuario(7, "Turista");
+
+        // Act
+        var resultado = await controlador.GetPerfil();
+
+        // Assert
+        var ok = Assert.IsType<OkObjectResult>(resultado.Result);
+        Assert.Same(perfil, ok.Value);
+        await service.Received(1).GetPerfilAsync(7);
+    }
+
+    [Fact]
+    public async Task GetPerfil_SinIdentificador_DevuelveUnauthorized()
+    {
+        // Arrange
+        var service = Substitute.For<ITuristaService>();
+        var controlador = new TuristasController(service).SinAutenticar();
+
+        // Act
+        var resultado = await controlador.GetPerfil();
+
+        // Assert
+        var unauthorized = Assert.IsType<UnauthorizedObjectResult>(resultado.Result);
+        Assert.Contains("No se pudo identificar",
+            (string)ControllerTestHelper.Propiedad(unauthorized.Value, "mensaje")!);
+        await service.DidNotReceive().GetPerfilAsync(Arg.Any<int>());
+    }
+
+    [Fact]
+    public void GetPerfil_SoloPermiteElRolTurista()
+    {
+        // Arrange
+        var metodo = typeof(TuristasController)
+            .GetMethod(nameof(TuristasController.GetPerfil))!;
+
+        // Act
+        var atributo = metodo.GetCustomAttribute<AuthorizeAttribute>();
+
+        // Assert
+        Assert.NotNull(atributo);
+        Assert.Equal("Turista", atributo!.Roles);
     }
 }

@@ -1,3 +1,5 @@
+using Turist.Services.Exceptions;
+
 namespace Turist.Services.Interfaces;
 
 /// <summary>
@@ -18,7 +20,7 @@ public interface ICrudService<TResponse, TCreate>
     /// </summary>
     /// <param name="id">Identificador del registro.</param>
     /// <returns>El registro encontrado.</returns>
-    /// <exception cref="Exception">Si el registro no existe.</exception>
+    /// <exception cref="EntidadNoEncontradaException">Si el registro no existe.</exception>
     Task<TResponse> GetByIdAsync(int id);
 
     /// <summary>
@@ -32,13 +34,13 @@ public interface ICrudService<TResponse, TCreate>
     /// </summary>
     /// <param name="id">Identificador del registro.</param>
     /// <param name="dto">Datos actualizados.</param>
-    /// <exception cref="Exception">Si el registro no existe.</exception>
+    /// <exception cref="EntidadNoEncontradaException">Si el registro no existe.</exception>
     Task UpdateAsync(int id, TCreate dto);
 
     /// <summary>
     /// Elimina un registro existente.
     /// </summary>
     /// <param name="id">Identificador del registro.</param>
-    /// <exception cref="Exception">Si el registro no existe.</exception>
+    /// <exception cref="EntidadNoEncontradaException">Si el registro no existe.</exception>
     Task DeleteAsync(int id);
 }
