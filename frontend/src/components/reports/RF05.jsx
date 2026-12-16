@@ -1,53 +1,45 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from "react";
 import RadarGraph from "../charts/RadarGraph";
-import ExportButton from '../ExportButton';
+import ExportButton from "../ExportButton";
+import SortableTable from "./SortableTable";
 import { obtenerComparacionPaquetes } from "../../services/reportesService";
 import "./Reports.css";
 
 /**
  * @typedef {Object} ReporteComparacionPaquetes
- * @property {string} nombrePaquete - Nombre del paquete turístico.
- * @property {number} totalItinerarios - Cantidad total de itinerarios del paquete.
- * @property {number} totalParadas - Cantidad total de paradas registradas.
- * @property {Object<string, number>} distribucionCategorias - Conteo por categoría.
- * @property {Object<string, number>} distribucionEsfuerzo - Conteo por esfuerzo ("Bajo", "Medio", "Alto").
+ * @property {string} nombrePaquete
+ * @property {number} totalItinerarios
+ * @property {number} totalParadas
+ * @property {Object<string, number>} distribucionCategorias
+ * @property {Object<string, number>} distribucionEsfuerzo
  */
 
-/**
- * Obtiene un conteo numérico desde un diccionario sin importar mayúsculas/minúsculas.
- *
- * @param {Object<string, number> | null | undefined} dict
- * @param {string} clave
- * @returns {number}
- */
 function leerValor(dict, clave) {
-  if (!dict || typeof dict !== 'object') return 0;
+  if (!dict || typeof dict !== "object") return 0;
+
   const encontrada = Object.entries(dict).find(
     ([k]) => k.trim().toLowerCase() === clave.toLowerCase()
   );
-  return encontrada && typeof encontrada[1] === 'number' ? encontrada[1] : 0;
+
+  return encontrada && typeof encontrada[1] === "number"
+    ? encontrada[1]
+    : 0;
 }
 
-/**
- * Devuelve la categoría con mayor cantidad dentro de distribucionCategorias.
- *
- * @param {Object<string, number> | null | undefined} dict
- * @returns {string}
- */
 function obtenerCategoriaPrincipal(dict) {
-  if (!dict || typeof dict !== 'object') return "N/A";
-  const entradas = Object.entries(dict).filter(([, v]) => typeof v === 'number' && v > 0);
+  if (!dict || typeof dict !== "object") return "N/A";
+
+  const entradas = Object.entries(dict).filter(
+    ([, valor]) => typeof valor === "number" && valor > 0
+  );
+
   if (entradas.length === 0) return "N/A";
+
   entradas.sort((a, b) => b[1] - a[1]);
+
   return entradas[0][0];
 }
 
-/**
- * Determina el nivel de esfuerzo predominante ("Bajo", "Medio" o "Alto").
- *
- * @param {Object<string, number> | null | undefined} distribucionEsfuerzo
- * @returns {"Bajo" | "Medio" | "Alto"}
- */
 function obtenerEsfuerzoPrincipal(distribucionEsfuerzo) {
   const bajo = leerValor(distribucionEsfuerzo, "Bajo");
   const medio = leerValor(distribucionEsfuerzo, "Medio");
@@ -55,22 +47,19 @@ function obtenerEsfuerzoPrincipal(distribucionEsfuerzo) {
 
   if (alto >= medio && alto >= bajo && alto > 0) return "Alto";
   if (medio >= bajo && medio > 0) return "Medio";
+
   return "Bajo";
 }
 
-/**
- * Componente del reporte RF-05: comparación entre paquetes turísticos.
- *
- * @returns {JSX.Element}
- */
+function obtenerClaseEsfuerzo(esfuerzo) {
+  if (esfuerzo === "Alto") return "effort-high";
+  if (esfuerzo === "Medio") return "effort-medium";
+  return "effort-low";
+}
+
 function RF05() {
-  /** @type {[ReporteComparacionPaquetes[], Function]} */
   const [packagesData, setPackagesData] = useState([]);
-
-  /** @type {[boolean, Function]} */
   const [loading, setLoading] = useState(true);
-
-  /** @type {[string | null, Function]} */
   const [error, setError] = useState(null);
 
   const radarKeys = [
@@ -89,117 +78,153 @@ function RF05() {
     "A more balanced chart means the route has a good variety of effort levels.",
   ];
 
+  // Cargar comparación de paquetes
   useEffect(() => {
-    /**
-     * Carga los datos de comparación de paquetes desde el servicio.
-     * @async
-     * @returns {Promise<void>}
-     */
+    let mounted = true;
+
     const cargarPaquetes = async () => {
+      setLoading(true);
+      setError(null);
+
       try {
-        const data = await obtenerComparacionPaquetes();
-        setPackagesData(Array.isArray(data) ? data : []);
+        const resultado = await obtenerComparacionPaquetes();
+
+        if (mounted) {
+          const paquetes = Array.isArray(resultado) ? resultado : [];
+
+          setPackagesData(
+            paquetes.map((row, index) => ({
+              ...row,
+              idReporte: index + 1,
+              categoriaPrincipal: obtenerCategoriaPrincipal(
+                row.distribucionCategorias
+              ),
+              esfuerzoPrincipal: obtenerEsfuerzoPrincipal(
+                row.distribucionEsfuerzo
+              ),
+            }))
+          );
+        }
       } catch (err) {
-        setError(err.message);
+        if (mounted) {
+          setError(
+            err.message || "Error loading package comparison report."
+          );
+        }
       } finally {
-        setLoading(false);
+        if (mounted) {
+          setLoading(false);
+        }
       }
     };
 
     cargarPaquetes();
+
+    return () => {
+      mounted = false;
+    };
   }, []);
 
-  const radarData = useMemo(() => {
-    return packagesData.map((pkg) => ({
-      package: pkg.nombrePaquete,
-      Low: leerValor(pkg.distribucionEsfuerzo, "Bajo"),
-      Medium: leerValor(pkg.distribucionEsfuerzo, "Medio"),
-      High: leerValor(pkg.distribucionEsfuerzo, "Alto"),
-    }));
-  }, [packagesData]);
+  // Datos para el gráfico Radar
+  const radarData = useMemo(
+    () =>
+      packagesData.map((pkg) => ({
+        package: pkg.nombrePaquete,
+        Low: leerValor(pkg.distribucionEsfuerzo, "Bajo"),
+        Medium: leerValor(pkg.distribucionEsfuerzo, "Medio"),
+        High: leerValor(pkg.distribucionEsfuerzo, "Alto"),
+      })),
+    [packagesData]
+  );
+
+  // Columnas ordenables
+  const columns = useMemo(
+    () => [
+      {
+        key: "idReporte",
+        label: "ID",
+        type: "number",
+      },
+      {
+        key: "nombrePaquete",
+        label: "Package",
+        type: "text",
+        sortValue: (row) => row.nombrePaquete || "",
+      },
+      {
+        key: "totalItinerarios",
+        label: "Itineraries",
+        type: "number",
+      },
+      {
+        key: "totalParadas",
+        label: "Total Stops",
+        type: "number",
+      },
+      {
+        key: "categoriaPrincipal",
+        label: "Category",
+        type: "text",
+        sortValue: (row) => row.categoriaPrincipal || "",
+      },
+      {
+        key: "esfuerzoPrincipal",
+        label: "Effort",
+        type: "text",
+        sortValue: (row) => row.esfuerzoPrincipal || "",
+        render: (row) => (
+          <span className={`effort-badge ${obtenerClaseEsfuerzo(row.esfuerzoPrincipal)}`}>
+            {row.esfuerzoPrincipal}
+          </span>
+        ),
+      },
+    ],
+    []
+  );
 
   return (
-  <div id="Reporte5">
-    <div className="report-card">
-      <div className="section-header">
-      <h2>RF-05: Inter-package comparison</h2>
-      <p style={{ color: "#666", marginBottom: "1rem" }}>
-        Comparison of category balance and physical effort across different packages.
-      </p>
-       <ExportButton
-                elementId="Reporte5"
-                fileName="Inter-package-comparison.pdf"
-              />
+    <div id="Reporte5">
+      <div className="report-card">
+        <div className="section-header">
+          <h2>RF-05: Inter-package comparison</h2>
 
-      </div>
+          <p style={{ color: "#666", marginBottom: "1rem" }}>
+            Comparison of category balance and physical effort across different packages.
+          </p>
 
-      {loading && <p>Loading package comparison...</p>}
-      {error && <p style={{ color: "#b91c1c" }}>Error: {error}</p>}
+          <ExportButton
+            elementId="Reporte5"
+            fileName="Inter-package-comparison.pdf"
+          />
+        </div>
 
-      {!loading && !error && (
-        <>
-          <table className="reports-table" style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-            <thead>
-              <tr style={{ borderBottom: "2px solid #ddd" }}>
-                <th style={{ padding: "10px" }}>ID</th>
-                <th style={{ padding: "10px" }}>Package</th>
-                <th style={{ padding: "10px" }}>Itineraries</th>
-                <th style={{ padding: "10px" }}>Total Stops</th>
-                <th style={{ padding: "10px" }}>Category</th>
-                <th style={{ padding: "10px" }}>Effort</th>
-              </tr>
-            </thead>
-            <tbody>
-              {packagesData.length === 0 ? (
-                <tr>
-                  <td colSpan="6" style={{ padding: "10px", textAlign: "center" }}>
-                    No package comparison records found.
-                  </td>
-                </tr>
-              ) : (
-                packagesData.map((row, index) => {
-                  const effort = obtenerEsfuerzoPrincipal(row.distribucionEsfuerzo);
-                  const category = obtenerCategoriaPrincipal(row.distribucionCategorias);
-                  const badgeClass =
-                    effort === "Alto"
-                      ? "effort-high"
-                      : effort === "Medio"
-                      ? "effort-medium"
-                      : "effort-low";
+        {loading && <p>Loading package comparison...</p>}
 
-                  return (
-                    <tr key={`${row.nombrePaquete}-${index}`} style={{ borderBottom: "1px solid #eee" }}>
-                      <td style={{ padding: "10px" }}>{index + 1}</td>
-                      <td style={{ padding: "10px" }}>{row.nombrePaquete}</td>
-                      <td style={{ padding: "10px" }}>{row.totalItinerarios}</td>
-                      <td style={{ padding: "10px" }}>{row.totalParadas}</td>
-                      <td style={{ padding: "10px" }}>{category}</td>
-                      <td style={{ padding: "10px" }}>
-                        <span className={`effort-badge ${badgeClass}`}>
-                          {effort}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
+        {error && <p style={{ color: "#b91c1c" }}>Error: {error}</p>}
 
-          {radarData.length > 0 && (
-            <RadarGraph
-              data={radarData}
-              title="Package Balance: Physical Effort Profile"
-              xAxisKey="package"
-              keys={radarKeys}
-              colors={radarColors}
-              leyenda={radarLeyenda}
+        {!loading && !error && (
+          <>
+            <SortableTable
+              columns={columns}
+              data={packagesData}
+              rowKey={(row) => row.idReporte}
+              emptyMessage="No package comparison records found."
             />
-          )}
-        </>
-      )}
+
+            {radarData.length > 0 && (
+              <RadarGraph
+                data={radarData}
+                title="Package Balance: Physical Effort Profile"
+                xAxisKey="package"
+                keys={radarKeys}
+                colors={radarColors}
+                leyenda={radarLeyenda}
+              />
+            )}
+          </>
+        )}
+      </div>
     </div>
-  </div>
   );
 }
 
