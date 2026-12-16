@@ -14,7 +14,7 @@ import { obtenerTodosLosPaquetes } from "../../services/paqueteService";
 function AssignTouristPackageForm({ onAssigned }) {
   const [tourists, setTourists] = useState([]);
   const [packages, setPackages] = useState([]);
-  const [touristId, setTouristId] = useState("");
+  const [touristUserName, setTouristUserName] = useState("");
   const [selectedPackageIds, setSelectedPackageIds] = useState([]);
   const [loadError, setLoadError] = useState("");
   const [validationError, setValidationError] = useState("");
@@ -86,8 +86,7 @@ function AssignTouristPackageForm({ onAssigned }) {
     setValidationError("");
     clearMessages();
 
-    const parsedTouristId = Number(touristId);
-    if (!Number.isInteger(parsedTouristId) || parsedTouristId <= 0) {
+    if (!touristUserName || touristUserName.trim() === "") {
       setValidationError("Selecciona un turista.");
       return;
     }
@@ -101,14 +100,14 @@ function AssignTouristPackageForm({ onAssigned }) {
       PaqueteID: paqueteID,
     }));
 
-    const ok = await assignPackagesToTourist(parsedTouristId, payload);
+    const ok = await assignPackagesToTourist(touristUserName.trim(), payload);
 
     if (ok) {
-      setTouristId("");
+      setTouristUserName("");
       setSelectedPackageIds([]);
       if (typeof onAssigned === "function") {
         onAssigned({
-          touristId: parsedTouristId,
+          touristUserName: touristUserName.trim(),
           packageIds: selectedPackageIds,
         });
       }
@@ -127,18 +126,19 @@ function AssignTouristPackageForm({ onAssigned }) {
           <label htmlFor="assign-package-tourist">Tourist</label>
           <select
             id="assign-package-tourist"
-            value={touristId}
+            value={touristUserName}
             onChange={(event) => {
-              setTouristId(event.target.value);
+              setTouristUserName(event.target.value);
               setValidationError("");
             }}
             required
           >
             <option value="">Select a tourist</option>
             {tourists.map((turista) => {
-              const id = turista.usuarioID ?? turista.UsuarioID;
+              const userName = turista.userName ?? turista.UserName;
+              if (!userName) return null;
               return (
-                <option key={`pkg-tourist-${id}`} value={id}>
+                <option key={`pkg-tourist-${userName}`} value={userName}>
                   {etiquetaTurista(turista)}
                 </option>
               );

@@ -58,23 +58,29 @@ public class TuristasController : ControllerBase
         return Ok(await _service.GetPerfilAsync(turistaId));
     }
     /// <summary>
-    /// Asigna paquetes a un turista, validando que el guía autenticado esté autorizado.
+    /// Asigna paquetes a un turista identificado por su nombre de usuario, validando que el guía autenticado esté autorizado.
     /// </summary>
-    /// <param name="id">Identificador del recurso.</param>
+    /// <param name="userName">Nombre de usuario del turista.</param>
     /// <param name="dto">Paquetes a asignar.</param>
-    /// <returns>Mensaje de confirmación; 403 si el guía no está autorizado o 400 si la asignación no es válida.</returns>
+    /// <returns>Mensaje de confirmación; 403 si el guía no está autorizado, 404 si el turista no existe o 400 si la asignación no es válida.</returns>
     [Authorize(Roles = "GuiaTuristico")]
-    [HttpPost("{id:int}/paquetes")]
-    public async Task<ActionResult> AsignarPaquetes(int id, [FromBody] List<AsignarPaqueteATuristaDto> dto)
-{
-    var usuarioIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-    if (!int.TryParse(usuarioIdClaim, out var guiaId) || guiaId <= 0)
+    [HttpPost("por-username/{userName}/paquetes")]
+    public async Task<ActionResult> AsignarPaquetesPorUserName(string userName, [FromBody] List<AsignarPaqueteATuristaDto> dto)
     {
-        return Unauthorized(new { mensaje = "No se pudo identificar al guía autenticado." });
-    }
+        var usuarioIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(usuarioIdClaim, out var guiaId) || guiaId <= 0)
+        {
+            return Unauthorized(new { mensaje = "No se pudo identificar al guía autenticado." });
+        }
 
-    await _service.AsignarPaquetesAsync(id, dto, guiaId);
-    return Ok(new { mensaje = "Paquetes asignados" });
-}
+        if (string.IsNullOrWhiteSpace(userName))
+        {
+            return BadRequest(new { mensaje = "Debes indicar un nombre de usuario válido." });
+        }
+
+        var turistaId = await _service.ObtenerIdPorUserNameAsync(userName.Trim());
+        await _service.AsignarPaquetesAsync(turistaId, dto, guiaId);
+        return Ok(new { mensaje = "Paquetes asignados" });
+    }
 
 }

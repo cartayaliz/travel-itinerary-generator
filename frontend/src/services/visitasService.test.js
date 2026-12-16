@@ -33,13 +33,13 @@ describe("registrarVisita", () => {
   it("envía la visita con estado completado", async () => {
     apiFetch.mockResolvedValue({ mensaje: "ok" });
 
-    await registrarVisita({ itinerarioID: 1, turistaID: 2, paradaID: 3 });
+    await registrarVisita({ itinerarioID: 1, userName: "turista2", paradaID: 3 });
 
     expect(apiFetch).toHaveBeenCalledWith("/Visitas/registrar", {
       method: "POST",
       body: {
         itinerarioID: 1,
-        turistaID: 2,
+        userName: "turista2",
         paradaID: 3,
         estado: 1,
       },

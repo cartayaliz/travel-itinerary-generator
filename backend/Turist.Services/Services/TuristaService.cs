@@ -141,6 +141,12 @@ public class TuristaService : ITuristaService
             throw new ReglaDeNegocioException("Debe enviar al menos un paquete para asignar.");
         }
 
+        var turista = await _repository.GetByIdAsync(turistaId);
+        if (turista is not Turista)
+        {
+            throw new EntidadNoEncontradaException($"El turista con ID {turistaId} no existe.");
+        }
+
         var paqueteIdsSolicitados = paquetes
             .Select(p => p.PaqueteID)
             .Distinct()
