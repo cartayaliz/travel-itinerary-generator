@@ -31,8 +31,8 @@ namespace Turist.Services.Mappers
                 .OrderByDescending(v => v.FechaValidacion)
                 .FirstOrDefault();
 
-            // Si no hay validación, por defecto es "Pendiente" y sin observaciones
-            var estadoResuelto = ultimaValidacion != null ? ultimaValidacion.Estado.ToString() : "Pendiente";
+            // Si no hay validación, por defecto es "EnRevision" y sin observaciones
+            var estadoResuelto = ultimaValidacion != null ? ultimaValidacion.Estado.ToString() : "EnRevision";
             var observacionesResueltas = ultimaValidacion?.Observaciones ?? "";
 
             return new ItinerarioResponseDto(

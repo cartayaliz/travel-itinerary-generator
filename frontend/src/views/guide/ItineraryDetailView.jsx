@@ -86,7 +86,7 @@ function ItineraryDetail() {
                     requiereAjustes ? 'pending' : 
                     itinerary.estado === 'Rechazado' ? 'rejected' : ''
                   }`}>
-                    {itinerary.estado || itinerary.status || "Pendiente"}
+                    {itinerary.estado || itinerary.status || "EnRevision"}
                   </span>
             </p>      
           </>

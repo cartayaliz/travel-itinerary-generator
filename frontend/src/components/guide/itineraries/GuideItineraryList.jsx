@@ -157,7 +157,7 @@ function GuideItineraryList({
                 >
                     {/* Aquí le pasamos la alerta amarilla como children */}
                     <Alerts 
-                        mensaje="⚠️ Este itinerario ya está Aprobado. Si lo editas, volverá a estar Pendiente y el Jefe tendrá que revisarlo de nuevo." 
+                        mensaje="⚠️ Este itinerario ya está Aprobado. Si lo editas, volverá a estar En Revisión y el Jefe tendrá que revisarlo de nuevo."
                         tipo="warning" 
                     />
                 </ConfirmModal>
