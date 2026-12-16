@@ -1,17 +1,19 @@
+using Microsoft.Extensions.Caching.Distributed;
 using NSubstitute;
 using Turist.Domain.Enums;
 using Turist.Domain.Interfaces.Repositories;
 using Turist.Domain.Models;
 using Turist.Services.DTOs.Parada;
+using Turist.Services.Exceptions;
 using Turist.Services.Services;
 using Xunit;
-
-using Turist.Services.Exceptions;
 
 namespace Turist.Tests.Services;
 
 public class ParadaServiceTests
 {
+    private const string ClaveCacheRF02 = "reportes:actividades-mas-usadas";
+
     private static Atraccion CrearAtraccion(int id = 1, string nombre = "Estatua") =>
         new()
         {
@@ -50,22 +52,30 @@ public class ParadaServiceTests
             null, null,
             "Excursion", "Alto", new TimeOnly(10, 30), 90);
 
+    private static (IParadaRepository Repositorio, IDistributedCache Cache, ParadaService Service)
+        CrearServicio()
+    {
+        var repositorio = Substitute.For<IParadaRepository>();
+        var cache = Substitute.For<IDistributedCache>();
+
+        var service = new ParadaService(repositorio, cache);
+
+        return (repositorio, cache, service);
+    }
+
     [Fact]
     public async Task GetAllAsync_MapeaAtraccionesYActividades()
     {
-        // Arrange
-        var repositorio = Substitute.For<IParadaRepository>();
+        var (repositorio, _, service) = CrearServicio();
+
         repositorio.GetAllAsync().Returns(Task.FromResult<IEnumerable<Parada>>(
         [
             CrearAtraccion(1, "Estatua"),
             CrearActividad(2, "Tour Catedral")
         ]));
-        var service = new ParadaService(repositorio);
 
-        // Act
         var resultado = (await service.GetAllAsync()).ToList();
 
-        // Assert
         Assert.Equal(2, resultado.Count);
 
         var atraccion = Assert.Single(resultado, p => p.ParadaID == 1);
@@ -83,15 +93,13 @@ public class ParadaServiceTests
     [Fact]
     public async Task GetByIdAsync_CuandoExiste_DevuelveElDto()
     {
-        // Arrange
-        var repositorio = Substitute.For<IParadaRepository>();
-        repositorio.GetByIdAsync(1).Returns(Task.FromResult<Parada?>(CrearAtraccion(1, "Estatua")));
-        var service = new ParadaService(repositorio);
+        var (repositorio, _, service) = CrearServicio();
 
-        // Act
+        repositorio.GetByIdAsync(1).Returns(
+            Task.FromResult<Parada?>(CrearAtraccion(1, "Estatua")));
+
         var resultado = await service.GetByIdAsync(1);
 
-        // Assert
         Assert.Equal(1, resultado.ParadaID);
         Assert.Equal("Estatua", resultado.Nombre);
         Assert.Equal(TipoParada.Atraccion, resultado.TipoParada);
@@ -100,13 +108,10 @@ public class ParadaServiceTests
     [Fact]
     public async Task GetByIdAsync_CuandoNoExiste_LanzaExcepcion()
     {
-        // Arrange
-        var service = new ParadaService(Substitute.For<IParadaRepository>());
+        var (_, _, service) = CrearServicio();
 
-        // Act
         var accion = () => service.GetByIdAsync(99);
 
-        // Assert
         var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Parada no encontrada.", excepcion.Message);
     }
@@ -114,34 +119,32 @@ public class ParadaServiceTests
     [Fact]
     public async Task CreateAsync_ConNombreDuplicado_LanzaExcepcion()
     {
-        // Arrange
-        var repositorio = Substitute.For<IParadaRepository>();
+        var (repositorio, cache, service) = CrearServicio();
+
         repositorio.GetAllAsync().Returns(Task.FromResult<IEnumerable<Parada>>(
         [
             CrearAtraccion(1, "Estatua")
         ]));
-        var service = new ParadaService(repositorio);
 
-        // Act
         var accion = () => service.CreateAsync(DtoAtraccion("ESTATUA"));
 
-        // Assert
         await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
+
         await repositorio.DidNotReceive().AddAsync(Arg.Any<Parada>());
+        await cache.DidNotReceive().RemoveAsync(
+            ClaveCacheRF02, Arg.Any<CancellationToken>());
     }
 
     [Fact]
     public async Task CreateAsync_ConAtraccion_AgregaLaEntidadMapeada()
     {
-        // Arrange
-        var repositorio = Substitute.For<IParadaRepository>();
-        repositorio.GetAllAsync().Returns(Task.FromResult<IEnumerable<Parada>>([]));
-        var service = new ParadaService(repositorio);
+        var (repositorio, _, service) = CrearServicio();
 
-        // Act
+        repositorio.GetAllAsync().Returns(
+            Task.FromResult<IEnumerable<Parada>>([]));
+
         await service.CreateAsync(DtoAtraccion("Estatua"));
 
-        // Assert
         await repositorio.Received(1).AddAsync(Arg.Is<Parada>(p =>
             p is Atraccion &&
             p.Nombre == "Estatua" &&
@@ -155,15 +158,13 @@ public class ParadaServiceTests
     [Fact]
     public async Task CreateAsync_ConActividad_AgregaLaEntidadConTipoYEsfuerzo()
     {
-        // Arrange
-        var repositorio = Substitute.For<IParadaRepository>();
-        repositorio.GetAllAsync().Returns(Task.FromResult<IEnumerable<Parada>>([]));
-        var service = new ParadaService(repositorio);
+        var (repositorio, _, service) = CrearServicio();
 
-        // Act
+        repositorio.GetAllAsync().Returns(
+            Task.FromResult<IEnumerable<Parada>>([]));
+
         await service.CreateAsync(DtoActividad("Tour"));
 
-        // Assert
         await repositorio.Received(1).AddAsync(Arg.Is<Parada>(p =>
             p is Actividad &&
             ((Actividad)p).Tipo == TipoActividad.Excursion &&
@@ -173,65 +174,70 @@ public class ParadaServiceTests
     }
 
     [Fact]
-    public async Task UpdateAsync_CuandoExiste_ActualizaLaEntidad()
+    public async Task UpdateAsync_CuandoExiste_ActualizaLaEntidadEInvalidaCache()
     {
-        // Arrange
-        var repositorio = Substitute.For<IParadaRepository>();
-        var actividad = CrearActividad(2, "Antigua");
-        repositorio.GetByIdAsync(2).Returns(Task.FromResult<Parada?>(actividad));
-        var service = new ParadaService(repositorio);
+        var (repositorio, cache, service) = CrearServicio();
 
-        // Act
+        var actividad = CrearActividad(2, "Antigua");
+        repositorio.GetByIdAsync(2).Returns(
+            Task.FromResult<Parada?>(actividad));
+
         await service.UpdateAsync(2, DtoActividad("Nueva"));
 
-        // Assert
         Assert.Equal("Nueva", actividad.Nombre);
         Assert.Equal(TipoActividad.Excursion, actividad.Tipo);
         Assert.Equal(NivelEsfuerzo.Alto, actividad.NivelEsfuerzo);
+
         await repositorio.Received(1).UpdateAsync(actividad);
+
+        await cache.Received(1).RemoveAsync(
+            ClaveCacheRF02, Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task UpdateAsync_CuandoNoExiste_LanzaExcepcion()
+    public async Task UpdateAsync_CuandoNoExiste_LanzaExcepcionSinInvalidarCache()
     {
-        // Arrange
-        var service = new ParadaService(Substitute.For<IParadaRepository>());
+        var (repositorio, cache, service) = CrearServicio();
 
-        // Act
         var accion = () => service.UpdateAsync(99, DtoAtraccion());
 
-        // Assert
         var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
+
         Assert.Equal("Parada no encontrada.", excepcion.Message);
+
+        await cache.DidNotReceive().RemoveAsync(
+            ClaveCacheRF02, Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task DeleteAsync_CuandoExiste_EliminaLaParada()
+    public async Task DeleteAsync_CuandoExiste_EliminaLaParadaEInvalidaCache()
     {
-        // Arrange
-        var repositorio = Substitute.For<IParadaRepository>();
-        var parada = CrearAtraccion(1);
-        repositorio.GetByIdAsync(1).Returns(Task.FromResult<Parada?>(parada));
-        var service = new ParadaService(repositorio);
+        var (repositorio, cache, service) = CrearServicio();
 
-        // Act
+        var parada = CrearAtraccion(1);
+        repositorio.GetByIdAsync(1).Returns(
+            Task.FromResult<Parada?>(parada));
+
         await service.DeleteAsync(1);
 
-        // Assert
         await repositorio.Received(1).DeleteAsync(parada);
+
+        await cache.Received(1).RemoveAsync(
+            ClaveCacheRF02, Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task DeleteAsync_CuandoNoExiste_LanzaExcepcion()
+    public async Task DeleteAsync_CuandoNoExiste_LanzaExcepcionSinInvalidarCache()
     {
-        // Arrange
-        var service = new ParadaService(Substitute.For<IParadaRepository>());
+        var (repositorio, cache, service) = CrearServicio();
 
-        // Act
         var accion = () => service.DeleteAsync(99);
 
-        // Assert
         var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
+
         Assert.Equal("Parada no encontrada.", excepcion.Message);
+
+        await cache.DidNotReceive().RemoveAsync(
+            ClaveCacheRF02, Arg.Any<CancellationToken>());
     }
 }
