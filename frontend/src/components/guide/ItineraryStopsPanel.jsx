@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import Button from "../ui/Button";
 import { useGuideItineraries } from "../../hooks/guide/useGuideItineraries";
 import { useGuideItineraryStops } from "../../hooks/guide/useGuideItineraryStops";
+import { obtenerTuristasAsignados } from "../../services/itinerarioService";
 import { esVisitaCompletada } from "../../services/turistaService";
 
 function getItineraryId(itinerary) {
@@ -19,36 +20,6 @@ function getStopId(stop) {
 
 function getStopName(stop) {
     return stop?.nombre ?? stop?.Nombre ?? `Parada #${getStopId(stop)}`;
-}
-
-function getStopIdAsNumber(value) {
-    const parsed = Number(value);
-    return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
-}
-
-function isSameId(a, b) {
-    return Number(a) === Number(b);
-}
-
-function isStopVisited(visits, itineraryID, touristID, paradaID) {
-    const numericTouristID = getStopIdAsNumber(touristID);
-    if (!numericTouristID) return false;
-
-    return visits.some((visit) => {
-        const visitItineraryID =
-            visit.itinerarioID ?? visit.ItinerarioID ?? visit.itinerarioId;
-        const visitTouristID =
-            visit.turistaID ?? visit.TuristaID ?? visit.turistaId;
-        const visitStopID =
-            visit.paradaID ?? visit.ParadaID ?? visit.paradaId;
-
-        return (
-            esVisitaCompletada(visit) &&
-            isSameId(visitItineraryID, itineraryID) &&
-            isSameId(visitTouristID, numericTouristID) &&
-            isSameId(visitStopID, paradaID)
-        );
-    });
 }
 
 function formatTime(time) {
@@ -72,10 +43,13 @@ function getStopSchedule(stop) {
 
 /**
  * Muestra las paradas de cada itinerario del guía y registra visitas.
+ * Permite seleccionar un turista (por username) de los asignados al itinerario.
  */
 function ItineraryStopsPanel({ onClose }) {
     const [selectedItineraryId, setSelectedItineraryId] = useState("");
-    const [touristID, setTouristID] = useState("");
+    const [selectedUserName, setSelectedUserName] = useState("");
+    const [availableTourists, setAvailableTourists] = useState([]);
+    const [loadingTourists, setLoadingTourists] = useState(false);
 
     const {
         itineraries,
@@ -93,9 +67,68 @@ function ItineraryStopsPanel({ onClose }) {
         markStopAsVisited,
     } = useGuideItineraryStops(selectedItineraryId);
 
-    const selectedItineraryID = getStopIdAsNumber(selectedItineraryId);
-    const numericTouristID = getStopIdAsNumber(touristID);
     const currentError = itinerariesError || error;
+
+    // Cargar turistas asignados cuando cambia el itinerario
+    useEffect(() => {
+        let active = true;
+
+        async function loadTourists() {
+            if (!selectedItineraryId) {
+                setAvailableTourists([]);
+                setLoadingTourists(false);
+                return;
+            }
+
+            const id = Number(selectedItineraryId);
+            if (!Number.isInteger(id) || id <= 0) {
+                setAvailableTourists([]);
+                setLoadingTourists(false);
+                return;
+            }
+
+            setLoadingTourists(true);
+
+            try {
+                const turistas = await obtenerTuristasAsignados(id);
+                if (active) {
+                    setAvailableTourists(Array.isArray(turistas) ? turistas : []);
+                }
+            } catch {
+                if (active) setAvailableTourists([]);
+            } finally {
+                if (active) setLoadingTourists(false);
+            }
+        }
+
+        loadTourists();
+
+        return () => {
+            active = false;
+        };
+    }, [selectedItineraryId]);
+
+    const selectedItineraryID = Number(selectedItineraryId);
+    const isValidItinerary = Number.isInteger(selectedItineraryID) && selectedItineraryID > 0;
+    const isValidTourine = Boolean(selectedUserName && selectedUserName.trim() !== "");
+
+    function isStopVisited(visit, itineraryID, userName, paradaID) {
+        if (!visit) return false;
+
+        const visitItineraryID =
+            visit.itinerarioID ?? visit.ItinerarioID ?? visit.itinerarioId;
+        const visitUserName =
+            visit.turistaUserName ?? visit.TuristaUserName ?? visit.turistaUser;
+        const visitStopID =
+            visit.paradaID ?? visit.ParadaID ?? visit.paradaId;
+
+        return (
+            esVisitaCompletada(visit) &&
+            Number(visitItineraryID) === Number(itineraryID) &&
+            String(visitUserName) === String(userName) &&
+            Number(visitStopID) === Number(paradaID)
+        );
+    }
 
     return (
         <div
@@ -143,7 +176,10 @@ function ItineraryStopsPanel({ onClose }) {
                     <select
                         id="guide-stops-itinerary"
                         value={selectedItineraryId}
-                        onChange={(event) => setSelectedItineraryId(event.target.value)}
+                        onChange={(event) => {
+                            setSelectedItineraryId(event.target.value);
+                            setSelectedUserName("");
+                        }}
                         disabled={itinerariesLoading || itineraries.length === 0}
                     >
                         <option value="">
@@ -160,22 +196,42 @@ function ItineraryStopsPanel({ onClose }) {
                     </select>
                 </div>
 
-                <div className="form-group" style={{ marginBottom: "1rem" }}>
-                    <label htmlFor="guide-stops-tourist-id">
-                        ID del turista asignado
-                    </label>
-                    <input
-                        id="guide-stops-tourist-id"
-                        type="number"
-                        min="1"
-                        value={touristID}
-                        onChange={(event) => setTouristID(event.target.value)}
-                        placeholder="Ej. 12"
-                    />
-                    <small className="mode-hint">
-                        La visita se registra para este turista del itinerario.
-                    </small>
-                </div>
+                {isValidItinerary && (
+                    <div className="form-group" style={{ marginBottom: "0.75rem" }}>
+                        <label htmlFor="guide-stops-tourist-username">
+                            Turista (username)
+                        </label>
+                        <select
+                            id="guide-stops-tourist-username"
+                            value={selectedUserName}
+                            onChange={(event) => setSelectedUserName(event.target.value)}
+                            disabled={availableTourists.length === 0}
+                        >
+                            <option value="">
+                                {loadingTourists ? "Cargando turistas..." : "Selecciona un turista"}
+                            </option>
+                            {(availableTourists ?? []).map((turista) => {
+                                const userName =
+                                    turista.userName ??
+                                    turista.UserName ??
+                                    turista.username ??
+                                    "";
+                                const nombre =
+                                    turista.nombre ??
+                                    turista.Nombre ??
+                                    `Usuario ${userName}`;
+                                return (
+                                    <option key={userName} value={userName}>
+                                        {nombre} ({userName})
+                                    </option>
+                                );
+                            })}
+                        </select>
+                        <small className="mode-hint">
+                            Solo se muestran turistas asignados a este itinerario.
+                        </small>
+                    </div>
+                )}
 
                 {currentError && (
                     <div className="alert-mensaje alert-error" role="alert">
@@ -199,12 +255,34 @@ function ItineraryStopsPanel({ onClose }) {
                     <ol style={{ listStyle: "none", padding: 0, margin: 0 }}>
                         {stops.map((stop, index) => {
                             const stopID = getStopId(stop);
+                            const visitRecord = Array.isArray(visits)
+                                ? visits.find(
+                                      (v) =>
+                                          Number(
+                                              v.itinerarioID ??
+                                                  v.ItinerarioID ??
+                                                  v.itinerarioId
+                                          ) === selectedItineraryID &&
+                                          String(
+                                              v.turistaUserName ??
+                                                  v.TuristaUserName ??
+                                                  v.turistaUser
+                                          ) === String(selectedUserName) &&
+                                          Number(
+                                              v.paradaID ??
+                                                  v.ParadaID ??
+                                                  v.paradaId
+                                          ) === Number(stopID)
+                                  )
+                                : undefined;
+
                             const visited =
-                                selectedItineraryID != null &&
+                                isValidItinerary &&
+                                isValidTourine &&
                                 isStopVisited(
-                                    visits,
+                                    visitRecord,
                                     selectedItineraryID,
-                                    numericTouristID,
+                                    selectedUserName,
                                     stopID
                                 );
                             const isSaving = savingStopId === stopID;
@@ -256,11 +334,12 @@ function ItineraryStopsPanel({ onClose }) {
                                             disabled={
                                                 visited ||
                                                 isSaving ||
-                                                !numericTouristID ||
+                                                !isValidItinerary ||
+                                                !isValidTourine ||
                                                 stopID == null
                                             }
                                             onClick={() =>
-                                                markStopAsVisited(stopID, numericTouristID)
+                                                markStopAsVisited(stopID, selectedUserName)
                                             }
                                         />
                                     </div>

@@ -6,6 +6,8 @@ using Turist.Services.DTOs.Parada;
 using Microsoft.AspNetCore.Authorization;
 using Turist.Services.DTOs.Paquete;
 using Turist.Services.Interfaces;
+using Turist.Services.DTOs.Usuario.Turista;
+using Turist.Domain.Interfaces.Repositories;
 namespace Turist.Api.Controllers;
 
 using System.Security.Claims;
@@ -208,6 +210,28 @@ public class ItinerariosController : ControllerBase
 
         await _service.DesasignarTuristasAsync(id, turistaIds);
         return Ok(new { mensaje = "Turistas desasignados exitosamente" });
+    }
+
+    /// <summary>
+    /// Obtiene los turistas asignados a un itinerario con sus nombres de usuario.
+    /// </summary>
+    /// <param name="id">Identificador del itinerario.</param>
+    /// <returns>Lista de turistas asignados.</returns>
+    [Authorize(Roles = "GuiaTuristico,JefeOperaciones")]
+    [HttpGet("{id:int}/turistas")]
+    public async Task<ActionResult<IEnumerable<TuristaResponseDto>>> ObtenerTuristasAsignados(
+        int id,
+        [FromServices] IItinerarioRepository itinerarioRepository)
+    {
+        if (!await PuedeGestionarAsync(id)) return Forbid();
+
+        var turistas = await itinerarioRepository.GetTuristasAsignadosAsync(id);
+
+        var resultado = turistas.Select(t => new TuristaResponseDto(
+            t.UsuarioID, t.Nombre, t.UserName, t.Edad, t.GrupoID
+        ));
+
+        return Ok(resultado);
     }
     [HttpDelete("{id:int}/turistas-por-username")]
     [Authorize(Roles = "GuiaTuristico,JefeOperaciones")]

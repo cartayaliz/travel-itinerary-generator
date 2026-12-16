@@ -15,16 +15,16 @@ export async function obtenerVisitasGuia() {
  *
  * @param {Object} datos
  * @param {number} datos.itinerarioID
- * @param {number} datos.turistaID
+ * @param {string} datos.userName - Nombre de usuario del turista (único).
  * @param {number} datos.paradaID
  * @returns {Promise<Object>} Respuesta del servidor.
  */
-export async function registrarVisita({ itinerarioID, turistaID, paradaID }) {
+export async function registrarVisita({ itinerarioID, userName, paradaID }) {
     return apiFetch("/Visitas/registrar", {
         method: "POST",
         body: {
             itinerarioID,
-            turistaID,
+            userName,
             paradaID,
             estado: 1, // EstadoVisita.Completada
         },

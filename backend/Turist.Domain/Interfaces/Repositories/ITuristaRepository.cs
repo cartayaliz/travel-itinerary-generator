@@ -42,4 +42,9 @@ public interface ITuristaRepository : IUsuarioRepository
     /// </summary>
     /// <param name="paquetes">Relaciones turista–paquete a persistir.</param>
     Task AsignarPaquetesAsync(List<Turista_Paquete> paquetes);
+    /// <summary>
+    /// Obtiene el turista según su nombre de usuario.
+    /// </summary>
+    /// <param name="userName">Nombre de usuario de un turista.</param>
+    Task<Turista?> GetByUserNameAsync(string userName);
 }

@@ -17,15 +17,18 @@ public class ModificacionService
 {
     private readonly IModificacionRepository _repository;
     private readonly IItinerarioRepository _itinerarioRepository;
+    private readonly ITuristaRepository _turistaRepository;
 
     /// <summary>Inicializa una nueva instancia de <see cref="ModificacionService"/>.</summary>
     /// <param name="repository">Repositorio de modificaciones.</param>
     /// <param name="itinerarioRepository">Repositorio de itinerarios, para solicitar y responder.</param>
-    public ModificacionService(IModificacionRepository repository, IItinerarioRepository itinerarioRepository)
+    /// <param name="turistaRepository">Repositorio de turistas, para obtener el nombre de usuario.</param>
+    public ModificacionService(IModificacionRepository repository, IItinerarioRepository itinerarioRepository, ITuristaRepository turistaRepository)
         : base(repository)
     {
         _repository = repository;
         _itinerarioRepository = itinerarioRepository;
+        _turistaRepository = turistaRepository;
     }
 
     /// <inheritdoc/>
@@ -36,8 +39,8 @@ public class ModificacionService
             modificacion.FechaRespuesta,
             modificacion.Estado,
             modificacion.Resultado,
-            modificacion.ItinerarioID,
-            modificacion.TuristaID,
+            modificacion.Itinerario.Nombre,
+            modificacion.Turista.UserName,
             modificacion.GuiaID
         );
 
