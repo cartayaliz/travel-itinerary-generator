@@ -13,7 +13,7 @@ public class VisitasControllerTests
 {
     private static VisitaResponseDto CrearDto(int id = 1) =>
         new(id, new DateTime(2026, 1, 12, 9, 0, 0, DateTimeKind.Utc),
-            EstadoVisita.Completada, 1, 10, 1);
+            EstadoVisita.Completada, 1, "turista10", 1);
 
     private static VisitaCreateDto CrearCreateDto() =>
         new(new DateTime(2026, 1, 12, 9, 0, 0, DateTimeKind.Utc),
@@ -65,7 +65,7 @@ public class VisitasControllerTests
 
         // Assert
         var ok = Assert.IsType<OkObjectResult>(resultado.Result);
-        Assert.Equal(10, Assert.IsType<VisitaResponseDto>(ok.Value).TuristaID);
+        Assert.Equal("turista10", Assert.IsType<VisitaResponseDto>(ok.Value).TuristaUserName);
     }
 
     [Fact]
@@ -269,12 +269,12 @@ public class VisitasControllerTests
     }
 
     [Fact]
-    public async Task RegistrarVisita_ConTuristaAutenticado_UsaElIdentificadorDelToken()
+    public async Task RegistrarVisita_ConTuristaAutenticado_UsaElNombreDeUsuarioDelDto()
     {
         // Arrange
         var service = Substitute.For<IVisitaService>();
-        var dto = new RegistrarVisitaDto(1, 99, 1, EstadoVisita.Completada);
-        service.RegistrarVisitaAsync(dto, 10).Returns(Task.CompletedTask);
+        var dto = new RegistrarVisitaDto(1, "turista10", 1, EstadoVisita.Completada);
+        service.RegistrarVisitaAsync(dto).Returns(Task.CompletedTask);
         var controlador = new VisitasController(service).ConUsuario(10, "Turista");
 
         // Act
@@ -282,32 +282,33 @@ public class VisitasControllerTests
 
         // Assert
         Assert.IsType<OkObjectResult>(resultado);
-        await service.Received(1).RegistrarVisitaAsync(dto, 10);
+        await service.Received(1).RegistrarVisitaAsync(dto);
     }
 
     [Fact]
-    public async Task RegistrarVisita_ConTuristaSinIdentificador_PropagaUnauthorizedAccessException()
+    public async Task RegistrarVisita_ConTuristaSinIdentificador_LlamaServicioConNombreDeUsuario()
     {
         // Arrange
         var service = Substitute.For<IVisitaService>();
         var controlador = new VisitasController(service).SinAutenticar();
 
-        // Act & Assert
-        var excepcion = await Assert.ThrowsAsync<UnauthorizedAccessException>(
-            () => controlador.RegistrarVisita(
-                new RegistrarVisitaDto(1, 10, 1, EstadoVisita.Completada)));
-        Assert.Contains("No se pudo identificar", excepcion.Message);
-        await service.DidNotReceive().RegistrarVisitaAsync(
-            Arg.Any<RegistrarVisitaDto>(), Arg.Any<int>());
+        // Act
+        var resultado = await controlador.RegistrarVisita(
+            new RegistrarVisitaDto(1, "turista10", 1, EstadoVisita.Completada));
+
+        // Assert - El UserName viene del DTO, no del token, por lo que el método se ejecuta
+        Assert.IsType<OkObjectResult>(resultado);
+        await service.Received(1).RegistrarVisitaAsync(
+            Arg.Is<RegistrarVisitaDto>(d => d.UserName == "turista10"));
     }
 
     [Fact]
-    public async Task RegistrarVisita_ConGuiaYTuristaIndicado_UsaElTuristaDelDto()
+    public async Task RegistrarVisita_ConGuiaYNombreDeUsuario_UsaElUsuarioDelDto()
     {
         // Arrange
         var service = Substitute.For<IVisitaService>();
-        var dto = new RegistrarVisitaDto(1, 11, 1, EstadoVisita.Completada);
-        service.RegistrarVisitaAsync(dto, 11, 7).Returns(Task.CompletedTask);
+        var dto = new RegistrarVisitaDto(1, "turista11", 1, EstadoVisita.Completada);
+        service.RegistrarVisitaAsync(dto, 7).Returns(Task.CompletedTask);
         var controlador = new VisitasController(service).ConUsuario(7, "GuiaTuristico");
 
         // Act
@@ -315,11 +316,11 @@ public class VisitasControllerTests
 
         // Assert
         Assert.IsType<OkObjectResult>(resultado);
-        await service.Received(1).RegistrarVisitaAsync(dto, 11, 7);
+        await service.Received(1).RegistrarVisitaAsync(dto, 7);
     }
 
     [Fact]
-    public async Task RegistrarVisita_ConGuiaYTuristaInvalido_PropagaReglaDeNegocio()
+    public async Task RegistrarVisita_ConGuiaYUsuarioInvalido_PropagaReglaDeNegocio()
     {
         // Arrange
         var service = Substitute.For<IVisitaService>();
@@ -328,10 +329,10 @@ public class VisitasControllerTests
         // Act & Assert
         var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(
             () => controlador.RegistrarVisita(
-                new RegistrarVisitaDto(1, 0, 1, EstadoVisita.Completada)));
-        Assert.Contains("TuristaID válido", excepcion.Message);
+                new RegistrarVisitaDto(1, "", 1, EstadoVisita.Completada)));
+        Assert.Contains("nombre de usuario válido", excepcion.Message);
         await service.DidNotReceive().RegistrarVisitaAsync(
-            Arg.Any<RegistrarVisitaDto>(), Arg.Any<int>());
+            Arg.Any<RegistrarVisitaDto>());
     }
 
     [Fact]
@@ -339,14 +340,14 @@ public class VisitasControllerTests
     {
         // Arrange
         var service = Substitute.For<IVisitaService>();
-        service.RegistrarVisitaAsync(Arg.Any<RegistrarVisitaDto>(), Arg.Any<int>())
+        service.RegistrarVisitaAsync(Arg.Any<RegistrarVisitaDto>())
             .Returns(Task.FromException(new ReglaDeNegocioException("Visita duplicada")));
         var controlador = new VisitasController(service).ConUsuario(10, "Turista");
 
         // Act & Assert
         var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(
             () => controlador.RegistrarVisita(
-                new RegistrarVisitaDto(1, 10, 1, EstadoVisita.Completada)));
+                new RegistrarVisitaDto(1, "turista10", 1, EstadoVisita.Completada)));
         Assert.Equal("Visita duplicada", excepcion.Message);
     }
 }

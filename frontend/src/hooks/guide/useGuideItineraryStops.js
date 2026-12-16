@@ -70,7 +70,7 @@ export function useGuideItineraryStops(itineraryId) {
         };
     }, [validItineraryId]);
 
-    async function markStopAsVisited(stopID, touristID) {
+    async function markStopAsVisited(stopID, userName) {
         setError("");
         setSuccess("");
         setSavingStopId(stopID);
@@ -81,14 +81,13 @@ export function useGuideItineraryStops(itineraryId) {
             }
 
             const paradaID = normalizarId(stopID);
-            const turistaID = normalizarId(touristID);
 
             if (!paradaID) throw new Error("La parada no tiene un identificador válido.");
-            if (!turistaID) throw new Error("Indica el ID del turista.");
+            if (!userName || String(userName).trim() === "") throw new Error("Indica el nombre de usuario del turista.");
 
             await registrarVisita({
                 itinerarioID: validItineraryId,
-                turistaID: turistaID,
+                userName: String(userName).trim(),
                 paradaID: paradaID,
             });
 

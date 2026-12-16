@@ -29,7 +29,10 @@ public class ModificacionRepository : IModificacionRepository
     /// <inheritdoc/>
     public async Task<Modificacion?> GetByIdAsync(int id)
     {
-        return await _context.Modificaciones.FindAsync(id);
+        return await _context.Modificaciones
+            .Include(m => m.Itinerario)
+            .Include(m => m.Turista)
+            .FirstOrDefaultAsync(m => m.ModificacionID == id);
     }
 
     /// <inheritdoc/>
@@ -58,6 +61,8 @@ public class ModificacionRepository : IModificacionRepository
     {
         return await _context.Modificaciones
             .AsNoTracking()
+            .Include(m => m.Itinerario)
+            .Include(m => m.Turista)
             .Where(m => m.TuristaID == turistaId)
             .OrderByDescending(m => m.FechaSolicitud)
             .ToListAsync();
@@ -69,6 +74,7 @@ public class ModificacionRepository : IModificacionRepository
         return await _context.Modificaciones
             .AsNoTracking()
             .Include(m => m.Itinerario)
+            .Include(m => m.Turista)
             .Where(m => m.Itinerario.GuiaID == guiaId)
             .OrderByDescending(m => m.FechaSolicitud)
             .ToListAsync();

@@ -20,11 +20,13 @@ describe("useGuideAuthorizedPackages", () => {
     let ok;
 
     await act(async () => {
-      ok = await result.current.assignPackagesToTourist(5, [{ paqueteID: 1 }]);
+      ok = await result.current.assignPackagesToTourist("ana", [
+        { paqueteID: 1 },
+      ]);
     });
 
     expect(ok).toBe(true);
-    expect(apiFetch).toHaveBeenCalledWith("/Turistas/5/paquetes", {
+    expect(apiFetch).toHaveBeenCalledWith("/Turistas/por-username/ana/paquetes", {
       method: "POST",
       body: [{ paqueteID: 1 }],
     });
@@ -37,13 +39,13 @@ describe("useGuideAuthorizedPackages", () => {
     let ok;
 
     await act(async () => {
-      ok = await result.current.assignPackagesToTourist("abc", []);
+      ok = await result.current.assignPackagesToTourist("", []);
     });
 
     expect(ok).toBe(false);
     expect(apiFetch).not.toHaveBeenCalled();
     expect(result.current.error).toBe(
-      "El identificador del turista no es válido."
+      "El username del turista no es válido."
     );
   });
 
@@ -55,7 +57,7 @@ describe("useGuideAuthorizedPackages", () => {
     const { result } = renderHook(() => useGuideAuthorizedPackages());
 
     await act(async () => {
-      await result.current.assignPackagesToTourist(5, []);
+      await result.current.assignPackagesToTourist("ana", []);
     });
 
     expect(result.current.error).toBe("Sin permiso");
@@ -67,7 +69,7 @@ describe("useGuideAuthorizedPackages", () => {
     const { result } = renderHook(() => useGuideAuthorizedPackages());
 
     await act(async () => {
-      await result.current.assignPackagesToTourist(5, []);
+      await result.current.assignPackagesToTourist("ana", []);
     });
 
     expect(result.current.error).toBe(
@@ -77,7 +79,7 @@ describe("useGuideAuthorizedPackages", () => {
     apiFetch.mockRejectedValue({ status: 409 });
 
     await act(async () => {
-      await result.current.assignPackagesToTourist(5, []);
+      await result.current.assignPackagesToTourist("ana", []);
     });
 
     expect(result.current.error).toBe(
@@ -91,7 +93,7 @@ describe("useGuideAuthorizedPackages", () => {
     const { result } = renderHook(() => useGuideAuthorizedPackages());
 
     await act(async () => {
-      await result.current.assignPackagesToTourist(5, []);
+      await result.current.assignPackagesToTourist("ana", []);
     });
 
     expect(result.current.error).toBe(

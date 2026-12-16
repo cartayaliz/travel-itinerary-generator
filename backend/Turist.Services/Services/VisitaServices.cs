@@ -15,21 +15,24 @@ public class VisitaService
 {
     private readonly IVisitaRepository _repository;
     private readonly IItinerarioRepository _itinerarioRepository;
+    private readonly ITuristaRepository _turistaRepository;
 
     /// <summary>Inicializa una nueva instancia de <see cref="VisitaService"/>.</summary>
     /// <param name="repository">Repositorio de visitas.</param>
     /// <param name="itinerarioRepository">Repositorio de itinerarios, para validar la asignación.</param>
-    public VisitaService(IVisitaRepository repository, IItinerarioRepository itinerarioRepository)
+    /// <param name="turistaRepository">Repositorio de turistas, para resolver el nombre de usuario.</param>
+    public VisitaService(IVisitaRepository repository, IItinerarioRepository itinerarioRepository, ITuristaRepository turistaRepository)
         : base(repository)
     {
         _repository = repository;
         _itinerarioRepository = itinerarioRepository;
+        _turistaRepository = turistaRepository;
     }
 
     /// <inheritdoc/>
     protected override VisitaResponseDto MapearARespuesta(Visita visita) =>
         new(visita.VisitaID, visita.Fecha, visita.Estado,
-            visita.ItinerarioID, visita.TuristaID, visita.ParadaID);
+            visita.ItinerarioID, visita.Turista.UserName, visita.ParadaID);
 
     /// <inheritdoc/>
     protected override Visita CrearEntidad(VisitaCreateDto dto) =>
@@ -57,7 +60,7 @@ public class VisitaService
 
     /// <inheritdoc/>
 
-    public async Task RegistrarVisitaAsync(RegistrarVisitaDto dto, int turistaId, int? guiaId = null)
+    public async Task RegistrarVisitaAsync(RegistrarVisitaDto dto, int? guiaId = null)
     {
         var itinerario = await _itinerarioRepository.GetByIdAsync(dto.ItinerarioID);
 
@@ -67,6 +70,12 @@ public class VisitaService
         //si registra un guía el itinerario tiene que ser suyo
         if (guiaId.HasValue && itinerario.GuiaID != guiaId.Value)
             throw new NoAutorizadoException("No puedes registrar visitas en itinerarios de otro guía.");
+
+        var turista = await _turistaRepository.GetByUserNameAsync(dto.UserName);
+        if (turista == null)
+            throw new EntidadNoEncontradaException($"No se encontró el turista con nombre de usuario '{dto.UserName}'.");
+
+        var turistaId = turista.UsuarioID;
 
         var turistaAsignado = await _itinerarioRepository
             .IsTuristaAssignedAsync(dto.ItinerarioID, turistaId);

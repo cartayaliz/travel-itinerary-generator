@@ -45,12 +45,27 @@ function getModificacionId(request) {
     );
 }
 
-function getItineraryId(request) {
-    return request.itinerarioID ?? request.ItinerarioID ?? request.itinerarioId;
+function getItineraryName(request) {
+    return (
+        request.itinerarioNombre ??
+        request.ItinerarioNombre ??
+        request.itinerarioName ??
+        request.nombreItinerario ??
+        request.itinerario?.nombre ??
+        request.itinerario?.Nombre ??
+        null
+    );
 }
 
-function getTouristId(request) {
-    return request.turistaID ?? request.TuristaID ?? request.turistaId;
+function getTouristUserName(request) {
+    return (
+        request.turistaUserName ??
+        request.TuristaUserName ??
+        request.turistaUsername ??
+        request.turista?.userName ??
+        request.turista?.UserName ??
+        null
+    );
 }
 
 function getRequestReason(request) {
@@ -155,8 +170,8 @@ function ModificationRequestsPanel({ onClose }) {
                 ) : (
                     <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
                         {requests.map((request, index) => {
-                            const itineraryID = getItineraryId(request);
-                            const touristID = getTouristId(request);
+                            const itineraryName = getItineraryName(request);
+                            const touristUserName = getTouristUserName(request);
                             const reason = getRequestReason(request);
                             const answeredAt = getAnsweredAt(request);
                             const requestID = getModificacionId(request);
@@ -190,16 +205,16 @@ function ModificationRequestsPanel({ onClose }) {
                                         }}
                                     >
                                         <strong>
-                                            {itineraryID != null
-                                                ? `Itinerario #${itineraryID}`
+                                            {itineraryName
+                                                ? itineraryName
                                                 : "Itinerario"}
                                         </strong>
                                         <span>{formatEstado(requestStatus)}</span>
                                     </div>
 
-                                    {touristID != null && (
+                                    {touristUserName != null && (
                                         <p style={{ margin: "0.25rem 0" }}>
-                                            Turista: <strong>#{touristID}</strong>
+                                            Turista: <strong>@{touristUserName}</strong>
                                         </p>
                                     )}
 
