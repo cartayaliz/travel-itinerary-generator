@@ -264,7 +264,14 @@ public class TuristaServiceTests
         // Arrange
         var (turistas, _, service) = CrearServicio();
         var turista = CrearTurista(1, "Ana", 25, 2);
-        turista.Grupo = new Grupo { GrupoID = 2, Nombre = "Familia García" };
+        var luis = CrearTurista(2, "Luis", 28, 2);
+        var maria = CrearTurista(3, "María", 31, 2);
+        turista.Grupo = new Grupo
+        {
+            GrupoID = 2,
+            Nombre = "Familia García",
+            Turistas = [turista, luis, maria]
+        };
         turistas.GetByIdAsync(1).Returns(Task.FromResult<Usuario?>(turista));
 
         // Act
@@ -277,6 +284,9 @@ public class TuristaServiceTests
         Assert.Equal(25, perfil.Edad);
         Assert.Equal(2, perfil.GrupoID);
         Assert.Equal("Familia García", perfil.GrupoNombre);
+        Assert.Equal(2, perfil.CompanerosDeGrupo.Count);
+        Assert.Contains(perfil.CompanerosDeGrupo, miembro => miembro.UsuarioID == 2 && miembro.Nombre == "Luis");
+        Assert.Contains(perfil.CompanerosDeGrupo, miembro => miembro.UsuarioID == 3 && miembro.Nombre == "María");
     }
 
     [Fact]
@@ -293,6 +303,7 @@ public class TuristaServiceTests
         // Assert
         Assert.Null(perfil.GrupoID);
         Assert.Null(perfil.GrupoNombre);
+        Assert.Empty(perfil.CompanerosDeGrupo);
     }
 
     [Fact]

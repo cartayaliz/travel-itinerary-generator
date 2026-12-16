@@ -22,6 +22,7 @@ public class ItinerarioAsignacionServiceTests
         IGuiaRepository Guias,
         IGrupoRepository Grupos,
         ITuristaRepository Turistas,
+        IUnitOfWork Unidad,
         ItinerarioAsignacionService Service);
 
     private static Servicio CrearServicio()
@@ -31,6 +32,9 @@ public class ItinerarioAsignacionServiceTests
         var guias = Substitute.For<IGuiaRepository>();
         var grupos = Substitute.For<IGrupoRepository>();
         var turistasRepo = Substitute.For<ITuristaRepository>();
+        var unidad = Substitute.For<IUnitOfWork>();
+        unidad.ExecuteInTransactionAsync(Arg.Any<Func<Task>>())
+            .Returns(call => ((Func<Task>)call[0])());
 
         return new Servicio(
             itinerarios,
@@ -38,7 +42,8 @@ public class ItinerarioAsignacionServiceTests
             guias,
             grupos,
             turistasRepo,
-            new ItinerarioAsignacionService(itinerarios, asignaciones, guias, grupos, turistasRepo));
+            unidad,
+            new ItinerarioAsignacionService(itinerarios, asignaciones, guias, grupos, turistasRepo, unidad));
     }
 
     /// <summary>
@@ -231,24 +236,18 @@ public class ItinerarioAsignacionServiceTests
     }
 
     [Fact]
-    public async Task AsignarTuristasAsync_SinGrupoIndicado_CreaUnGrupoConElNombreDelItinerario()
+    public async Task AsignarTuristasAsync_SinGrupoIndicado_NoCreaGrupoNiCambiaPertenencia()
     {
-        // Arrange
         var s = CrearServicio();
         s.Itinerarios.GetByIdAsync(1).Returns(
             Task.FromResult<Itinerario?>(CrearItinerario(1, nombre: "Ruta 1")));
         DevolverTuristas(s, 4);
-        s.Grupos.GetAllAsync().Returns(Task.FromResult<IEnumerable<Grupo>>(Array.Empty<Grupo>()));
-        s.Grupos.When(g => g.AddAsync(Arg.Any<Grupo>()))
-            .Do(ci => ci.Arg<Grupo>().GrupoID = 42);
 
-        // Act
         await s.Service.AsignarTuristasAsync(1, [new(4, DateTime.UtcNow)]);
 
-        // Assert
-        await s.Grupos.Received(1).AddAsync(Arg.Is<Grupo>(g => g.Nombre == "Ruta 1 #1"));
-        await s.Turistas.Received(1).UpdateAsync(
-            Arg.Is<Usuario>(u => u is Turista && ((Turista)u).GrupoID == 42));
+        await s.Grupos.DidNotReceive().AddAsync(Arg.Any<Grupo>());
+        await s.Grupos.DidNotReceive().GetAllAsync();
+        await s.Turistas.DidNotReceive().UpdateAsync(Arg.Any<Usuario>());
     }
 
     [Fact]
@@ -328,33 +327,23 @@ public class ItinerarioAsignacionServiceTests
     }
 
     [Fact]
-    public async Task AsignarTuristasAsync_SinGrupoIndicado_AsignaElAutomaticoSoloALosSinGrupo()
+    public async Task AsignarTuristasAsync_SinGrupoIndicado_ConservaLaPertenenciaDeTodos()
     {
-        // Arrange
         var s = CrearServicio();
         s.Itinerarios.GetByIdAsync(1).Returns(
             Task.FromResult<Itinerario?>(CrearItinerario(1, nombre: "Ruta 1")));
         s.Turistas.GetByIdAsync(4).Returns(Task.FromResult<Usuario?>(
             new Turista { UsuarioID = 4, Nombre = "Ana", UserName = "ana", GrupoID = 7 }));
-        DevolverTuristas(s, 5); // sin grupo
-        s.Grupos.GetAllAsync().Returns(Task.FromResult<IEnumerable<Grupo>>(Array.Empty<Grupo>()));
-        s.Grupos.When(g => g.AddAsync(Arg.Any<Grupo>()))
-            .Do(ci => ci.Arg<Grupo>().GrupoID = 42);
+        DevolverTuristas(s, 5);
 
-        // Act
         await s.Service.AsignarTuristasAsync(1,
         [
             new(4, DateTime.UtcNow),
             new(5, DateTime.UtcNow)
         ]);
 
-        // Assert
-        await s.Grupos.Received(1).AddAsync(Arg.Is<Grupo>(g => g.Nombre == "Ruta 1 #1"));
-        await s.Turistas.Received(1).UpdateAsync(
-            Arg.Is<Usuario>(u => u is Turista && ((Turista)u).UsuarioID == 5
-                && ((Turista)u).GrupoID == 42));
-        await s.Turistas.DidNotReceive().UpdateAsync(
-            Arg.Is<Usuario>(u => u is Turista && ((Turista)u).UsuarioID == 4));
+        await s.Grupos.DidNotReceive().AddAsync(Arg.Any<Grupo>());
+        await s.Turistas.DidNotReceive().UpdateAsync(Arg.Any<Usuario>());
     }
 
     [Fact]

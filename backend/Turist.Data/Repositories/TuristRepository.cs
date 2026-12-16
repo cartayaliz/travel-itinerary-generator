@@ -33,6 +33,7 @@ public class TuristaRepository : ITuristaRepository
         return await _context.Usuarios
             .OfType<Turista>()
             .Include(t => t.Grupo)
+                .ThenInclude(g => g!.Turistas)
             .FirstOrDefaultAsync(t => t.UsuarioID == id);
     }
 

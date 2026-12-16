@@ -21,7 +21,10 @@ public class GrupoServiceTests
     {
         var grupos = Substitute.For<IGrupoRepository>();
         var turistas = Substitute.For<ITuristaRepository>();
-        return (grupos, turistas, new GrupoService(grupos, turistas));
+        var unidad = Substitute.For<IUnitOfWork>();
+        unidad.ExecuteInTransactionAsync(Arg.Any<Func<Task>>())
+            .Returns(call => ((Func<Task>)call[0])());
+        return (grupos, turistas, new GrupoService(grupos, turistas, unidad));
     }
 
     /// <summary>Deja el repositorio de turistas devolviendo la lista indicada.</summary>

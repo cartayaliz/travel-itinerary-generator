@@ -182,7 +182,7 @@ public class TuristasControllerTests
     {
         // Arrange
         var service = Substitute.For<ITuristaService>();
-        var perfil = new TuristaPerfilDto(7, "Marta", "marta", 35, 2, "Familia García");
+        var perfil = new TuristaPerfilDto(7, "Marta", "marta", 35, 2, "Familia García", []);
         service.GetPerfilAsync(7).Returns(perfil);
         var controlador = new TuristasController(service).ConUsuario(7, "Turista");
 

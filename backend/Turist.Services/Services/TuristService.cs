@@ -52,13 +52,21 @@ public class TuristaService : ITuristaService
         if (usuario is not Turista turista)
             throw new EntidadNoEncontradaException("El usuario no es un Turista o no existe.");
 
+        var companeros = turista.Grupo?.Turistas
+            .Where(miembro => miembro.UsuarioID != turista.UsuarioID)
+            .OrderBy(miembro => miembro.Nombre)
+            .Select(miembro => new TuristaGrupoMiembroDto(
+                miembro.UsuarioID, miembro.Nombre, miembro.UserName))
+            .ToList() ?? [];
+
         return new TuristaPerfilDto(
             turista.UsuarioID,
             turista.Nombre,
             turista.UserName,
             turista.Edad,
             turista.GrupoID,
-            turista.Grupo?.Nombre);
+            turista.Grupo?.Nombre,
+            companeros);
     }
 
     /// <inheritdoc/>

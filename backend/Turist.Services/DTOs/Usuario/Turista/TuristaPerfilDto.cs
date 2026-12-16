@@ -1,19 +1,15 @@
 namespace Turist.Services.DTOs.Usuario.Turista;
 
-/// <summary>
-/// Perfil del turista autenticado, incluido su grupo de viaje.
-/// </summary>
-/// <param name="UsuarioID">Identificador único del turista.</param>
-/// <param name="Nombre">Nombre completo del turista.</param>
-/// <param name="UserName">Nombre de usuario usado para iniciar sesión.</param>
-/// <param name="Edad">Edad del turista en años.</param>
-/// <param name="GrupoID">Identificador del grupo al que pertenece; puede ser nulo.</param>
-/// <param name="GrupoNombre">Nombre visible del grupo; nulo si no pertenece a ninguno.</param>
+/// <summary>Compañero del grupo de viaje visible para el turista autenticado.</summary>
+public record TuristaGrupoMiembroDto(int UsuarioID, string Nombre, string UserName);
+
+/// <summary>Perfil del turista autenticado, con el grupo y sus integrantes.</summary>
 public record TuristaPerfilDto(
     int UsuarioID,
     string Nombre,
     string UserName,
     int Edad,
     int? GrupoID,
-    string? GrupoNombre
+    string? GrupoNombre,
+    IReadOnlyList<TuristaGrupoMiembroDto> CompanerosDeGrupo
 );

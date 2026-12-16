@@ -119,6 +119,7 @@ builder.Services.AddScoped<IItinerarioParadasRepository, ItinerarioRepository>()
 builder.Services.AddScoped<IItinerarioValidacionRepository, ItinerarioRepository>();
 builder.Services.AddScoped<ICategoriaRepository, CategoriaRepository>();
 builder.Services.AddScoped<IGrupoRepository, GrupoRepository>();
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<IVisitaRepository, VisitaRepository>();
 builder.Services.AddScoped<IModificacionRepository, ModificacionRepository>();
 builder.Services.AddScoped<IValidacionRepository, ValidacionRepository>();

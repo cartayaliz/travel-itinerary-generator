@@ -32,14 +32,13 @@ public interface IItinerarioAsignacionService
 
     /// <summary>
     /// Asigna turistas a un itinerario, reemplazando la lista anterior.
-    /// Cada turista queda, además, en un grupo de viaje: el indicado en
-    /// <paramref name="grupoId"/> o <paramref name="nombreGrupo"/>, o uno
-    /// automático con el nombre del itinerario si no se indica ninguno.
+    /// La pertenencia a grupos se conserva salvo que se indique
+    /// explícitamente <paramref name="grupoId"/> o <paramref name="nombreGrupo"/>.
     /// </summary>
     /// <param name="itinerarioId">Identificador del itinerario.</param>
     /// <param name="turistas">Turistas y fecha de incorporación.</param>
     /// <param name="grupoId">Identificador de un grupo existente; tiene prioridad sobre <paramref name="nombreGrupo"/>.</param>
-    /// <param name="nombreGrupo">Nombre de un grupo existente; si no existe, se crea con ese nombre.</param>
+    /// <param name="nombreGrupo">Nombre del grupo de destino; si no existe, se crea.</param>
     /// <exception cref="KeyNotFoundException">Si el itinerario, el grupo o un turista no existe.</exception>
     /// <exception cref="InvalidOperationException">Si un turista aparece asignado dos veces.</exception>
     Task AsignarTuristasAsync(
