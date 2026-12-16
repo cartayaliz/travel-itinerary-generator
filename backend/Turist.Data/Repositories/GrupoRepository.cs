@@ -52,4 +52,14 @@ public class GrupoRepository : IGrupoRepository
         _context.Grupos.Remove(grupo);
         await _context.SaveChangesAsync();
     }
+
+    /// <inheritdoc/>
+    public Task<bool> ExistsByNameAsync(string nombre, int? excluirId = null)
+    {
+        var nombreNormalizado = nombre.Trim().ToLower();
+
+        return _context.Grupos.AnyAsync(grupo =>
+            grupo.Nombre.Trim().ToLower() == nombreNormalizado &&
+            (!excluirId.HasValue || grupo.GrupoID != excluirId.Value));
+    }
 }

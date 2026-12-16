@@ -14,6 +14,24 @@ public interface ITuristaRepository : IUsuarioRepository
     Task<Usuario?> GetByIdWithGroupMembersAsync(int id);
 
     /// <summary>
+    /// Obtiene los turistas que pertenecen al grupo indicado.
+    /// </summary>
+    /// <param name="grupoId">Identificador del grupo.</param>
+    Task<IEnumerable<Turista>> GetByGroupIdAsync(int grupoId);
+
+    /// <summary>
+    /// Obtiene únicamente los turistas cuyos identificadores están en la lista indicada.
+    /// </summary>
+    /// <param name="ids">Identificadores de los turistas.</param>
+    Task<IEnumerable<Turista>> GetByIdsAsync(IEnumerable<int> ids);
+
+    /// <summary>
+    /// Persiste los cambios de varios turistas en una sola operación.
+    /// </summary>
+    /// <param name="turistas">Turistas que se actualizarán.</param>
+    Task UpdateRangeAsync(IEnumerable<Turista> turistas);
+
+    /// <summary>
     /// Elimina todas las asignaciones de paquetes de un turista.
     /// </summary>
     /// <param name="turistaId">Identificador del turista.</param>

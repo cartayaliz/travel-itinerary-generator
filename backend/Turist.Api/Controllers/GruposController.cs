@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Turist.Services.DTOs.Grupo;
-using Turist.Services.Interfaces;
+using Turist.Services.Interfaces.Grupos;
 
 namespace Turist.Api.Controllers;
 
@@ -18,7 +18,7 @@ public class GruposController : ControllerBase
     /// <summary>
     /// Crea el controlador con sus dependencias.
     /// </summary>
-    /// <param name="service">Servicio de lógica de negocio.</param>
+    /// <param name="service">Fachada de gestión de grupos.</param>
     public GruposController(IGrupoService service)
     {
         _service = service;
