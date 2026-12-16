@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import RadarGraph from "../charts/RadarGraph";
+import BarGraph from "../charts/BarGraph";
 import ExportButton from "../ExportButton";
 import SortableTable from "./SortableTable";
 import { obtenerComparacionPaquetes } from "../../services/reportesService";
@@ -137,6 +138,20 @@ function RF05() {
     [packagesData]
   );
 
+  // Datos para el gráfico de distribución de categorías
+  const categoryChartData = useMemo(
+    () =>
+      packagesData.flatMap((pkg) =>
+        Object.entries(pkg.distribucionCategorias || {}).map(
+          ([categoria, cantidad]) => ({
+            name: `${pkg.nombrePaquete} - ${categoria}`,
+            total: cantidad,
+          })
+        )
+      ),
+    [packagesData]
+  );
+
   // Columnas ordenables
   const columns = useMemo(
     () => [
@@ -219,6 +234,13 @@ function RF05() {
                 keys={radarKeys}
                 colors={radarColors}
                 leyenda={radarLeyenda}
+              />
+            )}
+
+            {categoryChartData.length > 0 && (
+              <BarGraph
+                data={categoryChartData}
+                title="Category Distribution by Package"
               />
             )}
           </>

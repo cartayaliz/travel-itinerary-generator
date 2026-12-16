@@ -52,6 +52,7 @@ function RF02() {
             actividades.map((row, index) => ({
               ...row,
               idReporte: index + 1,
+              cantidadUsos: row.cantidadUsos ?? 0,
             }))
           );
         }

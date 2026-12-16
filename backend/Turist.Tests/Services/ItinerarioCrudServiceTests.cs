@@ -262,8 +262,18 @@ public class ItinerarioCrudServiceTests
 
         await s.Service.UpdateAsync(1, Dto("Ruta modificada", 7));
 
+        // RF-05 sí debe invalidarse.
+        await s.Cache.Received(1).RemoveAsync(
+            "reportes:comparacion-paquetes",
+            Arg.Any<CancellationToken>());
+
+        // RF-03 no debe invalidarse porque no hay validaciones.
         await s.Cache.DidNotReceive().RemoveAsync(
-            Arg.Any<string>(),
+            Arg.Is<string>(key => key.StartsWith("reportes:validados:")),
+            Arg.Any<CancellationToken>());
+
+        await s.Cache.DidNotReceive().RemoveAsync(
+            Arg.Is<string>(key => key.StartsWith("reportes:validados-usuario:")),
             Arg.Any<CancellationToken>());
 
         await s.Validaciones.DidNotReceive()
@@ -392,14 +402,23 @@ public class ItinerarioCrudServiceTests
 
         await s.Service.DeleteAsync(1);
 
+        // RF-05 sí debe invalidarse.
+        await s.Cache.Received(1).RemoveAsync(
+            "reportes:comparacion-paquetes",
+            Arg.Any<CancellationToken>());
+
+        // RF-03 no debe invalidarse porque no hay validaciones.
         await s.Cache.DidNotReceive().RemoveAsync(
-            Arg.Any<string>(),
+            Arg.Is<string>(key => key.StartsWith("reportes:validados:")),
+            Arg.Any<CancellationToken>());
+
+        await s.Cache.DidNotReceive().RemoveAsync(
+            Arg.Is<string>(key => key.StartsWith("reportes:validados-usuario:")),
             Arg.Any<CancellationToken>());
 
         await s.Validaciones.DidNotReceive()
             .ObtenerUserNameJefeAsync(Arg.Any<int>());
     }
-
     [Fact]
     public async Task DeleteAsync_CuandoUltimaValidacionEsAprobada_InvalidaRF02()
     {

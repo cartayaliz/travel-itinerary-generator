@@ -18,16 +18,12 @@ public class ItinerarioAsignacionService : IItinerarioAsignacionService
     private readonly IItinerarioRepository _repository;
     private readonly IItinerarioAsignacionRepository _asignaciones;
     private readonly IGuiaRepository _guiaRepository;
-
     private readonly IItinerarioValidacionRepository _itinerarioValidaciones;
     private readonly IDistributedCache _cache;
 
-    /// <summary>Inicializa una nueva instancia de <see cref="ItinerarioAsignacionService"/>.</summary>
-    /// <param name="repository">Repositorio de itinerarios, para validar la existencia.</param>
-    /// <param name="asignaciones">Repositorio de las relaciones N:M del itinerario (ISP).</param>
-    /// <param name="guiaRepository">Repositorio de guías, para validar la autorización por paquete.</param>
-    /// <param name="itinerarioValidaciones"> Repositorio de itinerarios que permite consultar sus validaciones.</param>
-    /// <param name="cache"> Caché distribuida utilizada para invalidar el reporte RF-02.</param>
+    /// <summary>
+    /// Inicializa una nueva instancia de <see cref="ItinerarioAsignacionService"/>.
+    /// </summary>
     public ItinerarioAsignacionService(
         IItinerarioRepository repository,
         IItinerarioAsignacionRepository asignaciones,
@@ -80,6 +76,9 @@ public class ItinerarioAsignacionService : IItinerarioAsignacionService
         // Reemplazamos las paradas en una sola operación.
         await _asignaciones.ReemplazarParadasAsync(itinerarioId, lista);
 
+        // RF-05: las paradas afectan las categorías y el esfuerzo físico.
+        await InvalidarCacheRF05Async();
+
         // Identificamos la última validación del itinerario.
         var ultimaValidacion = itinerario.Validaciones
             .OrderByDescending(v => v.FechaValidacion)
@@ -102,19 +101,27 @@ public class ItinerarioAsignacionService : IItinerarioAsignacionService
     }
 
     /// <inheritdoc/>
-    public async Task AsignarPaquetesAsync(int itinerarioId, List<AsignarPaqueteAItinerarioDto> paquetes)
+    public async Task AsignarPaquetesAsync(
+        int itinerarioId,
+        List<AsignarPaqueteAItinerarioDto> paquetes)
     {
-        // Buscamos el itinerario para saber qué guía lo creó
+        // Buscamos el itinerario para saber qué guía lo creó.
         var itinerario = await _repository.GetByIdAsync(itinerarioId)
-            ?? throw new EntidadNoEncontradaException($"No se encontró el itinerario con ID {itinerarioId}.");
+            ?? throw new EntidadNoEncontradaException(
+                $"No se encontró el itinerario con ID {itinerarioId}.");
 
-        // Validamos que el guía esté autorizado
+        // Validamos que el guía esté autorizado.
         foreach (var p in paquetes)
         {
-            var isAuthorized = await _guiaRepository.IsAuthorizedForPackageAsync(itinerario.GuiaID, p.PaqueteID);
+            var isAuthorized =
+                await _guiaRepository.IsAuthorizedForPackageAsync(
+                    itinerario.GuiaID,
+                    p.PaqueteID);
+
             if (!isAuthorized)
             {
-                throw new NoAutorizadoException($"El guía con ID {itinerario.GuiaID} no está autorizado para el paquete {p.PaqueteID}.");
+                throw new NoAutorizadoException(
+                    $"El guía con ID {itinerario.GuiaID} no está autorizado para el paquete {p.PaqueteID}.");
             }
         }
 
@@ -127,13 +134,19 @@ public class ItinerarioAsignacionService : IItinerarioAsignacionService
         }).ToList();
 
         await _asignaciones.AsignarPaquetesAsync(lista);
+
+        // RF-05: cambia la relación entre itinerarios y paquetes.
+        await InvalidarCacheRF05Async();
     }
 
     /// <inheritdoc/>
-    public async Task AsignarTuristasAsync(int itinerarioId, List<AsignarTuristaAItinerarioDto> turistas)
+    public async Task AsignarTuristasAsync(
+        int itinerarioId,
+        List<AsignarTuristaAItinerarioDto> turistas)
     {
         var itinerario = await _repository.GetByIdAsync(itinerarioId)
-            ?? throw new EntidadNoEncontradaException($"No se encontró el itinerario con ID {itinerarioId}.");
+            ?? throw new EntidadNoEncontradaException(
+                $"No se encontró el itinerario con ID {itinerarioId}.");
 
         var turistasDuplicados = turistas
             .GroupBy(t => t.TuristaID)
@@ -143,7 +156,8 @@ public class ItinerarioAsignacionService : IItinerarioAsignacionService
 
         if (turistasDuplicados.Any())
         {
-            throw new ReglaDeNegocioException($"El itinerario no puede tener al mismo turista asignado 2 veces. TuristaID(s) duplicado(s): {string.Join(", ", turistasDuplicados)}");
+            throw new ReglaDeNegocioException(
+                $"El itinerario no puede tener al mismo turista asignado 2 veces. TuristaID(s) duplicado(s): {string.Join(", ", turistasDuplicados)}");
         }
 
         await _asignaciones.LimpiarTuristasAsync(itinerarioId);
@@ -159,18 +173,26 @@ public class ItinerarioAsignacionService : IItinerarioAsignacionService
     }
 
     /// <inheritdoc/>
-    public async Task DesasignarTuristasAsync(int itinerarioId, List<int> turistaIds)
+    public async Task DesasignarTuristasAsync(
+        int itinerarioId,
+        List<int> turistaIds)
     {
         var itinerario = await _repository.GetByIdAsync(itinerarioId)
-            ?? throw new EntidadNoEncontradaException($"No se encontró el itinerario con ID {itinerarioId}.");
+            ?? throw new EntidadNoEncontradaException(
+                $"No se encontró el itinerario con ID {itinerarioId}.");
 
-        if (turistaIds == null || !turistaIds.Any()) return;
+        if (turistaIds == null || !turistaIds.Any())
+            return;
 
         var noAsignados = new List<int>();
+
         foreach (var turistaId in turistaIds)
         {
-            var pertenece = await _repository.IsTuristaAssignedAsync(itinerarioId, turistaId);
-            if (!pertenece) noAsignados.Add(turistaId);
+            var pertenece =
+                await _repository.IsTuristaAssignedAsync(itinerarioId, turistaId);
+
+            if (!pertenece)
+                noAsignados.Add(turistaId);
         }
 
         if (noAsignados.Any())
@@ -180,5 +202,20 @@ public class ItinerarioAsignacionService : IItinerarioAsignacionService
         }
 
         await _asignaciones.DesasignarTuristasAsync(itinerarioId, turistaIds);
+    }
+
+    /// <summary>
+    /// Invalida la caché del reporte de comparación entre paquetes (RF-05).
+    /// </summary>
+    private async Task InvalidarCacheRF05Async()
+    {
+        try
+        {
+            await _cache.RemoveAsync("reportes:comparacion-paquetes");
+        }
+        catch (RedisException)
+        {
+            // La operación principal ya fue guardada.
+        }
     }
 }

@@ -11,7 +11,7 @@ namespace Turist.Services.Services;
 
 /// <summary>
 /// Implementa las operaciones de gestión de paradas y la invalidación
-/// de caché de los reportes RF-02 y RF-04.
+/// de caché de los reportes RF-02, RF-04 y RF-05.
 /// </summary>
 public class ParadaService
     : CrudServiceBase<Parada, ParadaCreateDto, ParadaResponseDto>, IParadaService
@@ -31,35 +31,21 @@ public class ParadaService
         _cache = cache;
     }
 
-    /// <summary>
-    /// Convierte una parada en su DTO de respuesta.
-    /// </summary>
-    /// <param name="parada">Parada que se desea convertir.</param>
-    /// <returns>DTO de respuesta de la parada.</returns>
+    /// <inheritdoc/>
     protected override ParadaResponseDto MapearARespuesta(Parada parada)
         => parada.ToDto();
 
-    /// <summary>
-    /// Crea una entidad de parada a partir de los datos recibidos.
-    /// </summary>
-    /// <param name="dto">Datos necesarios para crear la parada.</param>
-    /// <returns>Nueva entidad de parada.</returns>
+    /// <inheritdoc/>
     protected override Parada CrearEntidad(ParadaCreateDto dto)
         => dto.ToEntity();
 
-    /// <summary>
-    /// Aplica los datos recibidos a una parada existente.
-    /// </summary>
-    /// <param name="parada">Entidad que se actualizará.</param>
-    /// <param name="dto">Nuevos datos de la parada.</param>
+    /// <inheritdoc/>
     protected override void AplicarActualizacion(
         Parada parada,
         ParadaCreateDto dto)
         => dto.UpdateEntity(parada);
 
-    /// <summary>
-    /// Obtiene el mensaje utilizado cuando una parada no existe.
-    /// </summary>
+    /// <inheritdoc/>
     protected override string MensajeNoEncontrado
         => "Parada no encontrada.";
 
@@ -88,8 +74,21 @@ public class ParadaService
     }
 
     /// <summary>
+    /// Crea una parada e invalida las cachés de los reportes afectados.
+    /// </summary>
+    /// <param name="dto">Datos de la parada que se creará.</param>
+    public override async Task CreateAsync(ParadaCreateDto dto)
+    {
+        await base.CreateAsync(dto);
+
+        await InvalidarCacheRF02Async();
+        await InvalidarCacheRF05Async();
+    }
+
+    /// <summary>
     /// Actualiza una parada e invalida las cachés de los reportes afectados.
-    /// RF-02 se invalida para cualquier parada y RF-04 para actividades.
+    /// RF-02 y RF-05 se invalidan para cualquier parada.
+    /// RF-04 se invalida cuando se trata de una actividad.
     /// </summary>
     /// <param name="id">Identificador de la parada que se actualizará.</param>
     /// <param name="dto">Nuevos datos de la parada.</param>
@@ -101,6 +100,7 @@ public class ParadaService
         await base.UpdateAsync(id, dto);
 
         await InvalidarCacheRF02Async();
+        await InvalidarCacheRF05Async();
 
         if (esActividad)
         {
@@ -110,7 +110,8 @@ public class ParadaService
 
     /// <summary>
     /// Elimina una parada e invalida las cachés de los reportes afectados.
-    /// RF-02 se invalida para cualquier parada y RF-04 para actividades.
+    /// RF-02 y RF-05 se invalidan para cualquier parada.
+    /// RF-04 se invalida cuando se trata de una actividad.
     /// </summary>
     /// <param name="id">Identificador de la parada que se eliminará.</param>
     public override async Task DeleteAsync(int id)
@@ -121,6 +122,7 @@ public class ParadaService
         await base.DeleteAsync(id);
 
         await InvalidarCacheRF02Async();
+        await InvalidarCacheRF05Async();
 
         if (esActividad)
         {
@@ -131,7 +133,6 @@ public class ParadaService
     /// <summary>
     /// Elimina de la caché la información del reporte RF-02.
     /// </summary>
-    /// <returns>Tarea que representa la operación de invalidación.</returns>
     private async Task InvalidarCacheRF02Async()
     {
         try
@@ -141,14 +142,12 @@ public class ParadaService
         catch (RedisException)
         {
             // La operación en la base de datos ya fue completada.
-            // La caché expirará según su política de expiración.
         }
     }
 
     /// <summary>
     /// Elimina de la caché la información del reporte RF-04.
     /// </summary>
-    /// <returns>Tarea que representa la operación de invalidación.</returns>
     private async Task InvalidarCacheRF04Async()
     {
         try
@@ -158,7 +157,21 @@ public class ParadaService
         catch (RedisException)
         {
             // La operación en la base de datos ya fue completada.
-            // La caché expirará según su política de expiración.
+        }
+    }
+
+    /// <summary>
+    /// Elimina de la caché la información del reporte RF-05.
+    /// </summary>
+    private async Task InvalidarCacheRF05Async()
+    {
+        try
+        {
+            await _cache.RemoveAsync("reportes:comparacion-paquetes");
+        }
+        catch (RedisException)
+        {
+            // La operación en la base de datos ya fue completada.
         }
     }
 }

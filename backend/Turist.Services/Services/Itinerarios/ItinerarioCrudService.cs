@@ -11,7 +11,8 @@ using StackExchange.Redis;
 namespace Turist.Services.Services.Itinerarios;
 
 /// <summary>
-/// Implementación de <see cref="IItinerarioCrudService"/>: operaciones CRUD de itinerarios.
+/// Implementación de <see cref="IItinerarioCrudService"/>:
+/// operaciones CRUD de itinerarios e invalidación de caché de reportes.
 /// </summary>
 public class ItinerarioCrudService : IItinerarioCrudService
 {
@@ -21,7 +22,9 @@ public class ItinerarioCrudService : IItinerarioCrudService
     private readonly IValidacionRepository _validacionRepository;
     private readonly IDistributedCache _cache;
 
-    /// <summary>Inicializa una nueva instancia de <see cref="ItinerarioCrudService"/>.</summary>
+    /// <summary>
+    /// Inicializa una nueva instancia de <see cref="ItinerarioCrudService"/>.
+    /// </summary>
     /// <param name="repository">Repositorio de itinerarios.</param>
     /// <param name="itinerarioValidaciones">Repositorio de itinerarios con sus validaciones.</param>
     /// <param name="guiaRepository">Repositorio de guías.</param>
@@ -54,14 +57,17 @@ public class ItinerarioCrudService : IItinerarioCrudService
         return itinerarios
             .Select(i => ItinerarioMapper.ToResponseDto(
                 i,
-                nombresGuias.TryGetValue(i.GuiaID, out var nombreGuia) ? nombreGuia : null))
+                nombresGuias.TryGetValue(i.GuiaID, out var nombreGuia)
+                    ? nombreGuia
+                    : null))
             .ToList();
     }
 
     /// <inheritdoc/>
     public async Task<ItinerarioResponseDto> GetByIdAsync(int id)
     {
-        var itinerario = await _itinerarioValidaciones.GetByIdWithValidacionesAsync(id)
+        var itinerario = await _itinerarioValidaciones
+            .GetByIdWithValidacionesAsync(id)
             ?? throw new EntidadNoEncontradaException("Itinerario no encontrado.");
 
         var guia = await _guiaRepository.GetByIdAsync(itinerario.GuiaID);
@@ -86,6 +92,8 @@ public class ItinerarioCrudService : IItinerarioCrudService
         };
 
         await _repository.AddAsync(itinerario);
+
+        await InvalidarRF05Async();
     }
 
     /// <inheritdoc/>
@@ -111,7 +119,8 @@ public class ItinerarioCrudService : IItinerarioCrudService
             .ThenByDescending(v => v.ValidacionID)
             .FirstOrDefault();
 
-        bool estabaAprobado = ultimaValidacion?.Estado == EstadoValidacion.Aprobado;
+        bool estabaAprobado =
+            ultimaValidacion?.Estado == EstadoValidacion.Aprobado;
 
         itinerario.Nombre = dto.Nombre;
         itinerario.Origen = dto.Origen;
@@ -122,9 +131,7 @@ public class ItinerarioCrudService : IItinerarioCrudService
         itinerario.ProporcionTalleres = dto.ProporcionTalleres;
         itinerario.CoberturaCategorias = dto.CoberturaCategorias;
 
-        // Actualizamos fecha.
         itinerario.FechaCreacion = DateTime.UtcNow;
-
         itinerario.FueEditadoPorGuia = true;
 
         // Borramos las validaciones anteriores para que vuelva a estar EnRevision.
@@ -138,15 +145,11 @@ public class ItinerarioCrudService : IItinerarioCrudService
         // Si estaba aprobado, invalidamos RF-02.
         if (estabaAprobado)
         {
-            try
-            {
-                await _cache.RemoveAsync("reportes:actividades-mas-usadas");
-            }
-            catch (RedisException)
-            {
-                // La edición ya fue guardada.
-            }
+            await InvalidarRF02Async();
         }
+
+        // Invalidamos RF-05.
+        await InvalidarRF05Async();
     }
 
     /// <inheritdoc/>
@@ -181,14 +184,29 @@ public class ItinerarioCrudService : IItinerarioCrudService
         // Si estaba aprobado, invalidamos RF-02.
         if (ultimaValidacion?.Estado == EstadoValidacion.Aprobado)
         {
-            try
-            {
-                await _cache.RemoveAsync("reportes:actividades-mas-usadas");
-            }
-            catch (RedisException)
-            {
-                // La eliminación del itinerario ya fue realizada.
-            }
+            await InvalidarRF02Async();
+        }
+
+        // Invalidamos RF-05.
+        await InvalidarRF05Async();
+    }
+
+    // ==========================================
+    // Invalidación de caché RF-02
+    // ==========================================
+
+    /// <summary>
+    /// Invalida la caché del reporte RF-02.
+    /// </summary>
+    private async Task InvalidarRF02Async()
+    {
+        try
+        {
+            await _cache.RemoveAsync("reportes:actividades-mas-usadas");
+        }
+        catch (RedisException)
+        {
+            // La operación en base de datos ya fue realizada.
         }
     }
 
@@ -203,7 +221,6 @@ public class ItinerarioCrudService : IItinerarioCrudService
     {
         foreach (var jefeId in jefesIds.Distinct())
         {
-            // Invalidamos la caché identificada por JefeID.
             try
             {
                 await _cache.RemoveAsync(
@@ -214,7 +231,6 @@ public class ItinerarioCrudService : IItinerarioCrudService
                 // La operación en base de datos ya fue realizada.
             }
 
-            // Obtenemos el UserName del jefe.
             var userName = await _validacionRepository
                 .ObtenerUserNameJefeAsync(jefeId);
 
@@ -223,7 +239,6 @@ public class ItinerarioCrudService : IItinerarioCrudService
                 continue;
             }
 
-            // Invalidamos la caché identificada por UserName.
             var claveUsuario = userName.Trim().ToLowerInvariant();
 
             try
@@ -235,6 +250,25 @@ public class ItinerarioCrudService : IItinerarioCrudService
             {
                 // La operación en base de datos ya fue realizada.
             }
+        }
+    }
+
+    // ==========================================
+    // Invalidación de caché RF-05
+    // ==========================================
+
+    /// <summary>
+    /// Invalida la caché del reporte RF-05.
+    /// </summary>
+    private async Task InvalidarRF05Async()
+    {
+        try
+        {
+            await _cache.RemoveAsync("reportes:comparacion-paquetes");
+        }
+        catch (RedisException)
+        {
+            // La operación en base de datos ya fue realizada.
         }
     }
 }
