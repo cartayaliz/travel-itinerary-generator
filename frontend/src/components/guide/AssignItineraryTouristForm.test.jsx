@@ -1,7 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
 import AssignItineraryTouristForm from "./AssignItineraryTouristForm";
 import { useAssignItineraryTourists } from "../../hooks/guide/useAssignItineraryTourists";
 
@@ -83,25 +82,7 @@ describe("AssignItineraryTouristForm", () => {
     await user.type(screen.getByLabelText("Tourist IDs (comma-separated)"), " , ");
     await user.click(screen.getByRole("button", { name: "Assign Tourists" }));
 
-    expect(screen.getByText("Ingresa al menos un ID de turista.")).toBeInTheDocument();
-    expect(assignTourists).not.toHaveBeenCalled();
-  });
-
-  it("rejects invalid tourist ids", async () => {
-    const user = userEvent.setup();
-    const assignTourists = vi.fn();
-    useAssignItineraryTourists.mockReturnValue(hookState({ assignTourists }));
-
-    render(<AssignItineraryTouristForm defaultItineraryId={4} />);
-    await user.type(
-      screen.getByLabelText("Tourist IDs (comma-separated)"),
-      "8, abc"
-    );
-    await user.click(screen.getByRole("button", { name: "Assign Tourists" }));
-
-    expect(
-      screen.getByText('El ID de turista "abc" no es válido.')
-    ).toBeInTheDocument();
+    expect(screen.getByText("Ingresa al menos un username de turista.")).toBeInTheDocument();
     expect(assignTourists).not.toHaveBeenCalled();
   });
 
@@ -116,7 +97,7 @@ describe("AssignItineraryTouristForm", () => {
     );
     await user.type(
       screen.getByLabelText("Tourist IDs (comma-separated)"),
-      "8, 12, 8"
+      "ana, luis, ana"
     );
     await user.click(screen.getByRole("button", { name: "Assign Tourists" }));
 
@@ -126,12 +107,12 @@ describe("AssignItineraryTouristForm", () => {
     expect(itineraryId).toBe(4);
     expect(payload).toHaveLength(2);
     expect(payload[0]).toEqual({
-      TuristaID: 8,
+      UserName: "ana",
       FechaAsignacion: expect.any(String),
     });
-    expect(payload[1].TuristaID).toBe(12);
+    expect(payload[1].UserName).toBe("luis");
     expect(Number.isNaN(Date.parse(payload[0].FechaAsignacion))).toBe(false);
-    expect(onAssigned).toHaveBeenCalledWith({ itineraryId: 4, touristIds: [8, 12] });
+    expect(onAssigned).toHaveBeenCalledWith({ itineraryId: 4, userNames: ["ana", "luis"] });
     expect(screen.getByLabelText("Tourist IDs (comma-separated)")).toHaveValue("");
   });
 

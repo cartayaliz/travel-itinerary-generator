@@ -50,4 +50,30 @@ public class TuristasController : ControllerBase
     await _service.AsignarPaquetesAsync(id, dto, guiaId);
     return Ok(new { mensaje = "Paquetes asignados" });
 }
+
+    [Authorize(Roles = "GuiaTuristico")]
+    [HttpPost("por-username/{userName}/paquetes")]
+    public async Task<ActionResult> AsignarPaquetesPorNombre(
+        string userName,
+        [FromBody] List<AsignarPaquetePorNombreDto> dto,
+        [FromServices] IPaqueteTuristicoService paqueteService)
+    {
+        var usuarioIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(usuarioIdClaim, out var guiaId) || guiaId <= 0)
+        {
+            return Unauthorized(new { mensaje = "No se pudo identificar al guía autenticado." });
+        }
+
+        var turistaId = await _service.ObtenerIdPorUserNameAsync(userName);
+
+        var lista = new List<AsignarPaqueteATuristaDto>();
+        foreach (var p in dto)
+        {
+            var paqueteId = await paqueteService.ObtenerIdPorNombreAsync(p.Nombre);
+            lista.Add(new AsignarPaqueteATuristaDto(paqueteId));
+        }
+
+        await _service.AsignarPaquetesAsync(turistaId, lista, guiaId);
+        return Ok(new { mensaje = "Paquetes asignados" });
+    }
 }

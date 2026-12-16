@@ -17,4 +17,6 @@ public interface ITuristaService : ICrudService<TuristaResponseDto, TuristaCreat
         int turistaId,
         List<AsignarPaqueteATuristaDto> paquetes,
         int guiaId);
+
+    Task<int> ObtenerIdPorUserNameAsync(string userName);
 }

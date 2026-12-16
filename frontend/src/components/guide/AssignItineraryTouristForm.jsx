@@ -6,7 +6,6 @@ import { useAssignItineraryTourists } from "../../hooks/guide/useAssignItinerary
 
 /**
  * Permite asignar turistas a un itinerario
- * mediante POST /api/Itinerarios/{id}/turistas.
  */
 function AssignItineraryTouristForm({
   defaultItineraryId = "",
@@ -33,36 +32,16 @@ function AssignItineraryTouristForm({
     }
   }, [defaultItineraryId]);
 
-  function parseTouristIds(rawValue) {
-    const tokens = rawValue
+  function parseTouristUserNames(value) {
+    const userNames = value
       .split(",")
-      .map((item) => item.trim())
-      .filter(Boolean);
-
-    if (tokens.length === 0) {
-      return {
-        valid: false,
-        ids: [],
-        message: "Ingresa al menos un ID de turista.",
-      };
+      .map((u) => u.trim())
+      .filter((u) => u.length > 0);
+  
+    if (userNames.length === 0) {
+      return { error: "Ingresa al menos un username de turista." };
     }
-
-    const ids = [];
-    for (const token of tokens) {
-      const parsed = Number(token);
-      if (!Number.isInteger(parsed) || parsed <= 0) {
-        return {
-          valid: false,
-          ids: [],
-          message: `El ID de turista "${token}" no es válido.`,
-        };
-      }
-      if (!ids.includes(parsed)) {
-        ids.push(parsed);
-      }
-    }
-
-    return { valid: true, ids, message: "" };
+    return { userNames: [...new Set(userNames)] };
   }
 
   async function handleSubmit(event) {
@@ -86,8 +65,7 @@ function AssignItineraryTouristForm({
 
     const fechaAsignacion = new Date().toISOString();
 
-    const payload = parsedTourists.ids.map((turistaID) => ({
-      TuristaID: turistaID,
+    const payload = userNames.map((userName) => ({ UserName: userName,
       FechaAsignacion: fechaAsignacion,
     }));
 
@@ -98,7 +76,7 @@ function AssignItineraryTouristForm({
       if (typeof onAssigned === "function") {
         onAssigned({
           itineraryId: parsedItineraryId,
-          touristIds: parsedTourists.ids,
+          userNames: parsedTourists.userNames,
         });
       }
     }
@@ -150,7 +128,7 @@ function AssignItineraryTouristForm({
         )}
 
         <Input
-          label="Tourist IDs (comma-separated)"
+          label="Tourist usernames (comma-separated)"
           placeholder="8, 12"
           value={touristIdsInput}
           onChange={(event) => {

@@ -8,7 +8,7 @@ function AssignTouristPackageForm({ onAssigned }) {
   const [touristId, setTouristId] = useState("");
   const [packageIdsInput, setPackageIdsInput] = useState("");
   const [validationError, setValidationError] = useState("");
-
+  type
   const {
     saving,
     error,
@@ -17,32 +17,24 @@ function AssignTouristPackageForm({ onAssigned }) {
     clearMessages,
   } = useGuideAuthorizedPackages();
 
-  function parsePackageIds(rawValue) {
+  function parsePackageNames(rawValue) {
     const tokens = rawValue
       .split(",")
       .map((item) => item.trim())
       .filter(Boolean);
 
     if (tokens.length === 0) {
-      return { valid: false, ids: [], message: "Ingresa al menos un ID de paquete." };
+      return { valid: false, names: [], message: "Ingresa al menos un nombre de paquete." };
     }
 
-    const ids = [];
+    const names = [];
     for (const token of tokens) {
-      const parsed = Number(token);
-      if (!Number.isInteger(parsed) || parsed <= 0) {
-        return {
-          valid: false,
-          ids: [],
-          message: `El ID de paquete "${token}" no es válido.`,
-        };
-      }
-      if (!ids.includes(parsed)) {
-        ids.push(parsed);
+      if (!names.includes(token)) {
+        names.push(token);
       }
     }
 
-    return { valid: true, ids, message: "" };
+    return { valid: true, names, message: "" };
   }
 
   async function handleSubmit(event) {
@@ -52,28 +44,28 @@ function AssignTouristPackageForm({ onAssigned }) {
     setValidationError("");
     clearMessages();
 
-    const parsedTouristId = Number(touristId);
-    if (!Number.isInteger(parsedTouristId) || parsedTouristId <= 0) {
-      setValidationError("Ingresa un ID de turista válido.");
+    const touristUserName = touristId.trim();
+    if (!touristUserName) {
+      setValidationError("Ingresa el username del turista.");
       return;
     }
 
-    const parsedPackages = parsePackageIds(packageIdsInput);
+    const parsedPackages = parsePackageNames(packageIdsInput);
     if (!parsedPackages.valid) {
       setValidationError(parsedPackages.message);
       return;
     }
 
-    const payload = parsedPackages.ids.map((paqueteID) => ({
-      PaqueteID: paqueteID,
+    const payload = parsedPackages.names.map((nombre) => ({
+      Nombre: nombre,
     }));
 
-    const ok = await assignPackagesToTourist(parsedTouristId, payload);
+    const ok = await assignPackagesToTourist(touristUserName, payload);
 
     if (ok) {
       setPackageIdsInput("");
       if (typeof onAssigned === "function") {
-        onAssigned({ touristId: parsedTouristId, packageIds: parsedPackages.ids });
+        onAssigned({ touristUserName, packageNames: parsedPackages.names });
       }
     }
   }
@@ -87,9 +79,8 @@ function AssignTouristPackageForm({ onAssigned }) {
 
       <form onSubmit={handleSubmit}>
         <Input
-          label="Tourist ID"
-          type="number"
-          placeholder="15"
+         label="Tourist username"
+          placeholder="ana"
           value={touristId}
           onChange={(event) => {
             setTouristId(event.target.value);

@@ -54,11 +54,11 @@ describe("AssignTouristPackageForm", () => {
     useGuideAuthorizedPackages.mockReturnValue(hookState({ assignPackagesToTourist }));
 
     render(<AssignTouristPackageForm />);
-    await user.type(screen.getByLabelText("Tourist ID"), "0");
+    await user.type(screen.getByLabelText("Tourist username"), "   ");
     await user.type(screen.getByLabelText("Package IDs (comma-separated)"), "1");
     await user.click(screen.getByRole("button", { name: "Assign Packages" }));
 
-    expect(screen.getByText("Ingresa un ID de turista válido.")).toBeInTheDocument();
+    expect(screen.getByText("Ingresa el username del turista.")).toBeInTheDocument();
     expect(assignPackagesToTourist).not.toHaveBeenCalled();
   });
 
@@ -72,25 +72,11 @@ describe("AssignTouristPackageForm", () => {
     await user.type(screen.getByLabelText("Package IDs (comma-separated)"), " , ");
     await user.click(screen.getByRole("button", { name: "Assign Packages" }));
 
-    expect(screen.getByText("Ingresa al menos un ID de paquete.")).toBeInTheDocument();
+    expect(screen.getByText("Ingresa al menos un nombre de paquete.")).toBeInTheDocument();
     expect(assignPackagesToTourist).not.toHaveBeenCalled();
   });
 
-  it("rejects invalid package ids", async () => {
-    const user = userEvent.setup();
-    const assignPackagesToTourist = vi.fn();
-    useGuideAuthorizedPackages.mockReturnValue(hookState({ assignPackagesToTourist }));
 
-    render(<AssignTouristPackageForm />);
-    await user.type(screen.getByLabelText("Tourist ID"), "5");
-    await user.type(screen.getByLabelText("Package IDs (comma-separated)"), "1, abc");
-    await user.click(screen.getByRole("button", { name: "Assign Packages" }));
-
-    expect(
-      screen.getByText('El ID de paquete "abc" no es válido.')
-    ).toBeInTheDocument();
-    expect(assignPackagesToTourist).not.toHaveBeenCalled();
-  });
 
   it("assigns the parsed packages and reports the assignment", async () => {
     const user = userEvent.setup();
@@ -101,20 +87,20 @@ describe("AssignTouristPackageForm", () => {
     );
 
     render(<AssignTouristPackageForm onAssigned={onAssigned} />);
-    await user.type(screen.getByLabelText("Tourist ID"), "5");
+    await user.type(screen.getByLabelText("Tourist username"), "ana");
     await user.type(
       screen.getByLabelText("Package IDs (comma-separated)"),
-      "3, 1, 3"
+      "Habana Colonial, Viñales, Habana Colonial"
     );
     await user.click(screen.getByRole("button", { name: "Assign Packages" }));
 
     await waitFor(() =>
-      expect(assignPackagesToTourist).toHaveBeenCalledWith(5, [
-        { PaqueteID: 3 },
-        { PaqueteID: 1 },
+      expect(assignPackagesToTourist).toHaveBeenCalledWith("ana", [
+        { Nombre: "Habana Colonial" },
+        { Nombre: "Viñales" },
       ])
     );
-    expect(onAssigned).toHaveBeenCalledWith({ touristId: 5, packageIds: [3, 1] });
+    expect(onAssigned).toHaveBeenCalledWith({ touristUserName: "ana", packageNames: ["Habana Colonial", "Viñales"] });
     expect(screen.getByLabelText("Package IDs (comma-separated)")).toHaveValue("");
   });
 

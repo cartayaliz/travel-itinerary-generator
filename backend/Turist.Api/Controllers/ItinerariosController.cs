@@ -4,6 +4,7 @@ using Turist.Services.Interfaces.Itinerarios;
 using Turist.Services.Mappers;
 using Turist.Services.DTOs.Parada;
 using Microsoft.AspNetCore.Authorization;
+using Turist.Services.DTOs.Paquete;
 
 namespace Turist.Api.Controllers;
 
@@ -201,6 +202,60 @@ public class ItinerariosController : ControllerBase
 
         await _service.DesasignarTuristasAsync(id, turistaIds);
         return Ok(new { mensaje = "Turistas desasignados exitosamente" });
+    }
+    [HttpDelete("{id:int}/turistas-por-username")]
+    [Authorize(Roles = "GuiaTuristico,JefeOperaciones")]
+    public async Task<IActionResult> DesasignarTuristasPorUserName(
+           int id,
+           [FromBody] List<string> userNames,
+           [FromServices] ITuristaService turistaService)
+    {
+        var turistaIds = new List<int>();
+        foreach (var userName in userNames)
+        {
+            turistaIds.Add(await turistaService.ObtenerIdPorUserNameAsync(userName));
+        }
+
+        return await NOMBRE(id, turistaIds);
+    }
+    [Authorize(Roles = "GuiaTuristico,JefeOperaciones")]
+    [HttpPost("{id:int}/turistas-por-username")]
+    public async Task<ActionResult> AsignarTuristasPorUserName(
+    int id,
+    [FromBody] List<AsignarTuristaPorUserNameDto> dto,
+    [FromServices] ITuristaService turistaService)
+    {
+        if (!await PuedeGestionarAsync(id)) return Forbid();
+
+        var lista = new List<AsignarTuristaAItinerarioDto>();
+        foreach (var t in dto)
+        {
+            var turistaId = await turistaService.ObtenerIdPorUserNameAsync(t.UserName);
+            lista.Add(new AsignarTuristaAItinerarioDto(turistaId, t.FechaAsignacion));
+        }
+
+        await _service.AsignarTuristasAsync(id, lista);
+        return Ok(new { mensaje = "Turistas asignados exitosamente" });
+    }
+
+    [Authorize(Roles = "GuiaTuristico,JefeOperaciones")]
+    [HttpPost("{id:int}/paquetes-por-nombre")]
+    public async Task<ActionResult> AsignarPaquetesPorNombre(
+        int id,
+        [FromBody] List<AsignarPaquetePorNombreDto> dto,
+        [FromServices] IPaqueteTuristicoService paqueteService)
+    {
+        if (!await PuedeGestionarAsync(id)) return Forbid();
+
+        var lista = new List<AsignarPaqueteAItinerarioDto>();
+        foreach (var p in dto)
+        {
+            var paqueteId = await paqueteService.ObtenerIdPorNombreAsync(p.Nombre);
+            lista.Add(new AsignarPaqueteAItinerarioDto(paqueteId));
+        }
+
+        await _service.AsignarPaquetesAsync(id, lista);
+        return Ok(new { mensaje = "Paquetes asignados" });
     }
     //==============
     // Endpoint para generar itinerarios de forma automática 

@@ -114,7 +114,7 @@ export async function generarItinerarioAutomatico(params) {
   const dto = {
     CantidadTotal: Number(params.CantidadTotal ?? params.cantidadTotal),
     NivelEsfuerzoMaximo:
-    params.NivelEsfuerzoMaximo === "" || params.NivelEsfuerzoMaximo == null
+      params.NivelEsfuerzoMaximo === "" || params.NivelEsfuerzoMaximo == null
         ? null
         : Number.isInteger(Number(params.NivelEsfuerzoMaximo))
           ? Number(params.NivelEsfuerzoMaximo)
@@ -201,7 +201,7 @@ export async function asignarParadasAItinerario(itinerarioId, paradasDto) {
  * Asigna uno o varios turistas a un itinerario existente.
  *
  * @param {number} itinerarioId - Identificador del itinerario.
- * @param {Array<Object>} turistasDto - Lista de AsignarTuristaAItinerarioDto.
+  * @param {Array<Object>} turistasDto - Lista de AsignarTuristaPorUserNameDto.
  * @returns {Promise<{mensaje: string}>}
  */
 export async function asignarTuristasAItinerario(itinerarioId, turistasDto) {
@@ -214,7 +214,7 @@ export async function asignarTuristasAItinerario(itinerarioId, turistasDto) {
     throw new Error("Debes ingresar al menos un turista para asignar.");
   }
 
-  return apiFetch(`/Itinerarios/${id}/turistas`, {
+  return apiFetch(`/Itinerarios/${id}/turistas-por-username`, {
     method: "POST",
     body: turistasDto,
   });
@@ -244,6 +244,29 @@ export async function desasignarTuristasDeItinerario(itinerarioId, turistaIds) {
 }
 
 /**
+ * Desasigna uno o varios turistas de un itinerario usando sus usernames
+ *
+ * @param {number} itinerarioId - Identificador del itinerario
+ * @param {Array<string>} userNames - Usernames de los turistas a desasignar
+ * @returns {Promise<{mensaje: string}>}
+ */
+export async function desasignarTuristasPorUserName(itinerarioId, userNames) {
+  const id = normalizarIdPositivo(
+    itinerarioId,
+    "El identificador del itinerario no es válido."
+  );
+
+  if (!Array.isArray(userNames) || userNames.length === 0) {
+    throw new Error("Debes ingresar al menos un turista para desasignar.");
+  }
+
+  return apiFetch(`/Itinerarios/${id}/turistas-por-username`, {
+    method: "DELETE",
+    body: userNames,
+  });
+}
+
+/**
  * Cancela una parada de un itinerario y busca una alternativa en el grafo.
  */
 export async function cancelarParadaDeItinerario(data) {
@@ -264,7 +287,7 @@ export async function eliminarItinerario(id) {
     id,
     "El identificador del itinerario no es válido."
   );
-  
+
   return apiFetch(`/Itinerarios/${itinerarioId}`, {
     method: "DELETE",
   });

@@ -70,4 +70,10 @@ public class TuristaRepository : ITuristaRepository
         await _context.Turista_Paquetes.AddRangeAsync(paquetes);
         await _context.SaveChangesAsync();
     }
+
+    public async Task<Turista?> GetByUserNameAsync(string userName)
+    {
+        return await _context.Usuarios.OfType<Turista>()
+            .FirstOrDefaultAsync(t => t.UserName == userName);
+    }
 }

@@ -75,4 +75,10 @@ public class PaqueteTuristicoRepository : IPaqueteTuristicoRepository
         await _context.Paquete_Categorias.AddRangeAsync(categorias);
         await _context.SaveChangesAsync();
     }
+
+    public async Task<PaqueteTuristico?> GetByNombreAsync(string nombre)
+    {
+        return await _context.PaquetesTuristicos
+            .FirstOrDefaultAsync(p => p.Nombre.ToLower() == nombre.ToLower());
+    }
 }
