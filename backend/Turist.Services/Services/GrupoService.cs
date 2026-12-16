@@ -39,24 +39,58 @@ public class GrupoService
     /// <inheritdoc/>
     protected override string MensajeNoEncontrado => "Grupo no encontrado.";
 
+    /// <inheritdoc/>
+    protected override Task ValidarCreacionAsync(GrupoCreateDto dto) =>
+        ValidarNombreUnicoAsync(dto.Nombre, grupoExcluirId: null);
+
+    /// <inheritdoc/>
+    protected override Task ValidarActualizacionAsync(Grupo grupo, GrupoCreateDto dto) =>
+        ValidarNombreUnicoAsync(dto.Nombre, grupo.GrupoID);
+
     /// <summary>
-    /// Elimina el grupo solo si está vacío: si tiene miembros lanza
-    /// <see cref="ReglaDeNegocioException"/> en vez de dejar que la clave
-    /// foránea falle con un error 500.
+    /// Valida que el nombre no esté vacío y que ningún otro grupo lo use:
+    /// el índice único de la tabla haría fallar la consulta con un 500 si
+    /// no lo comprobamos antes.
+    /// </summary>
+    private async Task ValidarNombreUnicoAsync(string nombre, int? grupoExcluirId)
+    {
+        var limpio = (nombre ?? string.Empty).Trim();
+        if (limpio.Length == 0)
+        {
+            throw new ReglaDeNegocioException(
+                "El nombre del grupo no puede quedar vacío.");
+        }
+
+        var duplicado = (await Repository.GetAllAsync()).Any(g =>
+            g.GrupoID != grupoExcluirId &&
+            string.Equals(g.Nombre?.Trim(), limpio, StringComparison.OrdinalIgnoreCase));
+
+        if (duplicado)
+        {
+            throw new ReglaDeNegocioException(
+                $"Ya existe un grupo llamado \"{limpio}\".");
+        }
+    }
+
+    /// <summary>
+    /// Elimina un grupo: antes libera a sus miembros (los deja con
+    /// <c>GrupoID = null</c>) para que nadie quede apuntando a una fila
+    /// borrada, y después borra el grupo.
     /// </summary>
     /// <param name="id">Identificador del grupo.</param>
     /// <exception cref="EntidadNoEncontradaException">Si el grupo no existe.</exception>
-    /// <exception cref="ReglaDeNegocioException">Si el grupo tiene miembros.</exception>
     public override async Task DeleteAsync(int id)
     {
         var grupo = await ObtenerExistenteAsync(id);
 
-        var miembros = await ContarMiembrosAsync(id);
-        if (miembros > 0)
+        var miembros = (await _turistas.GetAllAsync()).OfType<Turista>()
+            .Where(t => t.GrupoID == id)
+            .ToList();
+
+        foreach (var turista in miembros)
         {
-            throw new ReglaDeNegocioException(
-                $"El grupo \"{grupo.Nombre}\" tiene {miembros} miembro(s); " +
-                "asígnalos a otro grupo antes de eliminarlo.");
+            turista.GrupoID = null;
+            await _turistas.UpdateAsync(turista);
         }
 
         await Repository.DeleteAsync(grupo);
@@ -90,9 +124,4 @@ public class GrupoService
             await _turistas.UpdateAsync(turista);
         }
     }
-
-    /// <summary>Cuenta los turistas que actualmente pertenecen al grupo.</summary>
-    private async Task<int> ContarMiembrosAsync(int grupoId) =>
-        (await _turistas.GetAllAsync()).OfType<Turista>()
-            .Count(t => t.GrupoID == grupoId);
 }

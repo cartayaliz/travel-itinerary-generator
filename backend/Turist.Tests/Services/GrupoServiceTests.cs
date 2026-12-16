@@ -97,6 +97,7 @@ public class GrupoServiceTests
     {
         // Arrange
         var s = CrearServicio();
+        s.Grupos.GetAllAsync().Returns(Task.FromResult<IEnumerable<Grupo>>([]));
 
         // Act
         await s.Service.CreateAsync(new GrupoCreateDto("Familia Pérez"));
@@ -106,12 +107,86 @@ public class GrupoServiceTests
     }
 
     [Fact]
+    public async Task CreateAsync_ConNombreDuplicado_LanzaReglaDeNegocio()
+    {
+        // Arrange
+        var s = CrearServicio();
+        s.Grupos.GetAllAsync().Returns(Task.FromResult<IEnumerable<Grupo>>(
+            [CrearGrupo(1, "Familia García")]));
+
+        // Act
+        var accion = () => s.Service.CreateAsync(new GrupoCreateDto("familia garcía"));
+
+        // Assert
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
+        Assert.Equal("Ya existe un grupo llamado \"familia garcía\".", excepcion.Message);
+        await s.Grupos.DidNotReceive().AddAsync(Arg.Any<Grupo>());
+    }
+
+    [Fact]
+    public async Task CreateAsync_ConNombreVacio_LanzaReglaDeNegocio()
+    {
+        // Arrange
+        var s = CrearServicio();
+        s.Grupos.GetAllAsync().Returns(Task.FromResult<IEnumerable<Grupo>>([]));
+
+        // Act
+        var accion = () => s.Service.CreateAsync(new GrupoCreateDto("   "));
+
+        // Assert
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
+        Assert.Equal("El nombre del grupo no puede quedar vacío.", excepcion.Message);
+        await s.Grupos.DidNotReceive().AddAsync(Arg.Any<Grupo>());
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ANombreDeOtroGrupo_LanzaReglaDeNegocio()
+    {
+        // Arrange
+        var s = CrearServicio();
+        s.Grupos.GetAllAsync().Returns(Task.FromResult<IEnumerable<Grupo>>(
+        [
+            CrearGrupo(1, "Familia García"),
+            CrearGrupo(2, "Amigos")
+        ]));
+        var grupo = CrearGrupo(2, "Amigos");
+        s.Grupos.GetByIdAsync(2).Returns(Task.FromResult<Grupo?>(grupo));
+
+        // Act
+        var accion = () => s.Service.UpdateAsync(2, new GrupoCreateDto("Familia García"));
+
+        // Assert
+        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
+        Assert.Equal("Ya existe un grupo llamado \"Familia García\".", excepcion.Message);
+        Assert.Equal("Amigos", grupo.Nombre);
+        await s.Grupos.DidNotReceive().UpdateAsync(Arg.Any<Grupo>());
+    }
+
+    [Fact]
+    public async Task UpdateAsync_SinCambiarElNombre_NoSeLoMismoDuplicado()
+    {
+        // Arrange: renombrar un grupo a su propio nombre no debe fallar.
+        var s = CrearServicio();
+        s.Grupos.GetAllAsync().Returns(Task.FromResult<IEnumerable<Grupo>>(
+            [CrearGrupo(2, "Amigos")]));
+        var grupo = CrearGrupo(2, "Amigos");
+        s.Grupos.GetByIdAsync(2).Returns(Task.FromResult<Grupo?>(grupo));
+
+        // Act
+        await s.Service.UpdateAsync(2, new GrupoCreateDto("Amigos"));
+
+        // Assert
+        await s.Grupos.Received(1).UpdateAsync(grupo);
+    }
+
+    [Fact]
     public async Task UpdateAsync_CuandoExiste_ActualizaElNombre()
     {
         // Arrange
         var s = CrearServicio();
         var grupo = CrearGrupo(1, "Antiguo");
         s.Grupos.GetByIdAsync(1).Returns(Task.FromResult<Grupo?>(grupo));
+        s.Grupos.GetAllAsync().Returns(Task.FromResult<IEnumerable<Grupo>>([grupo]));
 
         // Act
         await s.Service.UpdateAsync(1, new GrupoCreateDto("Nuevo"));
@@ -152,20 +227,27 @@ public class GrupoServiceTests
     }
 
     [Fact]
-    public async Task DeleteAsync_CuandoTieneMiembros_LanzaReglaDeNegocio()
+    public async Task DeleteAsync_CuandoTieneMiembros_LiberaYElimina()
     {
         // Arrange
         var s = CrearServicio();
-        s.Grupos.GetByIdAsync(1).Returns(Task.FromResult<Grupo?>(CrearGrupo(1)));
-        DevolverTuristas(s.Turistas, CrearTurista(4, 1), CrearTurista(5, 1));
+        var grupo = CrearGrupo(1);
+        s.Grupos.GetByIdAsync(1).Returns(Task.FromResult<Grupo?>(grupo));
+        DevolverTuristas(s.Turistas, CrearTurista(4, 1), CrearTurista(5, 1), CrearTurista(6, 2));
 
         // Act
-        var accion = () => s.Service.DeleteAsync(1);
+        await s.Service.DeleteAsync(1);
 
-        // Assert
-        var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
-        Assert.Contains("2 miembro(s)", excepcion.Message);
-        await s.Grupos.DidNotReceive().DeleteAsync(Arg.Any<Grupo>());
+        // Assert: los miembros quedan sin grupo y el grupo se borra.
+        await s.Turistas.Received(1).UpdateAsync(
+            Arg.Is<Usuario>(u => u is Turista && ((Turista)u).UsuarioID == 4
+                && ((Turista)u).GrupoID == null));
+        await s.Turistas.Received(1).UpdateAsync(
+            Arg.Is<Usuario>(u => u is Turista && ((Turista)u).UsuarioID == 5
+                && ((Turista)u).GrupoID == null));
+        await s.Turistas.DidNotReceive().UpdateAsync(
+            Arg.Is<Usuario>(u => u is Turista && ((Turista)u).UsuarioID == 6));
+        await s.Grupos.Received(1).DeleteAsync(grupo);
     }
 
     [Fact]

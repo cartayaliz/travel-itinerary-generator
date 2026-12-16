@@ -214,6 +214,18 @@ function ManageGroupsTab() {
     }
   }
 
+  const mensajeEliminar = grupoAEliminar
+    ? (() => {
+        const id = grupoAEliminar.grupoID ?? grupoAEliminar.GrupoID;
+        const total = miembrosDe(id).length;
+        return (
+          `¿Eliminar el grupo "${nombreDeGrupo(grupoAEliminar)}"?` +
+          (total > 0 ? ` Sus ${total} miembro(s) quedarán sin grupo.` : "") +
+          " Esta acción no se puede deshacer."
+        );
+      })()
+    : "";
+
   return (
     <section className="jefe-section">
       <div className="section-header">
@@ -329,10 +341,10 @@ function ManageGroupsTab() {
                         limpiarMensajes();
                         setGrupoAEliminar(grupo);
                       }}
-                      disabled={guardando || conMiembros}
+                      disabled={guardando}
                       title={
                         conMiembros
-                          ? "Reassign its members before deleting"
+                          ? "Its members will be left without a group"
                           : undefined
                       }
                     />
@@ -427,7 +439,7 @@ function ManageGroupsTab() {
       {grupoAEliminar && (
         <ConfirmModal
           title="Eliminar grupo"
-          message={`¿Eliminar el grupo "${nombreDeGrupo(grupoAEliminar)}"? Esta acción no se puede deshacer.`}
+          message={mensajeEliminar}
           confirmText="Sí, eliminar"
           isDestructive
           onConfirm={handleEliminar}

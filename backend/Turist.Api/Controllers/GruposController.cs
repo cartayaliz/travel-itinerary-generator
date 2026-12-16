@@ -89,10 +89,10 @@ public class GruposController : ControllerBase
     }
 
     /// <summary>
-    /// Elimina un grupo; solo si no tiene miembros.
+    /// Elimina un grupo, liberando antes a sus miembros (quedan sin grupo).
     /// </summary>
     /// <param name="id">Identificador del recurso.</param>
-    /// <returns>204 si se eliminó; 404 si no existe; 400 si tiene miembros.</returns>
+    /// <returns>204 si se eliminó; 404 si no existe.</returns>
     [Authorize(Roles = "JefeOperaciones,GuiaTuristico")]
     [HttpDelete("{id:int}")]
     public async Task<ActionResult> Delete(int id)
