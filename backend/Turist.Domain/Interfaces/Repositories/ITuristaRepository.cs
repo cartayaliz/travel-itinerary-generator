@@ -3,11 +3,14 @@ using Turist.Domain.Models;
 namespace Turist.Domain.Interfaces.Repositories;
 
 /// <summary>
-/// Operaciones de persistencia para los turistas y sus paquetes contratados.
+/// Operaciones de persistencia específicas para los turistas.
 /// </summary>
 public interface ITuristaRepository : IUsuarioRepository
 {
-    /// <summary>Obtiene el perfil y los miembros del grupo sin ampliar las consultas generales.</summary>
+    /// <summary>
+    /// Obtiene el turista junto con los miembros de su grupo de viaje.
+    /// </summary>
+    /// <param name="id">Identificador del turista.</param>
     Task<Usuario?> GetByIdWithGroupMembersAsync(int id);
 
     /// <summary>
