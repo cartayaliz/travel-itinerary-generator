@@ -37,7 +37,7 @@ export async function actualizarGrupo(grupoId, nombre) {
 }
 
 /**
- * Elimina un grupo. El backend solo lo permite si está vacío.
+ * Elimina un grupo. Sus miembros conservan sus cuentas y quedan sin grupo.
  *
  * @param {number} grupoId - Identificador del grupo.
  * @returns {Promise<void>}

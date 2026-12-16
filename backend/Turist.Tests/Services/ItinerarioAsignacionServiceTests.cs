@@ -216,23 +216,41 @@ public class ItinerarioAsignacionServiceTests
     }
 
     [Fact]
-    public async Task AsignarTuristasAsync_ConDatosValidos_LimpiaYAsigna()
+    public async Task AsignarTuristasAsync_ConDatosValidos_AgregaSinLimpiarAsignacionesAnteriores()
     {
-        // Arrange
         var s = CrearServicio();
         s.Itinerarios.GetByIdAsync(1).Returns(Task.FromResult<Itinerario?>(CrearItinerario(1)));
         DevolverTuristas(s, 4, 5);
         var fecha = new DateTime(2026, 1, 5);
 
-        // Act
         await s.Service.AsignarTuristasAsync(1, [new(4, fecha), new(5, fecha)]);
 
-        // Assert
-        await s.Asignaciones.Received(1).LimpiarTuristasAsync(1);
+        await s.Asignaciones.DidNotReceive().LimpiarTuristasAsync(Arg.Any<int>());
         await s.Asignaciones.Received(1).AsignarTuristasAsync(Arg.Is<List<Itinerario_Turista>>(lista =>
             lista.Count == 2 &&
             lista.All(t => t.ItinerarioID == 1 && t.FechaAsignacion == fecha) &&
             lista.Select(t => t.TuristaID).SequenceEqual(new[] { 4, 5 })));
+    }
+
+    [Fact]
+    public async Task AsignarTuristasAsync_ConTuristaYaAsignado_SoloAgregaLosNuevos()
+    {
+        var s = CrearServicio();
+        s.Itinerarios.GetByIdAsync(1).Returns(Task.FromResult<Itinerario?>(CrearItinerario(1)));
+        s.Itinerarios.IsTuristaAssignedAsync(1, 4).Returns(true);
+        s.Itinerarios.IsTuristaAssignedAsync(1, 5).Returns(false);
+        DevolverTuristas(s, 4, 5);
+
+        await s.Service.AsignarTuristasAsync(1,
+        [
+            new(4, new DateTime(2026, 1, 1)),
+            new(5, new DateTime(2026, 1, 2))
+        ]);
+
+        await s.Asignaciones.DidNotReceive().LimpiarTuristasAsync(Arg.Any<int>());
+        await s.Asignaciones.Received(1).AsignarTuristasAsync(Arg.Is<List<Itinerario_Turista>>(lista =>
+            lista.Count == 1 && lista[0].TuristaID == 5 &&
+            lista[0].ItinerarioID == 1 && lista[0].FechaAsignacion == new DateTime(2026, 1, 2)));
     }
 
     [Fact]

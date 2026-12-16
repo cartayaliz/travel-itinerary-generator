@@ -202,9 +202,8 @@ export async function asignarParadasAItinerario(itinerarioId, paradasDto) {
  *
  * @param {number} itinerarioId - Identificador del itinerario.
  * @param {Array<Object>} turistasDto - Lista de AsignarTuristaAItinerarioDto.
- * @param {{grupoId?: number, nombreGrupo?: string}} [grupo] - Grupo de viaje
- *   opcional. Si se omite, el backend asigna un grupo automático con el
- *   nombre del itinerario.
+ * @param {{grupoId?: number, nombreGrupo?: string}} [grupo] - Grupo de destino
+ *   opcional. Si se omite, se conserva la pertenencia actual de cada turista.
  * @returns {Promise<{mensaje: string}>}
  */
 export async function asignarTuristasAItinerario(

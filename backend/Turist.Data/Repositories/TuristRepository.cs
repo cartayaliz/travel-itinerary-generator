@@ -29,11 +29,19 @@ public class TuristaRepository : ITuristaRepository
     /// <inheritdoc/>
     public async Task<Usuario?> GetByIdAsync(int id)
     {
-        // Include del grupo: el perfil del turista muestra su grupo de viaje.
         return await _context.Usuarios
             .OfType<Turista>()
             .Include(t => t.Grupo)
-                .ThenInclude(g => g!.Turistas)
+            .FirstOrDefaultAsync(t => t.UsuarioID == id);
+    }
+
+    /// <inheritdoc/>
+    public async Task<Usuario?> GetByIdWithGroupMembersAsync(int id)
+    {
+        return await _context.Usuarios
+            .OfType<Turista>()
+            .Include(t => t.Grupo)
+                .ThenInclude(grupo => grupo!.Turistas)
             .FirstOrDefaultAsync(t => t.UsuarioID == id);
     }
 

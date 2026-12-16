@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Turist.Domain.Interfaces.Repositories;
 
 namespace Turist.Data;

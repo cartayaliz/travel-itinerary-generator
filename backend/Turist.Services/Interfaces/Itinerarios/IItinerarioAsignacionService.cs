@@ -31,7 +31,7 @@ public interface IItinerarioAsignacionService
     Task AsignarPaquetesAsync(int itinerarioId, List<AsignarPaqueteAItinerarioDto> paquetes);
 
     /// <summary>
-    /// Asigna turistas a un itinerario, reemplazando la lista anterior.
+    /// Agrega turistas al itinerario sin eliminar los participantes existentes.
     /// La pertenencia a grupos se conserva salvo que se indique
     /// explícitamente <paramref name="grupoId"/> o <paramref name="nombreGrupo"/>.
     /// </summary>

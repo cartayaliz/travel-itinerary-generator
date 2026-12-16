@@ -137,14 +137,22 @@ public class ItinerarioAsignacionService : IItinerarioAsignacionService
                 ? await ResolverGrupoAsync(grupoId, nombreGrupo)
                 : null;
 
-            await _asignaciones.LimpiarTuristasAsync(itinerarioId);
-            var relaciones = solicitados.Select(t => new Itinerario_Turista
+            var relacionesNuevas = new List<Itinerario_Turista>();
+            foreach (var item in solicitados)
             {
-                ItinerarioID = itinerarioId,
-                TuristaID = t.TuristaID,
-                FechaAsignacion = t.FechaAsignacion
-            }).ToList();
-            await _asignaciones.AsignarTuristasAsync(relaciones);
+                if (await _repository.IsTuristaAssignedAsync(itinerarioId, item.TuristaID))
+                    continue;
+
+                relacionesNuevas.Add(new Itinerario_Turista
+                {
+                    ItinerarioID = itinerarioId,
+                    TuristaID = item.TuristaID,
+                    FechaAsignacion = item.FechaAsignacion
+                });
+            }
+
+            if (relacionesNuevas.Count > 0)
+                await _asignaciones.AsignarTuristasAsync(relacionesNuevas);
 
             if (destino is null) return;
             foreach (var turista in entidades)

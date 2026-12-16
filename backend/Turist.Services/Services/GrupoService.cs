@@ -65,9 +65,10 @@ public class GrupoService
         var ids = (turistaIds ?? []).ToHashSet();
         var todos = (await _turistas.GetAllAsync()).OfType<Turista>().ToList();
         var idsDisponibles = todos.Select(turista => turista.UsuarioID).ToHashSet();
-        var inexistente = ids.FirstOrDefault(id => !idsDisponibles.Contains(id));
-        if (inexistente != 0)
-            throw new EntidadNoEncontradaException($"No se encontró el turista con ID {inexistente}.");
+        var inexistentes = ids.Where(id => !idsDisponibles.Contains(id)).ToList();
+        if (inexistentes.Count > 0)
+            throw new EntidadNoEncontradaException(
+                $"No se encontró el turista con ID {inexistentes[0]}.");
 
         var cambios = todos.Where(turista =>
             (ids.Contains(turista.UsuarioID) && turista.GrupoID != grupoId) ||
