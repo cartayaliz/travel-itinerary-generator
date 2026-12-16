@@ -1,19 +1,33 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Options;
 using Turist.Data;
 using Turist.Data.Repositories;
 using Turist.Domain.Enums;
 using Turist.Domain.Models;
 using Turist.Services.Services;
-using Microsoft.Extensions.Caching.Distributed;
-using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.Options;
 
 namespace Turist.Tests.Services;
-//para testear 
-//dotnet test --filter "FullyQualifiedName~ReporteServiceIntegrationTests"
+
+// Para testear:
+// dotnet test --filter "FullyQualifiedName~ReporteServiceIntegrationTests"
 public class ReporteServiceIntegrationTests
 {
-    private static IDistributedCache CrearCache() => new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
+    private static IDistributedCache CrearCache() =>
+        new MemoryDistributedCache(
+            Options.Create(new MemoryDistributedCacheOptions()));
+
+    private static IOptions<ReporteCacheOptions> CrearCacheOptions() =>
+        Options.Create(new ReporteCacheOptions());
+
+    private static ReporteService CrearServicio(
+        TuristDbContext context) =>
+        new ReporteService(
+            new ReporteRepository(context),
+            CrearCache(),
+            CrearCacheOptions());
+
     // Este método crea un contexto en memoria con un "Universo" de datos completo
     private async Task<TuristDbContext> GetDbContextWithComplexDataAsync()
     {
@@ -28,10 +42,25 @@ public class ReporteServiceIntegrationTests
         var catAventura = new Categoria { CategoriaID = 2, Nombre = "Aventura" };
         context.Categorias.AddRange(catCultural, catAventura);
 
-        // 2. Usuarios (Guía y Turista)
+        // 2. Usuarios (Guía, Turista y Jefe)
         var guia = new GuiaTuristico { UsuarioID = 1, Nombre = "Guía 1" };
-        var turista = new Turista { UsuarioID = 2, Nombre = "Turista 1", Edad = 25, GrupoID = 1 };
-        context.Usuarios.AddRange(guia, turista);
+
+        var turista = new Turista
+        {
+            UsuarioID = 2,
+            Nombre = "Turista 1",
+            Edad = 25,
+            GrupoID = 1
+        };
+
+        var jefe = new JefeOperaciones
+        {
+            UsuarioID = 3,
+            Nombre = "Jefe 1",
+            UserName = "jefe1"
+        };
+
+        context.Usuarios.AddRange(guia, turista, jefe);
 
         // 3. Paradas
         var act1 = new Actividad { ParadaID = 1, Nombre = "Tour Catedral", CategoriaID = 1, GuiaID = 1, NivelEsfuerzo = NivelEsfuerzo.Medio, Categoria = catCultural, Guia = guia };
@@ -47,6 +76,32 @@ public class ReporteServiceIntegrationTests
         var itin1 = new Itinerario { ItinerarioID = 1, Nombre = "Ruta 1", GuiaID = 1, Guia = guia };
         var itin2 = new Itinerario { ItinerarioID = 2, Nombre = "Ruta 2", GuiaID = 1, Guia = guia };
         context.Itinerarios.AddRange(itin1, itin2);
+
+        // Validaciones
+        context.Validaciones.AddRange(
+        new Validacion
+        {
+            ValidacionID = 1,
+            ItinerarioID = 1,
+            JefeID = 3,
+            Estado = EstadoValidacion.Aprobado,
+            FechaValidacion = new DateTime(2026, 1, 10),
+            Observaciones = "Itinerario aprobado",
+            Itinerario = itin1,
+            Jefe = jefe
+        },
+        new Validacion
+        {
+            ValidacionID = 2,
+            ItinerarioID = 2,
+            JefeID = 3,
+            Estado = EstadoValidacion.Rechazado,
+            FechaValidacion = new DateTime(2026, 1, 11),
+            Observaciones = "Itinerario rechazado",
+            Itinerario = itin2,
+            Jefe = jefe
+        }
+        );
 
         // 5. Relaciones Itinerario - Paquete
         context.Itinerario_Paquetes.AddRange(
@@ -82,14 +137,14 @@ public class ReporteServiceIntegrationTests
     public async Task GetActividadesMasUsadasAsync_DeberiaContarSoloActividadesEIgnorarAtracciones()
     {
         var context = await GetDbContextWithComplexDataAsync();
-        var service = new ReporteService(new ReporteRepository(context), CrearCache());
+        var service = CrearServicio(context);
 
         var result = await service.GetActividadesMasUsadasAsync();
 
         Assert.Equal(2, result.Count());
         var tourCatedral = result.FirstOrDefault(r => r.NombreActividad == "Tour Catedral");
         Assert.NotNull(tourCatedral);
-        Assert.Equal(2, tourCatedral.CantidadUsos);
+        Assert.Equal(1, tourCatedral.CantidadUsos);
 
         var escalada = result.FirstOrDefault(r => r.NombreActividad == "Escalada");
         Assert.NotNull(escalada);
@@ -101,7 +156,7 @@ public class ReporteServiceIntegrationTests
     public async Task GetSatisfaccionPorEsfuerzoAsync_DeberiaCalcularPromediosCorrectamente()
     {
         var context = await GetDbContextWithComplexDataAsync();
-        var service = new ReporteService(new ReporteRepository(context), CrearCache());
+        var service = CrearServicio(context);
 
         var result = await service.GetSatisfaccionPorEsfuerzoAsync();
 
@@ -122,7 +177,7 @@ public class ReporteServiceIntegrationTests
     public async Task GetComparacionPaquetesAsync_DeberiaAgruparPorPaqueteYCalcularPromedios()
     {
         var context = await GetDbContextWithComplexDataAsync();
-        var service = new ReporteService(new ReporteRepository(context), CrearCache());
+        var service = CrearServicio(context);
 
         var result = await service.GetComparacionPaquetesAsync();
 
@@ -142,6 +197,7 @@ public class ReporteServiceIntegrationTests
         Assert.Equal(1, pack2.DistribucionEsfuerzo["Medio"]);
         Assert.False(pack2.DistribucionEsfuerzo.ContainsKey("Alto"));
     }
+
     [Fact]
     public async Task GetActividadesMasUsadasAsync_DeberiaIgnorarActividadesQueNoEstanEnNingunItinerario()
     {
@@ -160,7 +216,7 @@ public class ReporteServiceIntegrationTests
         context.Paradas.Add(actividadHuerfana);
         await context.SaveChangesAsync();
 
-        var service = new ReporteService(new ReporteRepository(context), CrearCache());
+        var service = CrearServicio(context);
 
         // Act
         var result = await service.GetActividadesMasUsadasAsync();
@@ -190,13 +246,13 @@ public class ReporteServiceIntegrationTests
         context.Visitas.Add(visitaSinValoracion);
         await context.SaveChangesAsync();
 
-        var service = new ReporteService(new ReporteRepository(context), CrearCache());
+        var service = CrearServicio(context);
 
         // Act
         var result = await service.GetSatisfaccionPorEsfuerzoAsync();
 
         // Assert
-        // El reporte debe seguir funcionando. 
+        // El reporte debe seguir funcionando.
         // El promedio de "Medio" debe seguir siendo 5.0 (ignorando la visita sin valoración).
         Assert.Equal(2, result.Count());
         var medio = result.FirstOrDefault(r => r.NivelEsfuerzo == "Medio");
@@ -216,7 +272,7 @@ public class ReporteServiceIntegrationTests
         context.PaquetesTuristicos.Add(paqueteVacio);
         await context.SaveChangesAsync();
 
-        var service = new ReporteService(new ReporteRepository(context), CrearCache());
+        var service = CrearServicio(context);
 
         // Act
         var result = await service.GetComparacionPaquetesAsync();

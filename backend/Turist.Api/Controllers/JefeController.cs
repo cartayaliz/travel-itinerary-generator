@@ -6,7 +6,7 @@ using Turist.Services.Interfaces;
 namespace Turist.Api.Controllers;
 
 /// <summary>
-/// Controlador de alta de jefes de operaciones.
+/// Controlador de gestión de jefes de operaciones.
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
@@ -19,13 +19,27 @@ public class JefesController : ControllerBase
     /// Crea el controlador con sus dependencias.
     /// </summary>
     /// <param name="service">Servicio de lógica de negocio.</param>
-    public JefesController(IJefeService service) => _service = service;
+    public JefesController(IJefeService service)
+    {
+        _service = service;
+    }
+
+    /// <summary>
+    /// Obtiene todos los jefes de operaciones registrados.
+    /// </summary>
+    /// <returns>Lista de jefes de operaciones.</returns>
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<JefeResponseDto>>> GetAll()
+    {
+        var jefes = await _service.GetAllAsync();
+        return Ok(jefes);
+    }
 
     /// <summary>
     /// Registra un nuevo jefe de operaciones.
     /// </summary>
     /// <param name="dto">Datos de la solicitud.</param>
-    /// <returns>Mensaje de confirmación; 400 si los datos no son válidos.</returns>
+    /// <returns>Mensaje de confirmación.</returns>
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] JefeCreateDto dto)
     {

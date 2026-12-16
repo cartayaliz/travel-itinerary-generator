@@ -1,34 +1,44 @@
+using Microsoft.Extensions.Caching.Distributed;
+using NSubstitute;
+using StackExchange.Redis;
 using Turist.Domain.Interfaces.Repositories;
 using Turist.Domain.Models;
 using Turist.Services.DTOs.Categoria;
+using Turist.Services.Exceptions;
 using Turist.Services.Services;
 using Xunit;
-
-using Turist.Services.Exceptions;
 
 namespace Turist.Tests.Services;
 
 public class CategoriaServiceTests
 {
+    private const string CacheKey = "reportes:comparacion-paquetes";
+
     private static Categoria CrearCategoria(int id = 1, string nombre = "Cultural") =>
         new() { CategoriaID = id, Nombre = nombre };
+
+    private static CategoriaService CrearServicio(
+        FakeCategoriaRepository repositorio,
+        IDistributedCache? cache = null)
+    {
+        cache ??= Substitute.For<IDistributedCache>();
+        return new CategoriaService(repositorio, cache);
+    }
 
     [Fact]
     public async Task GetAllAsync_ConCategorias_DevuelveTodosLosDtos()
     {
-        // Arrange
         var repositorio = new FakeCategoriaRepository();
         repositorio.Categorias.AddRange(
         [
             CrearCategoria(1, "Cultural"),
             CrearCategoria(2, "Aventura")
         ]);
-        var service = new CategoriaService(repositorio);
 
-        // Act
+        var service = CrearServicio(repositorio);
+
         var resultado = (await service.GetAllAsync()).ToList();
 
-        // Assert
         Assert.Equal(2, resultado.Count);
         Assert.Contains(resultado, c => c.CategoriaID == 1 && c.Nombre == "Cultural");
         Assert.Contains(resultado, c => c.CategoriaID == 2 && c.Nombre == "Aventura");
@@ -37,28 +47,23 @@ public class CategoriaServiceTests
     [Fact]
     public async Task GetAllAsync_SinCategorias_DevuelveColeccionVacia()
     {
-        // Arrange
-        var service = new CategoriaService(new FakeCategoriaRepository());
+        var service = CrearServicio(new FakeCategoriaRepository());
 
-        // Act
         var resultado = await service.GetAllAsync();
 
-        // Assert
         Assert.Empty(resultado);
     }
 
     [Fact]
     public async Task GetByIdAsync_CuandoExiste_DevuelveElDtoMapeado()
     {
-        // Arrange
         var repositorio = new FakeCategoriaRepository();
         repositorio.Categorias.Add(CrearCategoria(7, "Gastronomía"));
-        var service = new CategoriaService(repositorio);
 
-        // Act
+        var service = CrearServicio(repositorio);
+
         var resultado = await service.GetByIdAsync(7);
 
-        // Assert
         Assert.Equal(7, resultado.CategoriaID);
         Assert.Equal("Gastronomía", resultado.Nombre);
     }
@@ -66,13 +71,10 @@ public class CategoriaServiceTests
     [Fact]
     public async Task GetByIdAsync_CuandoNoExiste_LanzaExcepcion()
     {
-        // Arrange
-        var service = new CategoriaService(new FakeCategoriaRepository());
+        var service = CrearServicio(new FakeCategoriaRepository());
 
-        // Act
         var accion = () => service.GetByIdAsync(99);
 
-        // Assert
         var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Categoría no encontrada.", excepcion.Message);
     }
@@ -80,44 +82,79 @@ public class CategoriaServiceTests
     [Fact]
     public async Task CreateAsync_ConDatosValidos_AgregaLaCategoria()
     {
-        // Arrange
         var repositorio = new FakeCategoriaRepository();
-        var service = new CategoriaService(repositorio);
+        var cache = Substitute.For<IDistributedCache>();
+        var service = CrearServicio(repositorio, cache);
 
-        // Act
         await service.CreateAsync(new CategoriaCreateDto("Gastronomía"));
 
-        // Assert
         var creada = Assert.Single(repositorio.Categorias);
         Assert.Equal("Gastronomía", creada.Nombre);
+
+        await cache.Received(1).RemoveAsync(
+            CacheKey, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task CreateAsync_CuandoRedisFalla_NoInterrumpeLaCreacion()
+    {
+        var repositorio = new FakeCategoriaRepository();
+        var cache = Substitute.For<IDistributedCache>();
+
+        cache.RemoveAsync(CacheKey, Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new RedisException("Redis no disponible.")));
+
+        var service = CrearServicio(repositorio, cache);
+
+        await service.CreateAsync(new CategoriaCreateDto("Gastronomía"));
+
+        Assert.Single(repositorio.Categorias);
     }
 
     [Fact]
     public async Task UpdateAsync_CuandoExiste_ActualizaElNombre()
     {
-        // Arrange
         var repositorio = new FakeCategoriaRepository();
         var categoria = CrearCategoria(1, "Cultural");
         repositorio.Categorias.Add(categoria);
-        var service = new CategoriaService(repositorio);
 
-        // Act
+        var cache = Substitute.For<IDistributedCache>();
+        var service = CrearServicio(repositorio, cache);
+
         await service.UpdateAsync(1, new CategoriaCreateDto("Histórico"));
 
-        // Assert
+        Assert.Equal("Histórico", categoria.Nombre);
+
+        await cache.Received(1).RemoveAsync(
+            CacheKey, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task UpdateAsync_CuandoRedisFalla_NoInterrumpeLaActualizacion()
+    {
+        var repositorio = new FakeCategoriaRepository();
+        var categoria = CrearCategoria(1, "Cultural");
+        repositorio.Categorias.Add(categoria);
+
+        var cache = Substitute.For<IDistributedCache>();
+
+        cache.RemoveAsync(CacheKey, Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new RedisException("Redis no disponible.")));
+
+        var service = CrearServicio(repositorio, cache);
+
+        await service.UpdateAsync(1, new CategoriaCreateDto("Histórico"));
+
         Assert.Equal("Histórico", categoria.Nombre);
     }
 
     [Fact]
     public async Task UpdateAsync_CuandoNoExiste_LanzaExcepcion()
     {
-        // Arrange
-        var service = new CategoriaService(new FakeCategoriaRepository());
+        var service = CrearServicio(new FakeCategoriaRepository());
 
-        // Act
         var accion = () => service.UpdateAsync(99, new CategoriaCreateDto("Histórico"));
 
-        // Assert
         var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Categoría no encontrada.", excepcion.Message);
     }
@@ -125,28 +162,45 @@ public class CategoriaServiceTests
     [Fact]
     public async Task DeleteAsync_CuandoExiste_EliminaLaCategoria()
     {
-        // Arrange
         var repositorio = new FakeCategoriaRepository();
         repositorio.Categorias.Add(CrearCategoria(1, "Cultural"));
-        var service = new CategoriaService(repositorio);
 
-        // Act
+        var cache = Substitute.For<IDistributedCache>();
+        var service = CrearServicio(repositorio, cache);
+
         await service.DeleteAsync(1);
 
-        // Assert
+        Assert.Empty(repositorio.Categorias);
+
+        await cache.Received(1).RemoveAsync(
+            CacheKey, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task DeleteAsync_CuandoRedisFalla_NoInterrumpeLaEliminacion()
+    {
+        var repositorio = new FakeCategoriaRepository();
+        repositorio.Categorias.Add(CrearCategoria(1, "Cultural"));
+
+        var cache = Substitute.For<IDistributedCache>();
+
+        cache.RemoveAsync(CacheKey, Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new RedisException("Redis no disponible.")));
+
+        var service = CrearServicio(repositorio, cache);
+
+        await service.DeleteAsync(1);
+
         Assert.Empty(repositorio.Categorias);
     }
 
     [Fact]
     public async Task DeleteAsync_CuandoNoExiste_LanzaExcepcion()
     {
-        // Arrange
-        var service = new CategoriaService(new FakeCategoriaRepository());
+        var service = CrearServicio(new FakeCategoriaRepository());
 
-        // Act
         var accion = () => service.DeleteAsync(99);
 
-        // Assert
         var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Categoría no encontrada.", excepcion.Message);
     }
@@ -167,7 +221,8 @@ public class CategoriaServiceTests
             return Task.CompletedTask;
         }
 
-        public Task UpdateAsync(Categoria categoria) => Task.CompletedTask;
+        public Task UpdateAsync(Categoria categoria) =>
+            Task.CompletedTask;
 
         public Task DeleteAsync(Categoria categoria)
         {

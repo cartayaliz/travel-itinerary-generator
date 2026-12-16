@@ -36,27 +36,28 @@ describe("reportesService", () => {
   });
 
   it("consulta los itinerarios validados por jefe", async () => {
-    await obtenerItinerariosValidadosPorJefe(4);
+    await obtenerItinerariosValidadosPorJefe("jefe1");
 
     expect(apiFetch).toHaveBeenCalledWith(
-      "/reportes/jefe/4/itinerarios-validados"
+      "/reportes/jefe/itinerarios-validados?userName=jefe1"
     );
   });
 
-  it("codifica el id del jefe en la URL", async () => {
+  it("codifica el nombre de usuario del jefe en la URL", async () => {
     await obtenerItinerariosValidadosPorJefe("a/b");
 
     expect(apiFetch).toHaveBeenCalledWith(
-      "/reportes/jefe/a%2Fb/itinerarios-validados"
+      "/reportes/jefe/itinerarios-validados?userName=a%2Fb"
     );
   });
 
   it.each([undefined, null, ""])(
-    "exige un id de jefe válido (%s)",
-    (id) => {
-      expect(() => obtenerItinerariosValidadosPorJefe(id)).toThrow(
-        "El identificador del jefe de operaciones es obligatorio."
+    "exige un nombre de usuario de jefe válido (%s)",
+    (userName) => {
+      expect(() => obtenerItinerariosValidadosPorJefe(userName)).toThrow(
+        "El nombre de usuario del jefe de operaciones es obligatorio."
       );
+
       expect(apiFetch).not.toHaveBeenCalled();
     }
   );
@@ -83,7 +84,9 @@ describe("reportesService", () => {
       expect(() => obtenerItinerariosAutomaticosPorPaquete(id)).toThrow(
         "El identificador del paquete es obligatorio."
       );
+
       expect(apiFetch).not.toHaveBeenCalled();
     }
   );
 });
+

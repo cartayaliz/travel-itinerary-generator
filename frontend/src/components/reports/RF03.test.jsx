@@ -4,9 +4,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import RF03 from "./RF03";
 import { obtenerItinerariosValidadosPorJefe } from "../../services/reportesService";
+import { obtenerJefes } from "../../services/jefeService";
 
 vi.mock("../../services/reportesService", () => ({
   obtenerItinerariosValidadosPorJefe: vi.fn(),
+}));
+
+vi.mock("../../services/jefeService", () => ({
+  obtenerJefes: vi.fn(),
+}));
+
+vi.mock("../../services/sessionService", () => ({
+  suscribirseASesion: vi.fn(() => () => {}),
 }));
 
 vi.mock("../charts/BarGraph", () => ({
@@ -21,6 +30,21 @@ vi.mock("../charts/BarGraph", () => ({
 vi.mock("../ExportButton", () => ({
   default: () => <button type="button">export</button>,
 }));
+
+const USER_NAME_ACTUAL = "jefe1";
+
+const JEFES = [
+  {
+    usuarioID: 1,
+    nombre: "Jefe Uno",
+    userName: "jefe1",
+  },
+  {
+    usuarioID: 7,
+    nombre: "Jefe Siete",
+    userName: "jefe7",
+  },
+];
 
 const ROWS = [
   {
@@ -40,21 +64,31 @@ const ROWS = [
 ];
 
 beforeEach(() => {
+  localStorage.setItem("userName", USER_NAME_ACTUAL);
+
   vi.mocked(obtenerItinerariosValidadosPorJefe).mockReset();
   vi.mocked(obtenerItinerariosValidadosPorJefe).mockResolvedValue(ROWS);
+
+  vi.mocked(obtenerJefes).mockReset();
+  vi.mocked(obtenerJefes).mockResolvedValue(JEFES);
 });
 
 describe("RF03 Validation Audit", () => {
-  it("carga el reporte por defecto del jefe 1 y pinta la tabla", async () => {
+  it("carga el reporte del jefe actual y pinta la tabla", async () => {
     render(<RF03 />);
 
     expect(
       screen.getByRole("heading", { name: "RF-03: Validation Audit" })
     ).toBeInTheDocument();
-    expect(screen.getByText("Loading validation audit report...")).toBeInTheDocument();
+
+    expect(
+      screen.getByText("Loading validation audit report...")
+    ).toBeInTheDocument();
 
     await waitFor(() =>
-      expect(obtenerItinerariosValidadosPorJefe).toHaveBeenCalledWith("1")
+      expect(obtenerItinerariosValidadosPorJefe).toHaveBeenCalledWith(
+        USER_NAME_ACTUAL
+      )
     );
 
     expect(await screen.findByText("Ruta Centro")).toBeInTheDocument();
@@ -73,10 +107,13 @@ describe("RF03 Validation Audit", () => {
 
     expect(
       await screen.findByText(
-        "No validation records found for Operations Manager #1."
+        `No validation records found for ${USER_NAME_ACTUAL}.`
       )
     ).toBeInTheDocument();
-    expect(screen.queryByText(/Itineraries by Validation Status/)).not.toBeInTheDocument();
+
+    expect(
+      screen.queryByText(/Itineraries by Validation Status/)
+    ).not.toBeInTheDocument();
   });
 
   it("muestra el error del servicio", async () => {
@@ -97,36 +134,36 @@ describe("RF03 Validation Audit", () => {
     expect(
       await screen.findByText("Error loading validation audit report.")
     ).toBeInTheDocument();
+
     expect(screen.queryByText("Ruta Centro")).not.toBeInTheDocument();
   });
 
-  it("busca por otro jefe al enviar el formulario", async () => {
+  it("consulta el reporte al seleccionar otro jefe", async () => {
     const user = userEvent.setup();
+
     render(<RF03 />);
+
     await screen.findByText("Ruta Centro");
 
-    const input = screen.getByLabelText("Operations Manager ID:");
-    await user.clear(input);
-    await user.type(input, "7");
-    await user.click(screen.getByRole("button", { name: "Search" }));
+    const selector = screen.getByLabelText("Operations Manager:");
+
+    await user.selectOptions(selector, "jefe7");
 
     await waitFor(() =>
-      expect(obtenerItinerariosValidadosPorJefe).toHaveBeenCalledWith("7")
+      expect(obtenerItinerariosValidadosPorJefe).toHaveBeenCalledWith(
+        "jefe7"
+      )
     );
   });
 
-  it("exige un id al buscar", async () => {
-    const user = userEvent.setup();
+  it("mantiene seleccionado un jefe válido", async () => {
     render(<RF03 />);
+
+    const selector = await screen.findByLabelText("Operations Manager:");
+
     await screen.findByText("Ruta Centro");
 
-    const input = screen.getByLabelText("Operations Manager ID:");
-    await user.clear(input);
-    await user.click(screen.getByRole("button", { name: "Search" }));
-
-    expect(
-      screen.getByText("Please enter a valid Operations Chief ID.")
-    ).toBeInTheDocument();
+    expect(selector).toHaveValue(USER_NAME_ACTUAL);
   });
 
   it("ignora respuestas que no son una lista", async () => {
@@ -138,7 +175,7 @@ describe("RF03 Validation Audit", () => {
 
     expect(
       await screen.findByText(
-        "No validation records found for Operations Manager #1."
+        `No validation records found for ${USER_NAME_ACTUAL}.`
       )
     ).toBeInTheDocument();
   });

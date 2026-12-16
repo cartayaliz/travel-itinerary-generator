@@ -37,6 +37,7 @@ describe("createGuideItineraryRequest", () => {
       {
         mode: "auto",
         cantidadTotal: "5",
+        selectedPackageIds: [8],
         nivelEsfuerzoMaximo: "Alto",
         tiposActividadPermitidos: [1, 2],
         coberturaCategoriasMinima: "2",
@@ -52,6 +53,7 @@ describe("createGuideItineraryRequest", () => {
       TiposActividadPermitidos: [1, 2],
       CoberturaCategoriasMinima: 2,
       GuiaID: 3,
+      PaquetesID: [8],
       HoraInicio: "09:00",
       HorarioCierre: "17:00",
     });
@@ -73,6 +75,7 @@ describe("createGuideItineraryRequest", () => {
       TiposActividadPermitidos: [],
       CoberturaCategoriasMinima: 0,
       GuiaID: 9,
+      PaquetesID: [],
       HoraInicio: null,
       HorarioCierre: null,
     });

@@ -7,7 +7,6 @@ using Turist.Services.DTOs.Itinerario;
 using Turist.Services.Interfaces;
 using Turist.Services.Services;
 using Xunit;
-
 using Turist.Services.Exceptions;
 
 namespace Turist.Tests.Services;
@@ -56,7 +55,7 @@ public class CriteriosItineraryGenerationStrategyTests
         List<TipoActividad>? tipos = null,
         TimeOnly? horaInicio = null,
         TimeOnly? horarioCierre = null) =>
-        new(cantidadTotal, esfuerzoMaximo, tipos ?? [], 1, 1, horaInicio, horarioCierre);
+        new(cantidadTotal, esfuerzoMaximo, tipos ?? [], 1, 1, horaInicio, horarioCierre, [1]);
 
     private static (IParadaRepository paradas, ITransportWebService transporte, CriteriosItineraryGenerationStrategy strategy) CrearEstrategia()
     {
@@ -89,14 +88,11 @@ public class CriteriosItineraryGenerationStrategyTests
     [Fact]
     public async Task GenerateAsync_SinParadas_LanzaExcepcion()
     {
-        // Arrange
         var (paradas, _, strategy) = CrearEstrategia();
         paradas.GetAllAsync().Returns(Task.FromResult<IEnumerable<Parada>>([]));
 
-        // Act
         var accion = () => strategy.GenerateAsync(Parametros());
 
-        // Assert
         var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Equal("No hay paradas registradas en el sistema.", excepcion.Message);
     }
@@ -104,17 +100,14 @@ public class CriteriosItineraryGenerationStrategyTests
     [Fact]
     public async Task GenerateAsync_SinCoincidencias_LanzaExcepcion()
     {
-        // Arrange
         var (paradas, _, strategy) = CrearEstrategia();
         paradas.GetAllAsync().Returns(Task.FromResult<IEnumerable<Parada>>(
         [
             CrearActividad(1, esfuerzo: NivelEsfuerzo.Alto)
         ]));
 
-        // Act
         var accion = () => strategy.GenerateAsync(Parametros(esfuerzoMaximo: NivelEsfuerzo.Bajo));
 
-        // Assert
         var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Equal("Ninguna parada cumple con los criterios especificados.", excepcion.Message);
     }
@@ -122,7 +115,6 @@ public class CriteriosItineraryGenerationStrategyTests
     [Fact]
     public async Task GenerateAsync_FiltraPorTipoDeActividad()
     {
-        // Arrange
         var (paradas, transporte, strategy) = CrearEstrategia();
         paradas.GetAllAsync().Returns(Task.FromResult<IEnumerable<Parada>>(
         [
@@ -132,11 +124,9 @@ public class CriteriosItineraryGenerationStrategyTests
         ]));
         ConfigurarGrafo(transporte, [], []);
 
-        // Act
         var resultado = (await strategy.GenerateAsync(
             Parametros(tipos: [TipoActividad.Excursion]))).ToList();
 
-        // Assert
         var unica = Assert.Single(resultado);
         Assert.Equal(2, unica.ParadaID);
         await transporte.Received(1).LoadAsync();
@@ -145,7 +135,6 @@ public class CriteriosItineraryGenerationStrategyTests
     [Fact]
     public async Task GenerateAsync_FiltraPorNivelDeEsfuerzoMaximo()
     {
-        // Arrange
         var (paradas, transporte, strategy) = CrearEstrategia();
         paradas.GetAllAsync().Returns(Task.FromResult<IEnumerable<Parada>>(
         [
@@ -155,36 +144,28 @@ public class CriteriosItineraryGenerationStrategyTests
         ]));
         ConfigurarGrafo(transporte, [], []);
 
-        // Act
         var resultado = (await strategy.GenerateAsync(
             Parametros(esfuerzoMaximo: NivelEsfuerzo.Medio))).ToList();
 
-        // Assert
         Assert.Equal([1, 2], resultado.Select(p => p.ParadaID));
     }
 
     [Fact]
     public async Task GenerateAsync_FiltraAtraccionesPorHorario()
     {
-        // Arrange
         var (paradas, transporte, strategy) = CrearEstrategia();
         paradas.GetAllAsync().Returns(Task.FromResult<IEnumerable<Parada>>(
         [
-            // Abre después del cierre solicitado
             CrearAtraccion(1, new TimeOnly(20, 0), new TimeOnly(23, 0), longitud: 0),
-            // Cierra antes del cierre solicitado
             CrearAtraccion(2, new TimeOnly(9, 0), new TimeOnly(16, 0), longitud: 0.01),
-            // Cumple el horario
             CrearAtraccion(3, new TimeOnly(9, 0), new TimeOnly(18, 0), longitud: 0.02)
         ]));
         ConfigurarGrafo(transporte, [], []);
 
-        // Act
         var resultado = (await strategy.GenerateAsync(Parametros(
             horaInicio: new TimeOnly(9, 0),
             horarioCierre: new TimeOnly(17, 0)))).ToList();
 
-        // Assert
         var unica = Assert.Single(resultado);
         Assert.Equal(3, unica.ParadaID);
     }
@@ -192,7 +173,6 @@ public class CriteriosItineraryGenerationStrategyTests
     [Fact]
     public async Task GenerateAsync_OrdenaPorMenorPesoEnElGrafo()
     {
-        // Arrange
         var (paradas, transporte, strategy) = CrearEstrategia();
         paradas.GetAllAsync().Returns(Task.FromResult<IEnumerable<Parada>>(
         [
@@ -211,10 +191,8 @@ public class CriteriosItineraryGenerationStrategyTests
                 [(3, 2)] = 1
             });
 
-        // Act
         var resultado = (await strategy.GenerateAsync(Parametros(3))).ToList();
 
-        // Assert
         Assert.Equal([1, 3, 2], resultado.Select(p => p.ParadaID));
         await transporte.Received(1).LoadAsync();
     }
@@ -222,7 +200,6 @@ public class CriteriosItineraryGenerationStrategyTests
     [Fact]
     public async Task GenerateAsync_RespetaLaCantidadTotalSolicitada()
     {
-        // Arrange
         var (paradas, transporte, strategy) = CrearEstrategia();
         paradas.GetAllAsync().Returns(Task.FromResult<IEnumerable<Parada>>(
         [
@@ -232,10 +209,8 @@ public class CriteriosItineraryGenerationStrategyTests
         ]));
         ConfigurarGrafo(transporte, [], []);
 
-        // Act
         var resultado = (await strategy.GenerateAsync(Parametros(2))).ToList();
 
-        // Assert
         Assert.Equal(2, resultado.Count);
         Assert.Equal([1, 2], resultado.Select(p => p.ParadaID));
     }
@@ -243,7 +218,6 @@ public class CriteriosItineraryGenerationStrategyTests
     [Fact]
     public async Task GenerateAsync_EligeComoInicioUnaParadaDelGrafo()
     {
-        // Arrange
         var (paradas, transporte, strategy) = CrearEstrategia();
         paradas.GetAllAsync().Returns(Task.FromResult<IEnumerable<Parada>>(
         [
@@ -252,10 +226,8 @@ public class CriteriosItineraryGenerationStrategyTests
         ]));
         ConfigurarGrafo(transporte, [1], []);
 
-        // Act
         var resultado = (await strategy.GenerateAsync(Parametros(1))).ToList();
 
-        // Assert
         var unica = Assert.Single(resultado);
         Assert.Equal(1, unica.ParadaID);
     }
@@ -263,7 +235,6 @@ public class CriteriosItineraryGenerationStrategyTests
     [Fact]
     public async Task GenerateAsync_DeduplicaParadasPorIdentificador()
     {
-        // Arrange
         var (paradas, transporte, strategy) = CrearEstrategia();
         var repetida = CrearActividad(1);
         paradas.GetAllAsync().Returns(Task.FromResult<IEnumerable<Parada>>(
@@ -274,10 +245,8 @@ public class CriteriosItineraryGenerationStrategyTests
         ]));
         ConfigurarGrafo(transporte, [], []);
 
-        // Act
         var resultado = (await strategy.GenerateAsync(Parametros(5))).ToList();
 
-        // Assert
         Assert.Equal(2, resultado.Count);
         Assert.Equal([1, 2], resultado.Select(p => p.ParadaID));
     }
@@ -285,7 +254,6 @@ public class CriteriosItineraryGenerationStrategyTests
     [Fact]
     public async Task GenerateAsync_CuandoNoHayCamino_UsaLaParadaMasCercana()
     {
-        // Arrange
         var (paradas, transporte, strategy) = CrearEstrategia();
         paradas.GetAllAsync().Returns(Task.FromResult<IEnumerable<Parada>>(
         [
@@ -295,10 +263,8 @@ public class CriteriosItineraryGenerationStrategyTests
         ]));
         ConfigurarGrafo(transporte, [], []);
 
-        // Act
         var resultado = (await strategy.GenerateAsync(Parametros(3))).ToList();
 
-        // Assert
         Assert.Equal([1, 2, 3], resultado.Select(p => p.ParadaID));
     }
 }

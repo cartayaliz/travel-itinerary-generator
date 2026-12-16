@@ -8,6 +8,8 @@ using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 using Turist.Services.Interfaces.Itinerarios;
 using Turist.Services.Mappers;
+using Microsoft.Extensions.Caching.Distributed;
+using StackExchange.Redis;
 
 namespace Turist.Services.Services.Itinerarios;
 
@@ -22,28 +24,41 @@ public class ItinerarioReemplazoService : IItinerarioReemplazoService
     private readonly IParadaRepository _paradaRepository;
     private readonly ITransportWebService _transportWebService;
     private readonly IGuiaRepository _guiaRepository;
+    private readonly IItinerarioValidacionRepository _itinerarioValidaciones;
+    private readonly IDistributedCache _cache;
 
     /// <summary>Inicializa una nueva instancia de <see cref="ItinerarioReemplazoService"/>.</summary>
     /// <param name="repository">Repositorio de itinerarios con sus paradas (ISP).</param>
     /// <param name="paradaRepository">Repositorio de paradas, para la alternativa por cercanía.</param>
     /// <param name="transportWebService">Grafo de transporte con las alternativas de ruta.</param>
     /// <param name="guiaRepository">Repositorio de guías, para devolver el nombre del creador.</param>
+    /// <param name="itinerarioValidaciones">Repositorio de itinerarios que permite consultar sus validaciones.</param>
+    /// <param name="cache">Caché distribuida utilizada para invalidar el reporte RF-02.</param>
     public ItinerarioReemplazoService(
         IItinerarioParadasRepository repository,
         IParadaRepository paradaRepository,
         ITransportWebService transportWebService,
-        IGuiaRepository guiaRepository)
+        IGuiaRepository guiaRepository,
+        IItinerarioValidacionRepository itinerarioValidaciones,
+        IDistributedCache cache)
     {
         _repository = repository;
         _paradaRepository = paradaRepository;
         _transportWebService = transportWebService;
         _guiaRepository = guiaRepository;
+        _itinerarioValidaciones = itinerarioValidaciones;
+        _cache = cache;
     }
 
     /// <inheritdoc/>
     public async Task<CancelarParadaRespuestaDto> ReemplazarParadaCanceladaAsync(CancelarParadaItinerarioDto dto)
     {
         var itinerario = await _repository.GetByIdWithParadasAsync(dto.ItinerarioId)
+            ?? throw new EntidadNoEncontradaException($"No se encontró el itinerario {dto.ItinerarioId}.");
+
+        // Obtenemos el itinerario con sus validaciones para consultar su último estado.
+        var itinerarioValidaciones = await _itinerarioValidaciones
+            .GetByIdWithValidacionesAsync(dto.ItinerarioId)
             ?? throw new EntidadNoEncontradaException($"No se encontró el itinerario {dto.ItinerarioId}.");
 
         var paradasOrdenadas = itinerario.ItinerarioParadas
@@ -113,6 +128,33 @@ public class ItinerarioReemplazoService : IItinerarioReemplazoService
         await RecalcularMetricasItinerarioAsync(itinerario, itemAfectado.ParadaID, itemNuevo.ParadaID);
 
         await _repository.ReemplazarParadaAsync(itinerario, itemAfectado, itemNuevo);
+
+        // Identificamos la última validación del itinerario.
+        var ultimaValidacion = itinerarioValidaciones.Validaciones
+            .OrderByDescending(v => v.FechaValidacion)
+            .ThenByDescending(v => v.ValidacionID)
+            .FirstOrDefault();
+
+        // Mensajes de diagnóstico RF-02.
+        Console.WriteLine($"[RF02] Itinerario: {dto.ItinerarioId}");
+        Console.WriteLine($"[RF02] Validaciones encontradas: {itinerarioValidaciones.Validaciones.Count}");
+        Console.WriteLine($"[RF02] Último estado: {ultimaValidacion?.Estado}");
+        Console.WriteLine($"[RF02] Última validación ID: {ultimaValidacion?.ValidacionID}");
+
+        // Si el itinerario está aprobado, invalidamos RF-02.
+        if (ultimaValidacion?.Estado == EstadoValidacion.Aprobado)
+        {
+            try
+            {
+                await _cache.RemoveAsync("reportes:actividades-mas-usadas");
+
+            }
+            catch (RedisException)
+            {
+                // La modificación de las paradas ya fue guardada.
+                // La caché expirará según su política de expiración.
+            }
+        }
 
         var guia = await _guiaRepository.GetByIdAsync(itinerario.GuiaID);
 

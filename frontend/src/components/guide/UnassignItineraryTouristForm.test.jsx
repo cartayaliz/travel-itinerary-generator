@@ -61,45 +61,59 @@ describe("UnassignItineraryTouristForm", () => {
   it("valida el id de itinerario", async () => {
     const user = userEvent.setup();
     const desasignarTuristas = vi.fn();
-    useAssignItineraryTourists.mockReturnValue(hookState({ desasignarTuristas }));
+
+    useAssignItineraryTourists.mockReturnValue(
+      hookState({ desasignarTuristas })
+    );
 
     render(<UnassignItineraryTouristForm />);
+
     await user.type(screen.getByLabelText("Itinerary ID"), "0");
+
     await user.type(
-      screen.getByLabelText("Tourist IDs to remove (comma-separated)"),
-      "8"
+      screen.getByLabelText("Tourist usernames to remove (comma-separated)"),
+      "ana"
     );
+
     await user.click(screen.getByRole("button", { name: "Remove Tourists" }));
 
     expect(
       screen.getByText("Selecciona o ingresa un ID de itinerario válido.")
     ).toBeInTheDocument();
+
     expect(desasignarTuristas).not.toHaveBeenCalled();
   });
 
   it("exige al menos un turista", async () => {
     const user = userEvent.setup();
     const desasignarTuristas = vi.fn();
-    useAssignItineraryTourists.mockReturnValue(hookState({ desasignarTuristas }));
+
+    useAssignItineraryTourists.mockReturnValue(
+      hookState({ desasignarTuristas })
+    );
 
     render(<UnassignItineraryTouristForm defaultItineraryId={4} />);
+
     await user.type(
-      screen.getByLabelText("Tourist IDs to remove (comma-separated)"),
+      screen.getByLabelText("Tourist usernames to remove (comma-separated)"),
       " , "
     );
+
     await user.click(screen.getByRole("button", { name: "Remove Tourists" }));
 
-    expect(screen.getByText("Ingresa al menos un username de turista.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Ingresa al menos un username de turista.")
+    ).toBeInTheDocument();
+
     expect(desasignarTuristas).not.toHaveBeenCalled();
   });
 
-  
-
-  it("desasigna ids únicos y limpia el campo al éxito", async () => {
+  it("desasigna usernames únicos y limpia el campo al éxito", async () => {
     const user = userEvent.setup();
     const desasignarTuristas = vi.fn().mockResolvedValue(true);
     const onUnassigned = vi.fn();
     const clearMessages = vi.fn();
+
     useAssignItineraryTourists.mockReturnValue(
       hookState({ desasignarTuristas, clearMessages })
     );
@@ -111,17 +125,23 @@ describe("UnassignItineraryTouristForm", () => {
       />
     );
 
-    const input = screen.getByLabelText("Tourist IDs to remove (comma-separated)");
+    const input = screen.getByLabelText(
+      "Tourist usernames to remove (comma-separated)"
+    );
+
     await user.type(input, "ana, luis, ana");
+
     await user.click(screen.getByRole("button", { name: "Remove Tourists" }));
 
-    await waitFor(() =>
-      expect(desasignarTuristas).toHaveBeenCalledWith(4, ["ana", "luis"])
-    );
+    await waitFor(() => {
+      expect(desasignarTuristas).toHaveBeenCalledWith(4, ["ana", "luis"]);
+    });
+
     expect(onUnassigned).toHaveBeenCalledWith({
       itineraryId: 4,
       userNames: ["ana", "luis"],
-    });;
+    });
+
     expect(clearMessages).toHaveBeenCalled();
     expect(input).toHaveValue("");
   });
@@ -130,21 +150,39 @@ describe("UnassignItineraryTouristForm", () => {
     const user = userEvent.setup();
     const desasignarTuristas = vi.fn().mockResolvedValue(false);
     const onUnassigned = vi.fn();
-    useAssignItineraryTourists.mockReturnValue(hookState({ desasignarTuristas }));
+
+    useAssignItineraryTourists.mockReturnValue(
+      hookState({ desasignarTuristas })
+    );
 
     render(
-      <UnassignItineraryTouristForm defaultItineraryId={4} onUnassigned={onUnassigned} />
+      <UnassignItineraryTouristForm
+        defaultItineraryId={4}
+        onUnassigned={onUnassigned}
+      />
     );
-    await user.type(screen.getByLabelText("Tourist IDs to remove (comma-separated)"), "8");
+
+    await user.type(
+      screen.getByLabelText("Tourist usernames to remove (comma-separated)"),
+      "ana"
+    );
+
     await user.click(screen.getByRole("button", { name: "Remove Tourists" }));
 
-    await waitFor(() => expect(desasignarTuristas).toHaveBeenCalled());
+    await waitFor(() => {
+      expect(desasignarTuristas).toHaveBeenCalled();
+    });
+
     expect(onUnassigned).not.toHaveBeenCalled();
   });
 
   it("muestra mensajes del hook y deshabilita al guardar", () => {
     useAssignItineraryTourists.mockReturnValue(
-      hookState({ error: "Error de red", success: "Listo", saving: true })
+      hookState({
+        error: "Error de red",
+        success: "Listo",
+        saving: true,
+      })
     );
 
     render(<UnassignItineraryTouristForm defaultItineraryId={4} />);

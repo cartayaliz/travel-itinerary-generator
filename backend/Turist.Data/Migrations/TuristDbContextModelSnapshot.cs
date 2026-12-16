@@ -88,7 +88,13 @@ namespace Turist.Data.Migrations
                     b.Property<int?>("CantidadActividades")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("CantidadSolicitada")
+                        .HasColumnType("integer");
+
                     b.Property<int?>("CoberturaCategorias")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("CoberturaCategoriasMinima")
                         .HasColumnType("integer");
 
                     b.Property<DateTime>("FechaCreacion")
@@ -99,6 +105,15 @@ namespace Turist.Data.Migrations
 
                     b.Property<int>("GuiaID")
                         .HasColumnType("integer");
+
+                    b.Property<TimeOnly?>("HoraInicio")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<TimeOnly?>("HorarioCierre")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<string>("NivelEsfuerzoMaximo")
+                        .HasColumnType("text");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -116,6 +131,10 @@ namespace Turist.Data.Migrations
 
                     b.Property<int?>("ProporcionVisitas")
                         .HasColumnType("integer");
+
+                    b.Property<string>("TiposActividadPermitidos")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.HasKey("ItinerarioID");
 

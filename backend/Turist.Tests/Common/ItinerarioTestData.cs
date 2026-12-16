@@ -66,6 +66,8 @@ public static class ItinerarioTestData
         new(nombre, OrigenItinerario.Automatico, guiaId, 5, 2, 2, 1, 3);
 
     /// <summary>Crea los parámetros de generación automática.</summary>
-    public static ItineraryGenerationParametersDto Parametros(int cantidadTotal = 3, int guiaId = 1) =>
-        new(cantidadTotal, null, [], 1, guiaId, null, null);
+    public static ItineraryGenerationParametersDto Parametros(
+        int cantidadTotal = 3,
+        int guiaId = 1) =>
+        new(cantidadTotal, null, [], 1, guiaId, null, null, [1]);
 }

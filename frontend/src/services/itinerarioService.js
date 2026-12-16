@@ -101,34 +101,72 @@ function normalizarHoraTimeOnly(hora) {
 }
 
 /**
- * Envía los parámetros de generación automática al backend (ItineraryGenerationParametersDto).
+ * Envía los parámetros de generación automática al backend
+ * (ItineraryGenerationParametersDto).
  */
 export async function generarItinerarioAutomatico(params) {
-  const rawGuiaId = params.GuiaID ?? params.guiaID ?? sessionStorage.getItem("usuarioID");
+  const rawGuiaId =
+    params.GuiaID ??
+    params.guiaID ??
+    sessionStorage.getItem("usuarioID");
+
   const guideId = Number(rawGuiaId);
 
   if (!Number.isInteger(guideId) || guideId <= 0) {
     throw new Error("No se encontró el ID del guía. Inicia sesión nuevamente.");
   }
 
+  // Normalizar los paquetes seleccionados.
+  const paquetesRaw =
+    params.PaquetesID ??
+    params.paquetesID ??
+    params.paquetesId ??
+    [];
+
+  if (!Array.isArray(paquetesRaw) || paquetesRaw.length === 0) {
+    throw new Error("Debes seleccionar al menos un paquete.");
+  }
+
+  const paquetesID = [...new Set(paquetesRaw.map(Number))];
+
+  if (paquetesID.some(id => !Number.isInteger(id) || id <= 0)) {
+    throw new Error("La lista de paquetes contiene identificadores inválidos.");
+  }
+
   const dto = {
-    CantidadTotal: Number(params.CantidadTotal ?? params.cantidadTotal),
+    CantidadTotal: Number(
+      params.CantidadTotal ?? params.cantidadTotal
+    ),
     NivelEsfuerzoMaximo:
-      params.NivelEsfuerzoMaximo === "" || params.NivelEsfuerzoMaximo == null
+      params.NivelEsfuerzoMaximo === "" ||
+      params.NivelEsfuerzoMaximo == null
         ? null
         : Number.isInteger(Number(params.NivelEsfuerzoMaximo))
           ? Number(params.NivelEsfuerzoMaximo)
           : params.NivelEsfuerzoMaximo,
+
     TiposActividadPermitidos:
-      params.TiposActividadPermitidos ?? params.tiposActividadPermitidos ?? [],
+      params.TiposActividadPermitidos ??
+      params.tiposActividadPermitidos ??
+      [],
+
     CoberturaCategoriasMinima: Number(
-      params.CoberturaCategoriasMinima ?? params.coberturaCategoriasMinima ?? 0
+      params.CoberturaCategoriasMinima ??
+      params.coberturaCategoriasMinima ??
+      0
     ),
+
     GuiaID: guideId,
-    HoraInicio: normalizarHoraTimeOnly(params.HoraInicio ?? params.horaInicio),
+
+    HoraInicio: normalizarHoraTimeOnly(
+      params.HoraInicio ?? params.horaInicio
+    ),
+
     HorarioCierre: normalizarHoraTimeOnly(
       params.HorarioCierre ?? params.horarioCierre
     ),
+
+    PaquetesID: paquetesID,
   };
 
   return apiFetch("/Itinerarios/generar-automatico", {
@@ -227,7 +265,7 @@ export async function asignarTuristasAItinerario(
   return apiFetch(`/Itinerarios/${id}/turistas${query ? `?${query}` : ""}`, {
     method: "POST",
     body: turistasDto,
-    
+
   });
 }
 
@@ -304,7 +342,7 @@ export async function cancelarParadaDeItinerario(data) {
 
 /**
  * Elimina un itinerario por su ID.
- * 
+ *
  * @param {number} id - Identificador del itinerario.
  * @returns {Promise<Object>} Respuesta del servidor.
  */

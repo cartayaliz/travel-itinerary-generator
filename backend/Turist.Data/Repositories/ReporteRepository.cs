@@ -71,6 +71,10 @@ public class ReporteRepository : IReporteRepository
         _itinerarios.GetItinerariosValidadosByJefeIdAsync(jefeId);
 
     /// <inheritdoc/>
+    public Task<IEnumerable<ReporteItinerarioRevisor>> GetItinerariosValidadosByJefeUserNameAsync(string userName) =>
+        _itinerarios.GetItinerariosValidadosByJefeUserNameAsync(userName);
+
+    /// <inheritdoc/>
     public Task<IEnumerable<ReporteSatisfaccion>> GetSatisfaccionPorEsfuerzoAsync() =>
         _valoraciones.GetSatisfaccionPorEsfuerzoAsync();
 

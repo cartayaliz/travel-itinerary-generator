@@ -23,6 +23,7 @@ public class ItinerarioRepository
     {
         _context = context;
     }
+
     //================
     //CRUD
     //================
@@ -58,6 +59,7 @@ public class ItinerarioRepository
         _context.Itinerarios.Remove(itinerario);
         await _context.SaveChangesAsync();
     }
+
     //================
     //Asignar paradas
     //================
@@ -81,9 +83,37 @@ public class ItinerarioRepository
         await _context.Itinerario_Paradas.AddRangeAsync(paradas);
         await _context.SaveChangesAsync();
     }
+
+    /// <inheritdoc/>
+    public async Task ReemplazarParadasAsync(
+        int itinerarioId,
+        List<Itinerario_Parada> paradas)
+    {
+        var paradasExistentes = await _context.Itinerario_Paradas
+            .Where(ip => ip.ItinerarioID == itinerarioId)
+            .ToListAsync();
+
+        _context.Itinerario_Paradas.RemoveRange(paradasExistentes);
+
+        await _context.Itinerario_Paradas.AddRangeAsync(paradas);
+
+        await _context.SaveChangesAsync();
+    }
+
     //================
     //Asignar paquetes
     //================
+
+    /// <inheritdoc/>
+    public async Task<List<int>> ObtenerPaqueteIdsPorItinerarioAsync(
+        int itinerarioId)
+    {
+        return await _context.Itinerario_Paquetes
+            .Where(ip => ip.ItinerarioID == itinerarioId)
+            .Select(ip => ip.PaqueteID)
+            .ToListAsync();
+    }
+
     /// <inheritdoc/>
     public async Task LimpiarPaquetesAsync(int itinerarioId)
     {
@@ -104,6 +134,7 @@ public class ItinerarioRepository
         await _context.Itinerario_Paquetes.AddRangeAsync(paquetes);
         await _context.SaveChangesAsync();
     }
+
     //================
     //Asignar Turistas
     //================
@@ -144,6 +175,7 @@ public class ItinerarioRepository
             await _context.SaveChangesAsync();
         }
     }
+
     //==============
     // Obtiene todos los itinerarios, incluyendo sus paradas y la información detallada de cada parada.
     //==============
@@ -155,7 +187,6 @@ public class ItinerarioRepository
             .ThenInclude(ip => ip.Parada)
             .ToListAsync();
 
-        // Ordenamos las paradas por su orden dentro de cada itinerario
         foreach (var itinerario in itinerarios)
         {
             itinerario.ItinerarioParadas = [.. itinerario.ItinerarioParadas.OrderBy(ip => ip.Orden)];
@@ -163,6 +194,7 @@ public class ItinerarioRepository
 
         return itinerarios;
     }
+
     //========
     //Validar si el turista x pertenece al itinerario y
     //=========
@@ -189,12 +221,11 @@ public class ItinerarioRepository
     public async Task<Itinerario?> GetByIdWithValidacionesAsync(int id)
     {
         return await _context.Itinerarios
-        .Include(i => i.Validaciones)
-        .FirstOrDefaultAsync(i => i.ItinerarioID == id);
+            .Include(i => i.Validaciones)
+            .FirstOrDefaultAsync(i => i.ItinerarioID == id);
     }
 
     // Obtiene los itinerarios asignados a un turista incluyendo sus paradas ordenadas.
-    //consultar si la original sin el turista id es necesaria o una implementacion vieja antes de los id
     /// <inheritdoc/>
     public async Task<IEnumerable<Itinerario>> GetByTuristaIdWithParadasOrderedAsync(int turistaId)
     {
@@ -215,10 +246,10 @@ public class ItinerarioRepository
 
         return itinerarios;
     }
+
     //========
     //Obtiene el itinerario con sus paradas
     //=========
-
     /// <inheritdoc/>
     public async Task<Itinerario?> GetByIdWithParadasAsync(int id)
     {
@@ -236,8 +267,10 @@ public class ItinerarioRepository
     }
 
     /// <inheritdoc/>
-    public async Task ReemplazarParadaAsync(Itinerario itinerario, Itinerario_Parada itemAnterior,
-    Itinerario_Parada itemNuevo)
+    public async Task ReemplazarParadaAsync(
+        Itinerario itinerario,
+        Itinerario_Parada itemAnterior,
+        Itinerario_Parada itemNuevo)
     {
         itinerario.ItinerarioParadas.Remove(itemAnterior);
         _context.Itinerario_Paradas.Remove(itemAnterior);
@@ -261,9 +294,9 @@ public class ItinerarioRepository
     }
 
     /**
- * Obtiene los itinerarios junto con su guía y su última validación.
- * La consulta evita cargar el historial completo de validaciones.
- */
+     * Obtiene los itinerarios junto con su guía y su última validación.
+     * La consulta evita cargar el historial completo de validaciones.
+     */
     /// <inheritdoc/>
     public async Task<IEnumerable<Itinerario>> GetAllWithUltimaValidacionAsync()
     {
@@ -277,4 +310,3 @@ public class ItinerarioRepository
             .ToListAsync();
     }
 }
-

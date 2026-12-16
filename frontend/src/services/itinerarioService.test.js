@@ -106,6 +106,7 @@ describe("generarItinerarioAutomatico", () => {
   it("normaliza horas y parámetros", async () => {
     await generarItinerarioAutomatico({
       GuiaID: 3,
+      PaquetesID: [4],
       cantidadTotal: "5",
       NivelEsfuerzoMaximo: "2",
       tiposActividadPermitidos: ["Visita"],
@@ -122,6 +123,7 @@ describe("generarItinerarioAutomatico", () => {
         TiposActividadPermitidos: ["Visita"],
         CoberturaCategoriasMinima: 50,
         GuiaID: 3,
+        PaquetesID: [4],
         HoraInicio: "09:00:00",
         HorarioCierre: "18:30:00",
       },
@@ -133,12 +135,14 @@ describe("generarItinerarioAutomatico", () => {
 
     await generarItinerarioAutomatico({
       CantidadTotal: 2,
+      PaquetesID: [6],
       NivelEsfuerzoMaximo: "",
       HoraInicio: "",
     });
 
     expect(apiFetch.mock.calls[0][1].body).toMatchObject({
       GuiaID: 9,
+      PaquetesID: [6],
       NivelEsfuerzoMaximo: null,
       HoraInicio: null,
       HorarioCierre: null,

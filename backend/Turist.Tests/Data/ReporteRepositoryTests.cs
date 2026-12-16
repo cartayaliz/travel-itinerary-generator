@@ -59,7 +59,7 @@ public class ReporteRepositoryTests
         var catedral = Assert.Single(resultado, r => r.Nombre == "Tour Catedral");
         Assert.Equal("Cultural", catedral.Categoria);
         Assert.Equal("Medio", catedral.Esfuerzo);
-        Assert.Equal(3, catedral.Cantidad); // itin 1, 2 y 3
+        Assert.Equal(1, catedral.Cantidad); // solo itin 1
 
         var escalada = Assert.Single(resultado, r => r.Nombre == "Escalada");
         Assert.Equal("Aventura", escalada.Categoria);

@@ -148,7 +148,7 @@ public class TuristaServiceTests
         // Arrange
         var (turistas, _, service) = CrearServicio();
         var turista = CrearTurista(1);
-        turistas.GetByIdWithGroupMembersAsync(1).Returns(Task.FromResult<Usuario?>(turista));
+        turistas.GetByIdAsync(1).Returns(Task.FromResult<Usuario?>(turista));
 
         // Act
         await service.UpdateAsync(1, new TuristaCreateDto("Turista", "turista1", "NuevaClave", 30, null));
@@ -180,7 +180,7 @@ public class TuristaServiceTests
         // Arrange
         var (turistas, _, service) = CrearServicio();
         var turista = CrearTurista(1);
-        turistas.GetByIdWithGroupMembersAsync(1).Returns(Task.FromResult<Usuario?>(turista));
+        turistas.GetByIdAsync(1).Returns(Task.FromResult<Usuario?>(turista));
 
         // Act
         await service.DeleteAsync(1);

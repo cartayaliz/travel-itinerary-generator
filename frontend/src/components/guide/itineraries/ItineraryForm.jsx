@@ -23,9 +23,16 @@ const INITIAL_STATE = {
     minCategoryCoverage: "0",
     startTime: "",
     closingTime: "",
+    selectedPackageIds: [],
 };
 
-function ItineraryForm({ onCreate, onCancel, saving, availableStops = [] }) {
+function ItineraryForm({
+    onCreate,
+    onCancel,
+    saving,
+    availableStops = [],
+    availablePackages = [],
+}) {
     const [mode, setMode] = useState("manual");
     const [formState, setFormState] = useState(INITIAL_STATE);
     const [error, setError] = useState("");
@@ -39,30 +46,48 @@ function ItineraryForm({ onCreate, onCancel, saving, availableStops = [] }) {
 
     function handleToggleStop(stop) {
         const stopId = getStopId(stop);
+
         setFormState((prev) => {
-            const exists = prev.selectedStops.some((item) => getStopId(item) === stopId);
+            const exists = prev.selectedStops.some(
+                (item) => getStopId(item) === stopId
+            );
+
             const nextStops = exists
-                ? prev.selectedStops.filter((item) => getStopId(item) !== stopId)
+                ? prev.selectedStops.filter(
+                    (item) => getStopId(item) !== stopId
+                )
                 : [...prev.selectedStops, stop];
+
             return { ...prev, selectedStops: nextStops };
         });
+
         setError("");
     }
 
     function moveStop(index, direction) {
         const targetIndex = index + direction;
+
         setFormState((prev) => {
-            if (targetIndex < 0 || targetIndex >= prev.selectedStops.length) return prev;
+            if (
+                targetIndex < 0 ||
+                targetIndex >= prev.selectedStops.length
+            ) {
+                return prev;
+            }
+
             const copy = [...prev.selectedStops];
             const [moved] = copy.splice(index, 1);
             copy.splice(targetIndex, 0, moved);
+
             return { ...prev, selectedStops: copy };
         });
+
         setError("");
     }
 
     function setStopPosition(index, newPosition) {
         const desiredIndex = Number(newPosition) - 1;
+
         setFormState((prev) => {
             if (
                 !Number.isInteger(desiredIndex) ||
@@ -72,28 +97,54 @@ function ItineraryForm({ onCreate, onCancel, saving, availableStops = [] }) {
             ) {
                 return prev;
             }
+
             const copy = [...prev.selectedStops];
             const [moved] = copy.splice(index, 1);
             copy.splice(desiredIndex, 0, moved);
+
             return { ...prev, selectedStops: copy };
         });
+
         setError("");
     }
 
     function handleToggleActivityType(typeValue) {
         setFormState((prev) => {
             const exists = prev.allowedActivityTypes.includes(typeValue);
+
             const nextTypes = exists
-                ? prev.allowedActivityTypes.filter((item) => item !== typeValue)
+                ? prev.allowedActivityTypes.filter(
+                    (item) => item !== typeValue
+                )
                 : [...prev.allowedActivityTypes, typeValue];
+
             return { ...prev, allowedActivityTypes: nextTypes };
         });
+
+        setError("");
+    }
+
+    function handleTogglePackage(packageId) {
+        const id = Number(packageId);
+
+        setFormState((prev) => {
+            const exists = prev.selectedPackageIds.includes(id);
+
+            const nextIds = exists
+                ? prev.selectedPackageIds.filter((item) => item !== id)
+                : [...prev.selectedPackageIds, id];
+
+            return { ...prev, selectedPackageIds: nextIds };
+        });
+
         setError("");
     }
 
     async function handleSubmit(event) {
         event.preventDefault();
+
         if (saving) return;
+
         setError("");
 
         const result = isAuto
@@ -106,6 +157,7 @@ function ItineraryForm({ onCreate, onCancel, saving, availableStops = [] }) {
         }
 
         const created = await onCreate(result.payload);
+
         if (created) {
             setMode("manual");
             setFormState(INITIAL_STATE);
@@ -116,9 +168,17 @@ function ItineraryForm({ onCreate, onCancel, saving, availableStops = [] }) {
 
     return (
         <div className="form-container">
-            <h3>{isAuto ? "Generate Automatic Itinerary" : "Create New Itinerary"}</h3>
+            <h3>
+                {isAuto
+                    ? "Generate Automatic Itinerary"
+                    : "Create New Itinerary"}
+            </h3>
 
-            <div className="mode-selector" role="group" aria-label="Creation mode">
+            <div
+                className="mode-selector"
+                role="group"
+                aria-label="Creation mode"
+            >
                 <button
                     type="button"
                     className={`mode-btn ${!isAuto ? "mode-btn--active" : ""}`}
@@ -160,6 +220,8 @@ function ItineraryForm({ onCreate, onCancel, saving, availableStops = [] }) {
                         formState={formState}
                         onFieldChange={handleFieldChange}
                         onToggleActivityType={handleToggleActivityType}
+                        availablePackages={availablePackages}
+                        onTogglePackage={handleTogglePackage}
                     />
                 ) : (
                     <ManualItineraryFields
@@ -173,7 +235,13 @@ function ItineraryForm({ onCreate, onCancel, saving, availableStops = [] }) {
                     />
                 )}
 
-                <div style={{ marginTop: "1rem", display: "flex", gap: "1rem" }}>
+                <div
+                    style={{
+                        marginTop: "1rem",
+                        display: "flex",
+                        gap: "1rem",
+                    }}
+                >
                     <Button
                         texto={
                             saving
@@ -181,14 +249,18 @@ function ItineraryForm({ onCreate, onCancel, saving, availableStops = [] }) {
                                     ? "Generating..."
                                     : "Saving..."
                                 : isAuto
-                                  ? "Generate"
-                                  : "Save"
+                                    ? "Generate"
+                                    : "Save"
                         }
                         type="submit"
                         disabled={saving}
                     />
 
-                    <Button texto="Cancel" type="button" onClick={onCancel} />
+                    <Button
+                        texto="Cancel"
+                        type="button"
+                        onClick={onCancel}
+                    />
                 </div>
             </form>
         </div>

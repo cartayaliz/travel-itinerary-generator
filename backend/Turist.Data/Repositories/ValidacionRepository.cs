@@ -65,4 +65,12 @@ public class ValidacionRepository : IValidacionRepository
             await _context.SaveChangesAsync();
         }
     }
+    /// <inheritdoc/>
+    public async Task<string?> ObtenerUserNameJefeAsync(int jefeId)
+    {
+        return await _context.Set<JefeOperaciones>()
+            .Where(j => j.UsuarioID == jefeId)
+            .Select(j => j.UserName)
+            .FirstOrDefaultAsync();
+    }
 }

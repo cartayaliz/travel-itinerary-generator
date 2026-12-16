@@ -81,6 +81,14 @@ public class VisitaRepository : IVisitaRepository
     }
 
     /// <inheritdoc/>
+    public async Task<Visita?> GetByIdAsync(int id)
+    {
+        return await _context.Visitas
+            .Include(v => v.Valoracion)
+            .FirstOrDefaultAsync(v => v.VisitaID == id);
+    }
+
+    /// <inheritdoc/>
     public async Task<IEnumerable<Visita>> GetByGuiaIdAsync(int guiaId)
     {
         return await _context.Visitas

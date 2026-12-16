@@ -1,6 +1,6 @@
 @HostAddress = http://0.0.0.0:5064
 
-### 1. Crear Itinerario 
+### 1. Crear Itinerario
 POST {{HostAddress}}/api/itinerarios
 Content-Type: application/json
 
@@ -16,7 +16,7 @@ Content-Type: application/json
 }
 
 ### 2. Asignar Paquetes al Itinerario (Aquí se valida el Guía Autorizado)
-POST {{HostAddress}}/api/itinerarios/22/paquetes
+POST {{HostAddress}}/api/itinerarios/24/paquetes
 Content-Type: application/json
 
 [

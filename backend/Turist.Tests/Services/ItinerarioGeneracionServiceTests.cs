@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Caching.Distributed;
 using NSubstitute;
 using Turist.Domain.Enums;
 using Turist.Domain.Interfaces.Repositories;
@@ -6,10 +7,9 @@ using Turist.Services.DTOs.Itinerario;
 using Turist.Services.Interfaces;
 using Turist.Services.Interfaces.Itinerarios;
 using Turist.Services.Services.Itinerarios;
+using Turist.Services.Exceptions;
 using Xunit;
 using static Turist.Tests.Common.ItinerarioTestData;
-
-using Turist.Services.Exceptions;
 
 namespace Turist.Tests.Services;
 
@@ -21,17 +21,48 @@ public class ItinerarioGeneracionServiceTests
     private sealed record Servicio(
         IItinerarioRepository Itinerarios,
         IItineraryGenerationStrategy Estrategia,
+        IItinerarioAsignacionRepository Asignaciones,
+        IGuiaRepository Guias,
+        IDistributedCache Cache,
+        IUnitOfWork UnitOfWork,
         ItinerarioGeneracionService Service);
 
     private static Servicio CrearServicio()
     {
         var itinerarios = Substitute.For<IItinerarioRepository>();
         var estrategia = Substitute.For<IItineraryGenerationStrategy>();
+        var asignaciones = Substitute.For<IItinerarioAsignacionRepository>();
+        var guias = Substitute.For<IGuiaRepository>();
+        var cache = Substitute.For<IDistributedCache>();
+        var unitOfWork = Substitute.For<IUnitOfWork>();
+
+        // Simula una autorización válida para los paquetes de las pruebas.
+        guias.IsAuthorizedForPackageAsync(
+                Arg.Any<int>(),
+                Arg.Any<int>())
+            .Returns(true);
+
+        // Ejecuta la operación recibida dentro de la transacción simulada.
+        unitOfWork
+            .ExecuteInTransactionAsync(Arg.Any<Func<Task>>())
+            .Returns(callInfo => callInfo.Arg<Func<Task>>()());
+
+        var service = new ItinerarioGeneracionService(
+            estrategia,
+            itinerarios,
+            asignaciones,
+            guias,
+            cache,
+            unitOfWork);
 
         return new Servicio(
             itinerarios,
             estrategia,
-            new ItinerarioGeneracionService(estrategia, itinerarios));
+            asignaciones,
+            guias,
+            cache,
+            unitOfWork,
+            service);
     }
 
     [Fact]
@@ -70,13 +101,17 @@ public class ItinerarioGeneracionServiceTests
         // Arrange
         var s = CrearServicio();
         var dto = Parametros(3, 2);
+
         Parada[] seleccion =
         [
             CrearActividad(1, "Visita", TipoActividad.Visita, categoriaId: 1),
             CrearActividad(2, "Excursión", TipoActividad.Excursion, categoriaId: 2),
             CrearActividad(3, "Taller", TipoActividad.Taller, categoriaId: 1)
         ];
-        s.Estrategia.GenerateAsync(dto).Returns(Task.FromResult<IEnumerable<Parada>>(seleccion));
+
+        s.Estrategia.GenerateAsync(dto)
+            .Returns(Task.FromResult<IEnumerable<Parada>>(seleccion));
+
         var antes = DateTime.UtcNow;
 
         // Act

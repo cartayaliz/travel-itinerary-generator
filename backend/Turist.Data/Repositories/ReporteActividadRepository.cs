@@ -3,7 +3,6 @@ using Turist.Domain.Enums;
 using Turist.Domain.Interfaces.Repositories;
 using Turist.Domain.Models;
 using Turist.Domain.Reportes;
-
 namespace Turist.Data.Repositories;
 
 /// <summary>
@@ -21,26 +20,32 @@ public class ReporteActividadRepository : IReporteActividadRepository
     public ReporteActividadRepository(TuristDbContext context) => _context = context;
 
     /// <summary>
-    /// REPORTE 2: Obtiene las actividades más utilizadas en los itinerarios.
+    /// REPORTE 2: Obtiene las actividades más utilizadas en los itinerarios aprobados.
     /// Agrupa las paradas que son de tipo 'Actividad' por su Nombre, Categoría y Nivel de Esfuerzo.
     /// Devuelve el conteo de cuántas veces aparece cada actividad en los itinerarios.
     /// </summary>
     public async Task<IEnumerable<ReporteActividad>> GetActividadesMasUsadasAsync()
     {
-        return await _context.Itinerario_Paradas
-            // Hacemos JOIN con la Parada y su Categoría para obtener los datos descriptivos
-            .Include(ip => ip.Parada)
-                .ThenInclude(p => p.Categoria)
-            // Filtramos solo las paradas que son Actividades (ignoramos Atracciones)
+        return await _context.Itinerarios
+            // Solo consideramos itinerarios cuya última validación sea Aprobado.
+            .Where(i => i.Validaciones.Any(v =>
+                v.Estado == EstadoValidacion.Aprobado &&
+                !i.Validaciones.Any(otra =>
+                    otra.FechaValidacion > v.FechaValidacion ||
+                    (otra.FechaValidacion == v.FechaValidacion &&
+                     otra.ValidacionID > v.ValidacionID))))
+            // Obtenemos las paradas de esos itinerarios.
+            .SelectMany(i => i.ItinerarioParadas)
+            // Filtramos exclusivamente las paradas de tipo Actividad.
             .Where(ip => ip.Parada is Actividad)
-            // Agrupamos por los criterios del reporte
+            // Agrupamos por nombre, categoría y nivel de esfuerzo.
             .GroupBy(ip => new
             {
                 Nombre = ip.Parada.Nombre,
                 Categoria = ip.Parada.Categoria.Nombre,
                 Esfuerzo = ((Actividad)ip.Parada).NivelEsfuerzo
             })
-            // Proyectamos los resultados al modelo de dominio
+            // Construimos los resultados del reporte.
             .Select(g => new ReporteActividad
             {
                 Nombre = g.Key.Nombre,
@@ -48,7 +53,7 @@ public class ReporteActividadRepository : IReporteActividadRepository
                 Esfuerzo = g.Key.Esfuerzo.ToString(),
                 Cantidad = g.Count()
             })
-            .OrderByDescending(r => r.Cantidad) // Ordenamos de mayor a menor uso
+            .OrderByDescending(r => r.Cantidad)
             .ToListAsync();
     }
 

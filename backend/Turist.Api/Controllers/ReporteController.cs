@@ -61,6 +61,24 @@ public class ReportesController : ControllerBase
     }
 
     /// <summary>
+    /// Obtiene los itinerarios validados por el nombre de usuario
+    /// de un jefe de operaciones.
+    /// </summary>
+    /// <param name="userName">Nombre de usuario único del jefe.</param>
+    /// <returns>Filas del reporte.</returns>
+    [HttpGet("jefe/itinerarios-validados")]
+    public async Task<ActionResult<IEnumerable<ReporteItinerariosPorRevisorDto>>>
+        GetItinerariosValidadosPorJefeUserName([FromQuery] string userName)
+    {
+        if (string.IsNullOrWhiteSpace(userName))
+            return BadRequest("El nombre de usuario es obligatorio.");
+
+        return Ok(
+            await _service.GetItinerariosValidadosPorJefeUserNameAsync(userName)
+        );
+    }
+
+    /// <summary>
     /// Obtiene la satisfacción agrupada por nivel de esfuerzo.
     /// </summary>
     /// <returns>Filas del reporte; 500 si ocurre un error.</returns>

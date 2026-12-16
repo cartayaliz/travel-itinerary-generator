@@ -34,7 +34,7 @@ describe("useGuideAuthorizedPackages", () => {
     expect(result.current.saving).toBe(false);
   });
 
-  it("rechaza identificadores de turista inválidos sin llamar al API", async () => {
+  it("rechaza usernames vacíos sin llamar al API", async () => {
     const { result } = renderHook(() => useGuideAuthorizedPackages());
     let ok;
 

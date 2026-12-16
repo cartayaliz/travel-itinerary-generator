@@ -27,7 +27,6 @@ public class Itinerario
     /// </summary>
     public int GuiaID { get; set; }
 
-
     /// <summary>
     /// Indica si el itinerario fue editado por el guía y requiere revisión del jefe de operaciones.
     /// </summary>
@@ -36,33 +35,64 @@ public class Itinerario
     /// <summary>
     /// Indica si el itinerario se creó manualmente o de forma automática.
     /// </summary>
-
     public OrigenItinerario Origen { get; set; }
 
     /// <summary>
-    /// Cantidad total de actividades; puede ser nula si no se calculó.
+    /// Cantidad total de actividades del itinerario.
     /// </summary>
     public int? CantidadActividades { get; set; }
 
     /// <summary>
-    /// Cantidad de actividades de tipo visita; puede ser nula si no se calculó.
+    /// Cantidad de actividades de tipo visita.
     /// </summary>
     public int? ProporcionVisitas { get; set; }
 
     /// <summary>
-    /// Cantidad de actividades de tipo excursión; puede ser nula si no se calculó.
+    /// Cantidad de actividades de tipo excursión.
     /// </summary>
     public int? ProporcionExcursiones { get; set; }
 
     /// <summary>
-    /// Cantidad de actividades de tipo taller; puede ser nula si no se calculó.
+    /// Cantidad de actividades de tipo taller.
     /// </summary>
     public int? ProporcionTalleres { get; set; }
 
     /// <summary>
-    /// Cantidad de categorías distintas cubiertas; puede ser nula si no se calculó.
+    /// Cantidad de categorías distintas cubiertas.
     /// </summary>
     public int? CoberturaCategorias { get; set; }
+
+    // Parámetros originales de generación automática.
+
+    /// <summary>
+    /// Cantidad de actividades solicitada al generar automáticamente el itinerario.
+    /// </summary>
+    public int? CantidadSolicitada { get; set; }
+
+    /// <summary>
+    /// Nivel máximo de esfuerzo físico permitido durante la generación.
+    /// </summary>
+    public NivelEsfuerzo? NivelEsfuerzoMaximo { get; set; }
+
+    /// <summary>
+    /// Tipos de actividad permitidos durante la generación automática.
+    /// </summary>
+    public List<TipoActividad> TiposActividadPermitidos { get; set; } = new();
+
+    /// <summary>
+    /// Cantidad mínima de categorías diferentes solicitada.
+    /// </summary>
+    public int? CoberturaCategoriasMinima { get; set; }
+
+    /// <summary>
+    /// Hora de inicio configurada para la generación automática.
+    /// </summary>
+    public TimeOnly? HoraInicio { get; set; }
+
+    /// <summary>
+    /// Horario de cierre configurado para la generación automática.
+    /// </summary>
+    public TimeOnly? HorarioCierre { get; set; }
 
     /// <summary>
     /// Guía responsable del itinerario.

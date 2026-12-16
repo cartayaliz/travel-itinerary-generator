@@ -74,7 +74,7 @@ function ValidateItinerariesTab() {
     setExitoMsg("");
     setEnviandoId(id);
 
-    // 🚨 NUEVO: Definimos el color del mensaje según la acción
+
     if (estadoEnum === ESTADO_VALIDACION.Rechazado) {
       setTipoExito("error"); // Rojo
     } else if (estadoEnum === ESTADO_VALIDACION.RequiereAjustes) {
@@ -85,14 +85,20 @@ function ValidateItinerariesTab() {
 
     try {
       await validarItinerarioComoJefe(
-        id,
-        estadoEnum,
-        observacionesPorId[id] || ""
-      );
+      id,
+      estadoEnum,
+      observacionesPorId[id] || ""
+    );
 
-      setExitoMsg(`Itinerario #${id} marcado como "${etiquetaEstado}".`);
-      // Recargamos la lista
-      await refrescarLista(); 
+    // Avisar a RF03 que se registró una nueva validación
+    window.dispatchEvent(
+      new CustomEvent("validacionActualizada")
+    );
+
+    setExitoMsg(`Itinerario #${id} marcado como "${etiquetaEstado}".`);
+
+    // Recargamos la lista de itinerarios
+    await refrescarLista();
     } catch (error) {
       console.error("Error al validar itinerario:", error);
       setErrorMsg(error.message || "No se pudo registrar la validación.");
@@ -118,7 +124,7 @@ function ValidateItinerariesTab() {
   const handleDelete = async (id) => {
     setErrorMsg("");
     setExitoMsg("");
-    
+
     try {
       await eliminarItinerario(id);
       setExitoMsg(`Itinerario #${id} eliminado correctamente.`);
@@ -128,7 +134,7 @@ function ValidateItinerariesTab() {
     } catch (error) {
       console.error("Error al eliminar itinerario:", error);
       setErrorMsg(error.message || "No se pudo eliminar el itinerario.");
-      setDeleteId(null); 
+      setDeleteId(null);
     }
   };
 
@@ -141,7 +147,7 @@ function ValidateItinerariesTab() {
 
       {/* Alerta para errores del sistema (roja) */}
       {errorMsg && <Alerts mensaje={errorMsg} tipo="error" />}
-      
+
       {/* Alerta dinámica según la acción (verde/rojo/amarillo) */}
       {exitoMsg && <Alerts mensaje={exitoMsg} tipo={tipoExito} />}
 
@@ -193,7 +199,7 @@ function ValidateItinerariesTab() {
                     </span>
                   </div>
                 </div>
-                
+
                 <div style={{ marginTop: "1rem", width: "100%", display: "flex", gap: "1rem" }}>
                   <Button
                     texto="View Stops"
@@ -201,16 +207,16 @@ function ValidateItinerariesTab() {
                     className="btn-primary"
                   />
 
-                  <Button 
-                    texto="Manage Stops" 
-                    onClick={() => setStopToManage(it)} 
+                  <Button
+                    texto="Manage Stops"
+                    onClick={() => setStopToManage(it)}
                     className="btn-primary"
                   />
                   <div style={{ marginLeft: "auto" }}>
-                    <Button 
-                      texto="Delete" 
-                      onClick={() => setDeleteId(it.id)} 
-                      className="btn-delete" 
+                    <Button
+                      texto="Delete"
+                      onClick={() => setDeleteId(it.id)}
+                      className="btn-delete"
                     />
                   </div>
                 </div>
@@ -256,7 +262,7 @@ function ValidateItinerariesTab() {
                           )
                         }
                       />
-                      
+
                     </div>
                   </div>
                 )}
@@ -265,26 +271,26 @@ function ValidateItinerariesTab() {
           })}
         </div>
       )}
-      <ItineraryModal 
-        itinerario={selectedItinerary} 
-        onClose={() => setSelectedItinerary(null)} 
+      <ItineraryModal
+        itinerario={selectedItinerary}
+        onClose={() => setSelectedItinerary(null)}
       />
-      <CancelStopModal 
+      <CancelStopModal
         itinerario={stopToManage}
         onClose={() => setStopToManage(null)}
-        onSuccess={() => refrescarLista()} 
+        onSuccess={() => refrescarLista()}
       />
       {deleteId && (
-        <ConfirmModal 
-          title="¿Eliminar itinerario?"          
+        <ConfirmModal
+          title="¿Eliminar itinerario?"
           confirmText="Sí, eliminar"
           onConfirm={() => handleDelete(deleteId)}
           onCancel={() => setDeleteId(null)}
           isDestructive={true}
         >
-          <Alerts 
+          <Alerts
             mensaje="Esta acción no se puede deshacer. ¿Estás seguro de que deseas eliminar este itinerario permanentemente?"
-            tipo="danger" 
+            tipo="danger"
           />
         </ConfirmModal>
       )}

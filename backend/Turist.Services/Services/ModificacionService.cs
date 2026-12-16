@@ -4,6 +4,8 @@ using Turist.Services.DTOs.Modificacion;
 using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 using Turist.Domain.Enums;
+using Microsoft.Extensions.Caching.Distributed;
+using StackExchange.Redis;
 
 namespace Turist.Services.Services;
 
@@ -15,8 +17,17 @@ public class ModificacionService
     : CrudServiceBase<Modificacion, ModificacionCreateDto, ModificacionResponseDto>,
       IModificacionService
 {
+    private const string CacheRF06 = "reportes:comparacion-modificaciones-grupo";
+
     private readonly IModificacionRepository _repository;
     private readonly IItinerarioRepository _itinerarioRepository;
+    private readonly IDistributedCache _cache;
+
+    /// <summary>Inicializa una nueva instancia de <see cref="ModificacionService"/>.</summary>
+    public ModificacionService(
+        IModificacionRepository repository,
+        IItinerarioRepository itinerarioRepository,
+        IDistributedCache cache)
     private readonly ITuristaRepository _turistaRepository;
 
     /// <summary>Inicializa una nueva instancia de <see cref="ModificacionService"/>.</summary>
@@ -28,6 +39,7 @@ public class ModificacionService
     {
         _repository = repository;
         _itinerarioRepository = itinerarioRepository;
+        _cache = cache;
         _turistaRepository = turistaRepository;
     }
 
@@ -58,7 +70,9 @@ public class ModificacionService
         };
 
     /// <inheritdoc/>
-    protected override void AplicarActualizacion(Modificacion modificacion, ModificacionCreateDto dto)
+    protected override void AplicarActualizacion(
+        Modificacion modificacion,
+        ModificacionCreateDto dto)
     {
         modificacion.FechaSolicitud = dto.FechaSolicitud;
         modificacion.FechaRespuesta = dto.FechaRespuesta;
@@ -72,15 +86,58 @@ public class ModificacionService
     /// <inheritdoc/>
     protected override string MensajeNoEncontrado => "Modificación no encontrada.";
 
+    /// <summary>
+    /// Invalida la caché del reporte RF-06 relacionado con las modificaciones
+    /// solicitadas por turistas y la comparación de valoraciones por grupo.
+    /// </summary>
+    private async Task InvalidarCacheRF06Async()
+    {
+        try
+        {
+            await _cache.RemoveAsync(CacheRF06);
+        }
+        catch (RedisException)
+        {
+            // La modificación ya fue persistida.
+            // Si Redis falla, el TTL permitirá renovar el reporte posteriormente.
+        }
+    }
+
     /// <inheritdoc/>
-    public async Task<IEnumerable<ModificacionResponseDto>> GetByTuristaIdAsync(int turistaId)
+    public override async Task CreateAsync(ModificacionCreateDto dto)
+    {
+        await base.CreateAsync(dto);
+
+        await InvalidarCacheRF06Async();
+    }
+
+    /// <inheritdoc/>
+    public override async Task UpdateAsync(int id, ModificacionCreateDto dto)
+    {
+        await base.UpdateAsync(id, dto);
+
+        await InvalidarCacheRF06Async();
+    }
+
+    /// <inheritdoc/>
+    public override async Task DeleteAsync(int id)
+    {
+        await base.DeleteAsync(id);
+
+        await InvalidarCacheRF06Async();
+    }
+
+    /// <inheritdoc/>
+    public async Task<IEnumerable<ModificacionResponseDto>> GetByTuristaIdAsync(
+        int turistaId)
     {
         var modificaciones = await _repository.GetByTuristaIdAsync(turistaId);
         return modificaciones.Select(MapearARespuesta);
     }
 
     /// <inheritdoc/>
-    public async Task<IEnumerable<ModificacionResponseDto>> GetByGuiaIdAsync(int guiaId)
+    public async Task<IEnumerable<ModificacionResponseDto>> GetByGuiaIdAsync(
+        int guiaId)
     {
         var modificaciones = await _repository.GetByGuiaIdAsync(guiaId);
         return modificaciones.Select(MapearARespuesta);
@@ -92,30 +149,44 @@ public class ModificacionService
         int guiaID,
         EstadoModificacion estado)
     {
-        if (estado != EstadoModificacion.Aprobada && estado != EstadoModificacion.Rechazada)
-            throw new ReglaDeNegocioException("El estado debe ser Aprobada o Rechazada.");
+        if (estado != EstadoModificacion.Aprobada &&
+            estado != EstadoModificacion.Rechazada)
+        {
+            throw new ReglaDeNegocioException(
+                "El estado debe ser Aprobada o Rechazada.");
+        }
 
         var modificacion = await _repository.GetByIdAsync(modificacionID);
+
         if (modificacion == null)
             throw new EntidadNoEncontradaException("Modificación no encontrada.");
 
-        var itinerario = await _itinerarioRepository.GetByIdAsync(modificacion.ItinerarioID);
+        var itinerario = await _itinerarioRepository.GetByIdAsync(
+            modificacion.ItinerarioID);
+
         if (itinerario == null)
             throw new EntidadNoEncontradaException("Itinerario no encontrado.");
 
         if (itinerario.GuiaID != guiaID)
-            throw new NoAutorizadoException("No puedes responder solicitudes de itinerarios de otro guía.");
+        {
+            throw new NoAutorizadoException(
+                "No puedes responder solicitudes de itinerarios de otro guía.");
+        }
 
         modificacion.Estado = estado;
         modificacion.FechaRespuesta = DateTime.UtcNow;
 
         await _repository.UpdateAsync(modificacion);
+
+        await InvalidarCacheRF06Async();
     }
 
     /// <inheritdoc/>
-    public async Task SolicitarModificacionAsync(SolicitarModificacionDto dto, int turistaId)
+    public async Task SolicitarModificacionAsync(
+        SolicitarModificacionDto dto,
+        int turistaId)
     {
-        // Validar que el itinerario existe
+        // Validar que el itinerario existe.
         var itinerario = await _itinerarioRepository.GetByIdAsync(dto.ItinerarioID);
 
         if (itinerario == null)
@@ -124,22 +195,27 @@ public class ModificacionService
         var turistaAsignado = await _itinerarioRepository
             .IsTuristaAssignedAsync(dto.ItinerarioID, turistaId);
 
-        // Validar que el turista esté asignado al itinerario 
+        // Validar que el turista esté asignado al itinerario.
         if (!turistaAsignado)
-            throw new ReglaDeNegocioException("El turista no está asignado a este itinerario.");
+        {
+            throw new ReglaDeNegocioException(
+                "El turista no está asignado a este itinerario.");
+        }
 
-        // Crear la Modificación
+        // Crear la modificación.
         var modificacion = new Modificacion
         {
             FechaSolicitud = DateTime.UtcNow,
             FechaRespuesta = null,
-            Estado = EstadoModificacion.Pendiente, // <-- Siempre empieza Pendiente
+            Estado = EstadoModificacion.Pendiente,
             Resultado = dto.Motivo,
             ItinerarioID = dto.ItinerarioID,
             TuristaID = turistaId,
-            GuiaID = dto.GuiaID // Puede ser null si no pide apoyo
+            GuiaID = dto.GuiaID
         };
 
         await _repository.AddAsync(modificacion);
+
+        await InvalidarCacheRF06Async();
     }
 }

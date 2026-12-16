@@ -1,12 +1,12 @@
 using NSubstitute;
+using Microsoft.Extensions.Caching.Distributed;
 using Turist.Domain.Enums;
 using Turist.Domain.Interfaces.Repositories;
 using Turist.Domain.Models;
 using Turist.Services.DTOs.Modificacion;
 using Turist.Services.Services;
-using Xunit;
-
 using Turist.Services.Exceptions;
+using Xunit;
 
 namespace Turist.Tests.Services;
 
@@ -72,10 +72,8 @@ public class ModificacionServiceTests
             CrearModificacion(2, EstadoModificacion.Aprobada, turistaId: 11, turistaUserName: "turista11")
         ]));
 
-        // Act
         var resultado = (await service.GetAllAsync()).ToList();
 
-        // Assert
         Assert.Equal(2, resultado.Count);
         Assert.Contains(resultado, m => m.ModificacionID == 1 && m.Estado == EstadoModificacion.Pendiente);
         Assert.Contains(resultado, m => m.ModificacionID == 2 && m.TuristaUserName == "turista11");
@@ -89,10 +87,8 @@ public class ModificacionServiceTests
         modificaciones.GetByIdAsync(3).Returns(Task.FromResult<Modificacion?>(
             CrearModificacion(3, EstadoModificacion.Rechazada, itinerarioNombre: "Itinerario 3", turistaUserName: "turista3")));
 
-        // Act
         var resultado = await service.GetByIdAsync(3);
 
-        // Assert
         Assert.Equal(3, resultado.ModificacionID);
         Assert.Equal(EstadoModificacion.Rechazada, resultado.Estado);
         Assert.Equal("Itinerario 3", resultado.ItinerarioNombre);
@@ -106,10 +102,8 @@ public class ModificacionServiceTests
         // Arrange
         var (_, _, _, service) = CrearServicio();
 
-        // Act
         var accion = () => service.GetByIdAsync(99);
 
-        // Assert
         var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Modificación no encontrada.", excepcion.Message);
     }
@@ -122,7 +116,6 @@ public class ModificacionServiceTests
         var fechaSolicitud = new DateTime(2026, 2, 1, 8, 0, 0, DateTimeKind.Utc);
         var fechaRespuesta = new DateTime(2026, 2, 2, 10, 0, 0, DateTimeKind.Utc);
 
-        // Act
         await service.CreateAsync(new ModificacionCreateDto(
             fechaSolicitud,
             fechaRespuesta,
@@ -132,7 +125,6 @@ public class ModificacionServiceTests
             12,
             2));
 
-        // Assert
         await modificaciones.Received(1).AddAsync(Arg.Is<Modificacion>(m =>
             m.FechaSolicitud == fechaSolicitud &&
             m.FechaRespuesta == fechaRespuesta &&
@@ -149,10 +141,11 @@ public class ModificacionServiceTests
         // Arrange
         var (modificaciones, _, _, service) = CrearServicio();
         var existente = CrearModificacion(1);
+
         modificaciones.GetByIdAsync(1).Returns(Task.FromResult<Modificacion?>(existente));
+
         var fechaRespuesta = new DateTime(2026, 2, 3, 12, 0, 0, DateTimeKind.Utc);
 
-        // Act
         await service.UpdateAsync(1, new ModificacionCreateDto(
             new DateTime(2026, 1, 20),
             fechaRespuesta,
@@ -162,13 +155,13 @@ public class ModificacionServiceTests
             20,
             null));
 
-        // Assert
         Assert.Equal(fechaRespuesta, existente.FechaRespuesta);
         Assert.Equal(EstadoModificacion.Rechazada, existente.Estado);
         Assert.Equal("No procede", existente.Resultado);
         Assert.Equal(7, existente.ItinerarioID);
         Assert.Equal(20, existente.TuristaID);
         Assert.Null(existente.GuiaID);
+
         await modificaciones.Received(1).UpdateAsync(existente);
     }
 
@@ -178,11 +171,9 @@ public class ModificacionServiceTests
         // Arrange
         var (_, _, _, service) = CrearServicio();
 
-        // Act
         var accion = () => service.UpdateAsync(99, new ModificacionCreateDto(
             DateTime.UtcNow, null, EstadoModificacion.Pendiente, null, 1, 1, null));
 
-        // Assert
         var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Modificación no encontrada.", excepcion.Message);
     }
@@ -193,12 +184,11 @@ public class ModificacionServiceTests
         // Arrange
         var (modificaciones, _, _, service) = CrearServicio();
         var existente = CrearModificacion(1);
+
         modificaciones.GetByIdAsync(1).Returns(Task.FromResult<Modificacion?>(existente));
 
-        // Act
         await service.DeleteAsync(1);
 
-        // Assert
         await modificaciones.Received(1).DeleteAsync(existente);
     }
 
@@ -208,10 +198,8 @@ public class ModificacionServiceTests
         // Arrange
         var (_, _, _, service) = CrearServicio();
 
-        // Act
         var accion = () => service.DeleteAsync(99);
 
-        // Assert
         var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Modificación no encontrada.", excepcion.Message);
     }
@@ -227,10 +215,8 @@ public class ModificacionServiceTests
             CrearModificacion(2, turistaId: 10, turistaUserName: "turista10")
         ]));
 
-        // Act
         var resultado = (await service.GetByTuristaIdAsync(10)).ToList();
 
-        // Assert
         Assert.Equal(2, resultado.Count);
         Assert.All(resultado, m => Assert.Equal("turista10", m.TuristaUserName));
     }
@@ -247,10 +233,8 @@ public class ModificacionServiceTests
             CrearModificacion(3, guiaId: 3)
         ]));
 
-        // Act
         var resultado = (await service.GetByGuiaIdAsync(3)).ToList();
 
-        // Assert
         Assert.Equal(3, resultado.Count);
         Assert.All(resultado, m => Assert.Equal(3, m.GuiaID));
     }
@@ -261,10 +245,9 @@ public class ModificacionServiceTests
         // Arrange
         var (_, _, _, service) = CrearServicio();
 
-        // Act
-        var accion = () => service.ResponderModificacionGuiaAsync(1, 1, EstadoModificacion.Pendiente);
+        var accion = () => service.ResponderModificacionGuiaAsync(
+            1, 1, EstadoModificacion.Pendiente);
 
-        // Assert
         var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Equal("El estado debe ser Aprobada o Rechazada.", excepcion.Message);
     }
@@ -275,10 +258,9 @@ public class ModificacionServiceTests
         // Arrange
         var (_, _, _, service) = CrearServicio();
 
-        // Act
-        var accion = () => service.ResponderModificacionGuiaAsync(99, 1, EstadoModificacion.Aprobada);
+        var accion = () => service.ResponderModificacionGuiaAsync(
+            99, 1, EstadoModificacion.Aprobada);
 
-        // Assert
         var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Modificación no encontrada.", excepcion.Message);
     }
@@ -290,10 +272,12 @@ public class ModificacionServiceTests
         var (modificaciones, _, _, service) = CrearServicio();
         modificaciones.GetByIdAsync(1).Returns(Task.FromResult<Modificacion?>(CrearModificacion(1)));
 
-        // Act
-        var accion = () => service.ResponderModificacionGuiaAsync(1, 1, EstadoModificacion.Aprobada);
+        modificaciones.GetByIdAsync(1).Returns(Task.FromResult<Modificacion?>(
+            CrearModificacion(1)));
 
-        // Assert
+        var accion = () => service.ResponderModificacionGuiaAsync(
+            1, 1, EstadoModificacion.Aprobada);
+
         var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Itinerario no encontrado.", excepcion.Message);
     }
@@ -307,12 +291,15 @@ public class ModificacionServiceTests
         itinerarios.GetByIdAsync(1).Returns(Task.FromResult<Itinerario?>(
             new Itinerario { ItinerarioID = 1, GuiaID = 2 }));
 
-        // Act
-        var accion = () => service.ResponderModificacionGuiaAsync(1, 99, EstadoModificacion.Aprobada);
+        var accion = () => service.ResponderModificacionGuiaAsync(
+            1, 99, EstadoModificacion.Aprobada);
 
-        // Assert
         var excepcion = await Assert.ThrowsAsync<NoAutorizadoException>(accion);
-        Assert.Equal("No puedes responder solicitudes de itinerarios de otro guía.", excepcion.Message);
+
+        Assert.Equal(
+            "No puedes responder solicitudes de itinerarios de otro guía.",
+            excepcion.Message);
+
         await modificaciones.DidNotReceive().UpdateAsync(Arg.Any<Modificacion>());
     }
 
@@ -322,18 +309,21 @@ public class ModificacionServiceTests
         // Arrange
         var (modificaciones, itinerarios, _, service) = CrearServicio();
         var existente = CrearModificacion(1);
+
         modificaciones.GetByIdAsync(1).Returns(Task.FromResult<Modificacion?>(existente));
+
         itinerarios.GetByIdAsync(1).Returns(Task.FromResult<Itinerario?>(
             new Itinerario { ItinerarioID = 1, GuiaID = 1 }));
+
         var antes = DateTime.UtcNow;
 
-        // Act
-        await service.ResponderModificacionGuiaAsync(1, 1, EstadoModificacion.Aprobada);
+        await service.ResponderModificacionGuiaAsync(
+            1, 1, EstadoModificacion.Aprobada);
 
-        // Assert
         Assert.Equal(EstadoModificacion.Aprobada, existente.Estado);
         Assert.NotNull(existente.FechaRespuesta);
         Assert.InRange(existente.FechaRespuesta!.Value, antes, DateTime.UtcNow);
+
         await modificaciones.Received(1).UpdateAsync(existente);
     }
 
@@ -344,11 +334,9 @@ public class ModificacionServiceTests
         var (_, itinerarios, _, service) = CrearServicio();
         itinerarios.GetByIdAsync(5).Returns(Task.FromResult<Itinerario?>(null));
 
-        // Act
         var accion = () => service.SolicitarModificacionAsync(
             new SolicitarModificacionDto(5, "Motivo", null), 10);
 
-        // Assert
         var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Itinerario no encontrado.", excepcion.Message);
     }
@@ -361,11 +349,9 @@ public class ModificacionServiceTests
         itinerarios.GetByIdAsync(5).Returns(Task.FromResult<Itinerario?>(new Itinerario { ItinerarioID = 5 }));
         itinerarios.IsTuristaAssignedAsync(5, 10).Returns(false);
 
-        // Act
         var accion = () => service.SolicitarModificacionAsync(
             new SolicitarModificacionDto(5, "Motivo", null), 10);
 
-        // Assert
         var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(accion);
         Assert.Equal("El turista no está asignado a este itinerario.", excepcion.Message);
     }
@@ -377,13 +363,12 @@ public class ModificacionServiceTests
         var (modificaciones, itinerarios, _, service) = CrearServicio();
         itinerarios.GetByIdAsync(5).Returns(Task.FromResult<Itinerario?>(new Itinerario { ItinerarioID = 5 }));
         itinerarios.IsTuristaAssignedAsync(5, 10).Returns(true);
+
         var antes = DateTime.UtcNow;
 
-        // Act
         await service.SolicitarModificacionAsync(
             new SolicitarModificacionDto(5, "Quiero cambiar la parada 2", 3), 10);
 
-        // Assert
         await modificaciones.Received(1).AddAsync(Arg.Is<Modificacion>(m =>
             m.Estado == EstadoModificacion.Pendiente &&
             m.FechaRespuesta == null &&
@@ -391,6 +376,7 @@ public class ModificacionServiceTests
             m.ItinerarioID == 5 &&
             m.TuristaID == 10 &&
             m.GuiaID == 3 &&
-            m.FechaSolicitud >= antes && m.FechaSolicitud <= DateTime.UtcNow));
+            m.FechaSolicitud >= antes &&
+            m.FechaSolicitud <= DateTime.UtcNow));
     }
 }
