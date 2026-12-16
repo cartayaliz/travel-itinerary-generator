@@ -124,3 +124,8 @@ export const obtenerItinerariosAutomaticosPorPaquete = (paqueteId) => {
   }
   return apiFetch(`/reportes/paquete/${encodeURIComponent(paqueteId)}/itinerarios-automaticos`);
 };
+
+// Obtener todos los paquetes turísticos para el selector del RF-01
+export const obtenerPaquetes = () => {
+  return apiFetch("/Paquetes");
+};

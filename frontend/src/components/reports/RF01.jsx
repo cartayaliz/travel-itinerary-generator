@@ -3,7 +3,10 @@ import BarGraph from "../charts/BarGraph";
 import Alerts from "../ui/Alerts";
 import ExportButton from "../ExportButton";
 import SortableTable from "./SortableTable";
-import { obtenerItinerariosAutomaticosPorPaquete } from "../../services/reportesService";
+import {
+  obtenerPaquetes,
+  obtenerItinerariosAutomaticosPorPaquete,
+} from "../../services/reportesService";
 import "./Reports.css";
 
 function formatearFecha(fecha) {
@@ -23,19 +26,60 @@ function formatearPorcentaje(valor) {
 }
 
 function RF_01() {
-  const [paqueteIdInput, setPaqueteIdInput] = useState("1");
-  const [paqueteIdActivo, setPaqueteIdActivo] = useState("1");
+  const [paquetes, setPaquetes] = useState([]);
+  const [paqueteSeleccionado, setPaqueteSeleccionado] = useState("");
+  const [cargandoPaquetes, setCargandoPaquetes] = useState(true);
 
   const [data, setData] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [mensajeError, setMensajeError] = useState(null);
+
+  // Cargar todos los paquetes al abrir el reporte
+  useEffect(() => {
+    let mounted = true;
+
+    const cargarPaquetes = async () => {
+      try {
+        setCargandoPaquetes(true);
+        setMensajeError(null);
+
+        const resultado = await obtenerPaquetes();
+        const lista = Array.isArray(resultado) ? resultado : [];
+
+        if (mounted) {
+          setPaquetes(lista);
+
+          // Seleccionar automáticamente el primer paquete
+          if (lista.length > 0) {
+            setPaqueteSeleccionado(String(lista[0].paqueteID));
+          }
+        }
+      } catch (err) {
+        if (mounted) {
+          setMensajeError(
+            err.message || "Error loading tourist packages."
+          );
+        }
+      } finally {
+        if (mounted) {
+          setCargandoPaquetes(false);
+        }
+      }
+    };
+
+    cargarPaquetes();
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   // Cargar itinerarios automáticos del paquete seleccionado
   useEffect(() => {
     let mounted = true;
 
     const cargarReporte = async () => {
-      if (!paqueteIdActivo) {
+      if (!paqueteSeleccionado) {
         setData([]);
         setLoading(false);
         return;
@@ -43,10 +87,13 @@ function RF_01() {
 
       setLoading(true);
       setMensajeError(null);
+      setData([]);
 
       try {
         const resultado =
-          await obtenerItinerariosAutomaticosPorPaquete(paqueteIdActivo);
+          await obtenerItinerariosAutomaticosPorPaquete(
+            paqueteSeleccionado
+          );
 
         if (mounted) {
           setData(Array.isArray(resultado) ? resultado : []);
@@ -69,21 +116,17 @@ function RF_01() {
     return () => {
       mounted = false;
     };
-  }, [paqueteIdActivo]);
+  }, [paqueteSeleccionado]);
 
-  // Buscar por Package ID
-  const handleBuscar = (e) => {
-    e.preventDefault();
-
-    const limpio = String(paqueteIdInput).trim();
-
-    if (!limpio) {
-      setMensajeError("Please enter a valid Package ID.");
-      return;
-    }
-
-    setPaqueteIdActivo(limpio);
-  };
+  // Obtener el nombre del paquete seleccionado
+  const nombrePaqueteSeleccionado = useMemo(
+    () =>
+      paquetes.find(
+        (paquete) =>
+          String(paquete.paqueteID) === String(paqueteSeleccionado)
+      )?.nombre || "",
+    [paquetes, paqueteSeleccionado]
+  );
 
   // Datos para el gráfico
   const chartData = useMemo(
@@ -160,8 +203,8 @@ function RF_01() {
           />
         </div>
 
-        <form
-          onSubmit={handleBuscar}
+        {/* Selector de paquetes */}
+        <div
           style={{
             display: "flex",
             gap: "0.75rem",
@@ -170,55 +213,76 @@ function RF_01() {
             flexWrap: "wrap",
           }}
         >
-          <label htmlFor="paqueteIdInput" style={{ fontWeight: 600 }}>
-            Package ID:
+          <label htmlFor="paqueteSelect" style={{ fontWeight: 600 }}>
+            Tourist Package:
           </label>
 
-          <input
-            id="paqueteIdInput"
-            type="number"
-            min="1"
-            value={paqueteIdInput}
-            onChange={(e) => setPaqueteIdInput(e.target.value)}
-            placeholder="e.g. 1"
+          <select
+            id="paqueteSelect"
+            value={paqueteSeleccionado}
+            onChange={(e) => setPaqueteSeleccionado(e.target.value)}
+            disabled={cargandoPaquetes || paquetes.length === 0}
             style={{
               padding: "8px 12px",
               borderRadius: "6px",
               border: "1px solid #ccc",
-              width: "120px",
+              minWidth: "220px",
             }}
-          />
+          >
+            {cargandoPaquetes ? (
+              <option value="">Loading packages...</option>
+            ) : paquetes.length === 0 ? (
+              <option value="">No packages available</option>
+            ) : (
+              paquetes.map((paquete) => (
+                <option
+                  key={paquete.paqueteID}
+                  value={paquete.paqueteID}
+                >
+                  {paquete.nombre}
+                </option>
+              ))
+            )}
+          </select>
+        </div>
 
-          <button type="submit" className="btn-primary">
-            Search
-          </button>
-        </form>
+        {cargandoPaquetes && <p>Loading tourist packages...</p>}
 
-        {loading && <p>Loading generated itineraries report...</p>}
+        {!cargandoPaquetes && loading && (
+          <p>Loading generated itineraries report...</p>
+        )}
 
         <Alerts mensaje={mensajeError} />
 
-        {!loading && !mensajeError && (
-          <SortableTable
-            columns={columns}
-            data={data}
-            rowKey={(row) => row.itinerarioID}
-            emptyMessage={`No automatic itineraries found for package #${paqueteIdActivo}.`}
-          />
-        )}
+        {!cargandoPaquetes &&
+          !loading &&
+          !mensajeError &&
+          paquetes.length > 0 && (
+            <SortableTable
+              columns={columns}
+              data={data}
+              rowKey={(row) => row.itinerarioID}
+              emptyMessage={`No automatic itineraries found for ${
+                nombrePaqueteSeleccionado || "this package"
+              }.`}
+            />
+          )}
       </div>
 
-      {!loading && !mensajeError && chartData.length > 0 && (
-        <div
-          className="report-card"
-          style={{ marginTop: "2rem", height: "350px" }}
-        >
-          <BarGraph
-            data={chartData}
-            title={`Activities per Generated Itinerary (Package #${paqueteIdActivo})`}
-          />
-        </div>
-      )}
+      {!cargandoPaquetes &&
+        !loading &&
+        !mensajeError &&
+        chartData.length > 0 && (
+          <div
+            className="report-card"
+            style={{ marginTop: "2rem", height: "350px" }}
+          >
+            <BarGraph
+              data={chartData}
+              title={`Activities per Generated Itinerary (${nombrePaqueteSeleccionado})`}
+            />
+          </div>
+        )}
     </div>
   );
 }
