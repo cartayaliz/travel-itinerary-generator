@@ -6,9 +6,9 @@ using Turist.Services.DTOs.Itinerario;
 using Turist.Services.Interfaces.Itinerarios;
 using Turist.Services.Services.Itinerarios;
 using Turist.Tests.Common;
+using Microsoft.Extensions.Caching.Distributed;
 using Xunit;
 using static Turist.Tests.Common.ItinerarioTestData;
-
 using Turist.Services.Exceptions;
 
 namespace Turist.Tests.Services;
@@ -23,6 +23,7 @@ public class ItinerarioCrudServiceTests
         IItinerarioValidacionRepository ItinerarioValidaciones,
         IGuiaRepository Guias,
         IValidacionRepository Validaciones,
+        IDistributedCache Cache,
         ItinerarioCrudService Service);
 
     private static Servicio CrearServicio()
@@ -31,13 +32,20 @@ public class ItinerarioCrudServiceTests
         var itinerarioValidaciones = Substitute.For<IItinerarioValidacionRepository>();
         var guias = Substitute.For<IGuiaRepository>();
         var validaciones = Substitute.For<IValidacionRepository>();
+        var cache = Substitute.For<IDistributedCache>();
 
         return new Servicio(
             itinerarios,
             itinerarioValidaciones,
             guias,
             validaciones,
-            new ItinerarioCrudService(itinerarios, itinerarioValidaciones, guias, validaciones));
+            cache,
+            new ItinerarioCrudService(
+                itinerarios,
+                itinerarioValidaciones,
+                guias,
+                validaciones,
+                cache));
     }
 
     // ==========================================
@@ -96,9 +104,12 @@ public class ItinerarioCrudServiceTests
                 Observaciones = "Reciente"
             }
         ];
+
         s.ItinerarioValidaciones.GetByIdWithValidacionesAsync(1)
             .Returns(Task.FromResult<Itinerario?>(itinerario));
-        s.Guias.GetByIdAsync(1).Returns(Task.FromResult<Usuario?>(CrearGuia(1, "Guía 1")));
+
+        s.Guias.GetByIdAsync(1)
+            .Returns(Task.FromResult<Usuario?>(CrearGuia(1, "Guía 1")));
 
         // Act
         var resultado = await s.Service.GetByIdAsync(1);
@@ -160,7 +171,12 @@ public class ItinerarioCrudServiceTests
         // Arrange
         var s = CrearServicio();
         var itinerario = CrearItinerario(1, "Antigua", 1);
-        s.Itinerarios.GetByIdAsync(1).Returns(Task.FromResult<Itinerario?>(itinerario));
+
+        s.Itinerarios.GetByIdAsync(1)
+            .Returns(Task.FromResult<Itinerario?>(itinerario));
+
+        s.ItinerarioValidaciones.GetByIdWithValidacionesAsync(1)
+            .Returns(Task.FromResult<Itinerario?>(itinerario));
 
         // Act
         await s.Service.UpdateAsync(1, Dto("Nueva", 7));
@@ -172,6 +188,7 @@ public class ItinerarioCrudServiceTests
         Assert.Equal(5, itinerario.CantidadActividades);
         Assert.Equal(3, itinerario.CoberturaCategorias);
         Assert.True(itinerario.FueEditadoPorGuia);
+
         await s.Itinerarios.Received(1).UpdateAsync(itinerario);
         await s.Validaciones.Received(1).EliminarValidacionesPorItinerarioIdAsync(1);
     }
@@ -200,7 +217,12 @@ public class ItinerarioCrudServiceTests
         // Arrange
         var s = CrearServicio();
         var itinerario = CrearItinerario(1);
-        s.Itinerarios.GetByIdAsync(1).Returns(Task.FromResult<Itinerario?>(itinerario));
+
+        s.Itinerarios.GetByIdAsync(1)
+            .Returns(Task.FromResult<Itinerario?>(itinerario));
+
+        s.ItinerarioValidaciones.GetByIdWithValidacionesAsync(1)
+            .Returns(Task.FromResult<Itinerario?>(itinerario));
 
         // Act
         await s.Service.DeleteAsync(1);
