@@ -1,0 +1,131 @@
+@baseUrl = http://localhost:5064
+
+# Ejecutar después de 00-FlujoCompleto.http en la misma sesión de REST Client.
+# Los tokens e IDs se guardan en variables globales al completar el flujo.
+
+### 1. Sin token: una ruta autenticada debe devolver 401
+GET {{baseUrl}}/api/itinerarios/mis-itinerarios
+
+> {%
+client.test("Sin token se devuelve 401", function () {
+    client.assert(response.status === 401, "La ruta debe rechazar solicitudes anónimas.");
+});
+%}
+
+### 2. Un turista no puede consultar el catálogo privado de itinerarios
+GET {{baseUrl}}/api/itinerarios
+Authorization: Bearer {{httpTestTuristaToken}}
+
+> {%
+client.test("Turista no puede listar itinerarios de gestión: 403", function () {
+    client.assert(response.status === 403, "El rol Turista debe recibir 403.");
+});
+%}
+
+### 3. Un turista no puede consultar reportes
+GET {{baseUrl}}/api/reportes/comparacion-paquetes
+Authorization: Bearer {{httpTestTuristaToken}}
+
+> {%
+client.test("Turista no puede acceder a reportes: 403", function () {
+    client.assert(response.status === 403, "El rol Turista debe recibir 403.");
+});
+%}
+
+### 4. Un guía no puede consultar valoraciones globales
+GET {{baseUrl}}/api/valoraciones
+Authorization: Bearer {{httpTestGuiaToken}}
+
+> {%
+client.test("Guia no puede consultar valoraciones globales: 403", function () {
+    client.assert(response.status === 403, "El rol GuiaTuristico debe recibir 403.");
+});
+%}
+
+### 5. El administrador de provisión no sustituye al jefe de operaciones
+GET {{baseUrl}}/api/validaciones
+Authorization: Bearer {{httpTestAdminToken}}
+
+> {%
+client.test("Admin no equivale a JefeOperaciones: 403", function () {
+    client.assert(response.status === 403, "El rol admin no está autorizado para este endpoint.");
+});
+%}
+
+### 6. Un guía puede consultar sus propios itinerarios
+GET {{baseUrl}}/api/itinerarios/mis-itinerarios-guia
+Authorization: Bearer {{httpTestGuiaToken}}
+
+> {%
+client.test("Guia puede consultar sus itinerarios: 200", function () {
+    client.assert(response.status === 200, "El guía debe acceder a su propio listado.");
+});
+%}
+
+### 7. Un guía no puede modificar el itinerario de otro guía
+PUT {{baseUrl}}/api/itinerarios/{{httpTestItinerarioOtroGuiaId}}
+Authorization: Bearer {{httpTestGuiaToken}}
+Content-Type: application/json
+
+{
+  "nombre": "Este cambio debe ser rechazado",
+  "origen": 1,
+  "guiaID": 0,
+  "cantidadActividades": 1,
+  "proporcionVisitas": 1,
+  "proporcionExcursiones": 0,
+  "proporcionTalleres": 0,
+  "coberturaCategorias": 1
+}
+
+> {%
+client.test("Guia no puede modificar itinerarios ajenos: 403", function () {
+    client.assert(response.status === 403, "La API debe impedir modificar itinerarios de otro guía.");
+});
+%}
+
+### 8. Un guía tampoco puede modificar una parada de otro guía
+PUT {{baseUrl}}/api/paradas/{{httpTestParadaOtroGuiaId}}
+Authorization: Bearer {{httpTestGuiaToken}}
+Content-Type: application/json
+
+{
+  "nombre": "Esta parada no debe cambiar",
+  "latitud": 23.1500,
+  "longitud": -82.3560,
+  "categoriaID": 1,
+  "guiaID": 0,
+  "tipoParada": 1,
+  "horarioApertura": "09:00:00",
+  "horarioCierre": "18:00:00",
+  "tipoActividad": null,
+  "nivelEsfuerzo": null,
+  "horaInicio": null,
+  "duracionMinutos": null
+}
+
+> {%
+client.test("Guia no puede modificar paradas ajenas: 403", function () {
+    client.assert(response.status === 403, "La API debe impedir modificar paradas de otro guía.");
+});
+%}
+
+### 9. El jefe sí puede consultar los reportes
+GET {{baseUrl}}/api/reportes/actividades-mas-usadas
+Authorization: Bearer {{httpTestJefeToken}}
+
+> {%
+client.test("JefeOperaciones accede a reportes: 200", function () {
+    client.assert(response.status === 200, "El jefe debe poder consultar reportes.");
+});
+%}
+
+### 10. El turista solo puede ver sus propias visitas
+GET {{baseUrl}}/api/visitas/mis-visitas
+Authorization: Bearer {{httpTestTuristaToken}}
+
+> {%
+client.test("Turista accede a sus visitas: 200", function () {
+    client.assert(response.status === 200, "El turista debe poder consultar sus visitas.");
+});
+%}

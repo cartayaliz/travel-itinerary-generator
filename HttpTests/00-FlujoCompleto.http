@@ -1,0 +1,790 @@
+@baseUrl = http://localhost:5064
+@runId = {{$guid}}
+@passwordHash = ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f
+@adminUser = {{$dotenv ADMIN_USERNAME}}
+@adminPasswordHash = {{$dotenv ADMIN_PASSWORD_SHA256}}
+
+@jefeUserName = http_jefe_{{runId}}
+@guiaUserName = http_guia_{{runId}}
+@otroGuiaUserName = http_otro_guia_{{runId}}
+@turistaUserName = http_turista_{{runId}}
+@companeroUserName = http_companero_{{runId}}
+
+@categoriaNombre = HTTP Test - Categoria - {{runId}}
+@paqueteNombre = HTTP Test - Paquete - {{runId}}
+@paradaPrincipalNombre = HTTP Test - Parada principal - {{runId}}
+@paradaSecundariaNombre = HTTP Test - Parada secundaria - {{runId}}
+@paradaOtroGuiaNombre = HTTP Test - Parada otro guia - {{runId}}
+@itinerarioNombre = HTTP Test - Itinerario principal - {{runId}}
+@itinerarioOtroGuiaNombre = HTTP Test - Itinerario ajeno - {{runId}}
+@grupoNombre = HTTP Test - Grupo - {{runId}}
+
+# FLUJO INTEGRADO DE LA API
+# Ejecutar las peticiones en orden. Los scripts guardan tokens e IDs para
+# reutilizarlos tanto en este archivo como en 01-Autorizacion.http.
+#
+# La contraseña de las cuentas de prueba es "password123". Se envía su SHA-256
+# porque así la envía el frontend; las cuentas quedan almacenadas con BCrypt.
+
+### 1. Autenticar la cuenta especial de provisión (ADMIN_ROLE=admin)
+# @name loginAdmin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "userName": "{{adminUser}}",
+  "password": "{{adminPasswordHash}}"
+}
+
+> {%
+client.test("El administrador puede iniciar sesión", function () {
+    client.assert(response.status === 200, "Revisa ADMIN_USERNAME y ADMIN_PASSWORD_SHA256 en .env.");
+});
+if (response.status === 200) {
+    client.global.set("httpTestAdminToken", response.body.token);
+}
+%}
+
+### 2. Crear un jefe de operaciones usando el token de provisión
+POST {{baseUrl}}/api/jefes
+Authorization: Bearer {{httpTestAdminToken}}
+Content-Type: application/json
+
+{
+  "nombre": "Jefe HTTP {{runId}}",
+  "userName": "{{jefeUserName}}",
+  "password": "{{passwordHash}}"
+}
+
+> {%
+client.test("El administrador puede provisionar un jefe", function () {
+    client.assert(response.status === 200, "La creación del jefe debe responder 200.");
+});
+%}
+
+### 3. Iniciar sesión como jefe y guardar su identidad
+# @name loginJefe
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "userName": "{{jefeUserName}}",
+  "password": "{{passwordHash}}"
+}
+
+> {%
+client.test("El jefe recibe un token con su cuenta", function () {
+    client.assert(response.status === 200, "No se pudo iniciar sesión como jefe.");
+});
+if (response.status === 200) {
+    client.global.set("httpTestJefeToken", response.body.token);
+    client.global.set("httpTestJefeId", String(response.body.usuarioID));
+}
+%}
+
+### 4. Provisionar dos guías (solo el administrador puede crear sus cuentas)
+POST {{baseUrl}}/api/guias
+Authorization: Bearer {{httpTestAdminToken}}
+Content-Type: application/json
+
+{
+  "nombre": "Guia HTTP {{runId}}",
+  "userName": "{{guiaUserName}}",
+  "password": "{{passwordHash}}",
+  "especialidad": "Historia"
+}
+
+> {%
+client.test("El administrador puede provisionar un guia", function () {
+    client.assert(response.status === 200, "La creación del guía debe responder 200.");
+});
+%}
+
+###
+POST {{baseUrl}}/api/guias
+Authorization: Bearer {{httpTestAdminToken}}
+Content-Type: application/json
+
+{
+  "nombre": "Segundo guia HTTP {{runId}}",
+  "userName": "{{otroGuiaUserName}}",
+  "password": "{{passwordHash}}",
+  "especialidad": "Arquitectura"
+}
+
+> {%
+client.test("Se puede provisionar un segundo guia para probar propiedad", function () {
+    client.assert(response.status === 200, "La creación del segundo guía debe responder 200.");
+});
+%}
+
+### 5. Iniciar sesión con ambos guías
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "userName": "{{guiaUserName}}",
+  "password": "{{passwordHash}}"
+}
+
+> {%
+client.test("El guia recibe su rol", function () {
+    client.assert(response.status === 200, "No se pudo iniciar sesión como guía.");
+});
+if (response.status === 200) {
+    client.global.set("httpTestGuiaToken", response.body.token);
+    client.global.set("httpTestGuiaId", String(response.body.usuarioID));
+}
+%}
+
+###
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "userName": "{{otroGuiaUserName}}",
+  "password": "{{passwordHash}}"
+}
+
+> {%
+client.test("El segundo guia recibe su rol", function () {
+    client.assert(response.status === 200, "No se pudo iniciar sesión como segundo guía.");
+});
+if (response.status === 200) {
+    client.global.set("httpTestOtroGuiaToken", response.body.token);
+    client.global.set("httpTestOtroGuiaId", String(response.body.usuarioID));
+}
+%}
+
+### 6. Registrar dos turistas (el registro es público)
+POST {{baseUrl}}/api/turistas
+Content-Type: application/json
+
+{
+  "nombre": "Turista HTTP {{runId}}",
+  "userName": "{{turistaUserName}}",
+  "password": "{{passwordHash}}",
+  "edad": 27,
+  "grupoID": null
+}
+
+> {%
+client.test("Un turista puede registrarse sin token", function () {
+    client.assert(response.status === 200, "El registro del turista debe responder 200.");
+});
+%}
+
+###
+POST {{baseUrl}}/api/turistas
+Content-Type: application/json
+
+{
+  "nombre": "Acompanante HTTP {{runId}}",
+  "userName": "{{companeroUserName}}",
+  "password": "{{passwordHash}}",
+  "edad": 25,
+  "grupoID": null
+}
+
+> {%
+client.test("Se puede registrar un segundo turista", function () {
+    client.assert(response.status === 200, "El registro del acompañante debe responder 200.");
+});
+%}
+
+### 7. Iniciar sesión como turistas y obtener sus IDs desde el token
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "userName": "{{turistaUserName}}",
+  "password": "{{passwordHash}}"
+}
+
+> {%
+client.test("El turista recibe un token", function () {
+    client.assert(response.status === 200, "No se pudo iniciar sesión como turista.");
+});
+if (response.status === 200) {
+    client.global.set("httpTestTuristaToken", response.body.token);
+    client.global.set("httpTestTuristaId", String(response.body.usuarioID));
+}
+%}
+
+###
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "userName": "{{companeroUserName}}",
+  "password": "{{passwordHash}}"
+}
+
+> {%
+client.test("El acompañante recibe un token", function () {
+    client.assert(response.status === 200, "No se pudo iniciar sesión como acompañante.");
+});
+if (response.status === 200) {
+    client.global.set("httpTestCompaneroToken", response.body.token);
+    client.global.set("httpTestCompaneroId", String(response.body.usuarioID));
+}
+%}
+
+### 8. El jefe crea una categoría y un paquete
+POST {{baseUrl}}/api/categorias
+Authorization: Bearer {{httpTestJefeToken}}
+Content-Type: application/json
+
+{
+  "nombre": "{{categoriaNombre}}"
+}
+
+> {%
+client.test("El jefe puede crear categorías", function () {
+    client.assert(response.status === 200, "La creación de la categoría debe responder 200.");
+});
+%}
+
+###
+GET {{baseUrl}}/api/categorias
+Authorization: Bearer {{httpTestJefeToken}}
+Accept: application/json
+
+> {%
+const item = response.body
+    .filter(x => x.nombre.startsWith("HTTP Test - Categoria - "))
+    .sort((a, b) => b.categoriaID - a.categoriaID)[0];
+client.test("La categoría creada puede recuperarse", function () {
+    client.assert(response.status === 200 && !!item, "No se encontró la categoría de esta ejecución.");
+});
+if (item) client.global.set("httpTestCategoriaId", String(item.categoriaID));
+%}
+
+###
+POST {{baseUrl}}/api/paquetes
+Authorization: Bearer {{httpTestJefeToken}}
+Content-Type: application/json
+
+{
+  "nombre": "{{paqueteNombre}}",
+  "destino": "La Habana"
+}
+
+> {%
+client.test("El jefe puede crear paquetes", function () {
+    client.assert(response.status === 200, "La creación del paquete debe responder 200.");
+});
+%}
+
+###
+GET {{baseUrl}}/api/paquetes
+Authorization: Bearer {{httpTestJefeToken}}
+Accept: application/json
+
+> {%
+const item = response.body
+    .filter(x => x.nombre.startsWith("HTTP Test - Paquete - "))
+    .sort((a, b) => b.paqueteID - a.paqueteID)[0];
+client.test("El paquete creado puede recuperarse", function () {
+    client.assert(response.status === 200 && !!item, "No se encontró el paquete de esta ejecución.");
+});
+if (item) client.global.set("httpTestPaqueteId", String(item.paqueteID));
+%}
+
+### 9. El jefe autoriza el paquete al guía principal
+POST {{baseUrl}}/api/guias/{{httpTestGuiaId}}/paquetes-autorizados
+Authorization: Bearer {{httpTestJefeToken}}
+Content-Type: application/json
+
+[
+  { "paqueteID": {{httpTestPaqueteId}} }
+]
+
+> {%
+client.test("El jefe puede autorizar paquetes a un guia", function () {
+    client.assert(response.status === 200, "La autorización del paquete debe responder 200.");
+});
+%}
+
+### 10. El guía crea las paradas de su itinerario
+POST {{baseUrl}}/api/paradas
+Authorization: Bearer {{httpTestGuiaToken}}
+Content-Type: application/json
+
+{
+  "nombre": "{{paradaPrincipalNombre}}",
+  "latitud": 23.1367,
+  "longitud": -82.3589,
+  "categoriaID": {{httpTestCategoriaId}},
+  "guiaID": 0,
+  "tipoParada": 1,
+  "horarioApertura": "09:00:00",
+  "horarioCierre": "18:00:00",
+  "tipoActividad": null,
+  "nivelEsfuerzo": null,
+  "horaInicio": null,
+  "duracionMinutos": null
+}
+
+> {%
+client.test("El guia crea una atracción", function () {
+    client.assert(response.status === 200, "La creación de la atracción debe responder 200.");
+});
+%}
+
+###
+POST {{baseUrl}}/api/paradas
+Authorization: Bearer {{httpTestGuiaToken}}
+Content-Type: application/json
+
+{
+  "nombre": "{{paradaSecundariaNombre}}",
+  "latitud": 23.1400,
+  "longitud": -82.3500,
+  "categoriaID": {{httpTestCategoriaId}},
+  "guiaID": 0,
+  "tipoParada": 2,
+  "horarioApertura": null,
+  "horarioCierre": null,
+  "tipoActividad": "Excursion",
+  "nivelEsfuerzo": "Bajo",
+  "horaInicio": "10:00:00",
+  "duracionMinutos": 60
+}
+
+> {%
+client.test("El guia crea una actividad", function () {
+    client.assert(response.status === 200, "La creación de la actividad debe responder 200.");
+});
+%}
+
+###
+GET {{baseUrl}}/api/paradas
+Authorization: Bearer {{httpTestGuiaToken}}
+Accept: application/json
+
+> {%
+const principal = response.body
+    .filter(x => x.nombre.startsWith("HTTP Test - Parada principal - "))
+    .sort((a, b) => b.paradaID - a.paradaID)[0];
+const secundaria = response.body
+    .filter(x => x.nombre.startsWith("HTTP Test - Parada secundaria - "))
+    .sort((a, b) => b.paradaID - a.paradaID)[0];
+client.test("Las paradas de prueba pueden recuperarse", function () {
+    client.assert(response.status === 200 && !!principal && !!secundaria, "No se encontraron las dos paradas creadas.");
+});
+if (principal) client.global.set("httpTestParadaPrincipalId", String(principal.paradaID));
+if (secundaria) client.global.set("httpTestParadaSecundariaId", String(secundaria.paradaID));
+%}
+
+### 11. El guía crea el itinerario (GuiaID se toma del JWT)
+POST {{baseUrl}}/api/itinerarios
+Authorization: Bearer {{httpTestGuiaToken}}
+Content-Type: application/json
+
+{
+  "nombre": "{{itinerarioNombre}}",
+  "origen": 1,
+  "guiaID": 0,
+  "cantidadActividades": 2,
+  "proporcionVisitas": 1,
+  "proporcionExcursiones": 1,
+  "proporcionTalleres": 0,
+  "coberturaCategorias": 1
+}
+
+> {%
+client.test("El guia crea su itinerario", function () {
+    client.assert(response.status === 200, "La creación del itinerario debe responder 200.");
+});
+%}
+
+###
+GET {{baseUrl}}/api/itinerarios/mis-itinerarios-guia
+Authorization: Bearer {{httpTestGuiaToken}}
+Accept: application/json
+
+> {%
+const item = response.body
+    .filter(x => x.nombre.startsWith("HTTP Test - Itinerario principal - "))
+    .sort((a, b) => b.itinerarioID - a.itinerarioID)[0];
+client.test("El itinerario aparece en la lista del guia autenticado", function () {
+    client.assert(response.status === 200 && !!item, "No se encontró el itinerario de esta ejecución.");
+});
+if (item) client.global.set("httpTestItinerarioId", String(item.itinerarioID));
+%}
+
+### 12. Vincular paradas y paquete al itinerario
+POST {{baseUrl}}/api/itinerarios/{{httpTestItinerarioId}}/paradas
+Authorization: Bearer {{httpTestGuiaToken}}
+Content-Type: application/json
+
+[
+  { "paradaID": {{httpTestParadaPrincipalId}}, "orden": 1 },
+  { "paradaID": {{httpTestParadaSecundariaId}}, "orden": 2 }
+]
+
+> {%
+client.test("El guia asigna las paradas al itinerario", function () {
+    client.assert(response.status === 200, "La asignación de paradas debe responder 200.");
+});
+%}
+
+###
+POST {{baseUrl}}/api/itinerarios/{{httpTestItinerarioId}}/paquetes
+Authorization: Bearer {{httpTestGuiaToken}}
+Content-Type: application/json
+
+[
+  { "paqueteID": {{httpTestPaqueteId}} }
+]
+
+> {%
+client.test("El guia puede asignar un paquete que tiene autorizado", function () {
+    client.assert(response.status === 200, "La asignación del paquete debe responder 200. Comprueba la autorización del jefe.");
+});
+%}
+
+### 13. Crear recursos de otro guía para probar el aislamiento entre propietarios
+POST {{baseUrl}}/api/paradas
+Authorization: Bearer {{httpTestOtroGuiaToken}}
+Content-Type: application/json
+
+{
+  "nombre": "{{paradaOtroGuiaNombre}}",
+  "latitud": 23.1500,
+  "longitud": -82.3560,
+  "categoriaID": {{httpTestCategoriaId}},
+  "guiaID": 0,
+  "tipoParada": 1,
+  "horarioApertura": "09:00:00",
+  "horarioCierre": "18:00:00",
+  "tipoActividad": null,
+  "nivelEsfuerzo": null,
+  "horaInicio": null,
+  "duracionMinutos": null
+}
+
+###
+GET {{baseUrl}}/api/paradas
+Authorization: Bearer {{httpTestOtroGuiaToken}}
+Accept: application/json
+
+> {%
+const item = response.body
+    .filter(x => x.nombre.startsWith("HTTP Test - Parada otro guia - "))
+    .sort((a, b) => b.paradaID - a.paradaID)[0];
+client.test("Se recupera una parada propiedad del segundo guia", function () {
+    client.assert(response.status === 200 && !!item, "No se encontró la parada del segundo guía.");
+});
+if (item) client.global.set("httpTestParadaOtroGuiaId", String(item.paradaID));
+%}
+
+###
+POST {{baseUrl}}/api/itinerarios
+Authorization: Bearer {{httpTestOtroGuiaToken}}
+Content-Type: application/json
+
+{
+  "nombre": "{{itinerarioOtroGuiaNombre}}",
+  "origen": 1,
+  "guiaID": 0,
+  "cantidadActividades": 1,
+  "proporcionVisitas": 1,
+  "proporcionExcursiones": 0,
+  "proporcionTalleres": 0,
+  "coberturaCategorias": 1
+}
+
+###
+GET {{baseUrl}}/api/itinerarios/mis-itinerarios-guia
+Authorization: Bearer {{httpTestOtroGuiaToken}}
+Accept: application/json
+
+> {%
+const item = response.body
+    .filter(x => x.nombre.startsWith("HTTP Test - Itinerario ajeno - "))
+    .sort((a, b) => b.itinerarioID - a.itinerarioID)[0];
+client.test("Se recupera un itinerario propiedad del segundo guia", function () {
+    client.assert(response.status === 200 && !!item, "No se encontró el itinerario del segundo guía.");
+});
+if (item) client.global.set("httpTestItinerarioOtroGuiaId", String(item.itinerarioID));
+%}
+
+### 14. Asignar los dos turistas al itinerario y crear su grupo de viaje
+POST {{baseUrl}}/api/itinerarios/{{httpTestItinerarioId}}/turistas?nombreGrupo={{%grupoNombre}}
+Authorization: Bearer {{httpTestGuiaToken}}
+Content-Type: application/json
+
+[
+  { "turistaID": {{httpTestTuristaId}}, "fechaAsignacion": "{{$datetime iso8601}}" },
+  { "turistaID": {{httpTestCompaneroId}}, "fechaAsignacion": "{{$datetime iso8601}}" }
+]
+
+> {%
+client.test("El guia asigna ambos turistas y crea el grupo", function () {
+    client.assert(response.status === 200, "La asignación de turistas debe responder 200.");
+});
+%}
+
+### 15. El turista consulta su perfil, grupo e itinerario desde su propio token
+GET {{baseUrl}}/api/turistas/perfil
+Authorization: Bearer {{httpTestTuristaToken}}
+Accept: application/json
+
+> {%
+client.test("El turista ve su grupo de viaje", function () {
+    client.assert(response.status === 200, "El perfil del turista debe responder 200.");
+    client.assert(!!response.body.grupoNombre, "El perfil debería incluir el nombre del grupo.");
+    client.assert((response.body.companerosDeGrupo || []).length === 1, "El perfil debería mostrar al otro integrante.");
+});
+%}
+
+###
+GET {{baseUrl}}/api/itinerarios/mis-itinerarios
+Authorization: Bearer {{httpTestTuristaToken}}
+Accept: application/json
+
+> {%
+client.test("El turista consulta solo sus itinerarios", function () {
+    client.assert(response.status === 200, "La consulta de itinerarios propios debe responder 200.");
+});
+%}
+
+### 16. Registrar una visita completada y otra abandonada
+POST {{baseUrl}}/api/visitas/registrar
+Authorization: Bearer {{httpTestTuristaToken}}
+Content-Type: application/json
+
+{
+  "itinerarioID": {{httpTestItinerarioId}},
+  "turistaID": {{httpTestTuristaId}},
+  "paradaID": {{httpTestParadaPrincipalId}},
+  "estado": 1
+}
+
+> {%
+client.test("El turista registra una visita completada", function () {
+    client.assert(response.status === 200, "El registro de la visita completada debe responder 200.");
+});
+%}
+
+###
+POST {{baseUrl}}/api/visitas/registrar
+Authorization: Bearer {{httpTestTuristaToken}}
+Content-Type: application/json
+
+{
+  "itinerarioID": {{httpTestItinerarioId}},
+  "turistaID": {{httpTestTuristaId}},
+  "paradaID": {{httpTestParadaSecundariaId}},
+  "estado": 2
+}
+
+> {%
+client.test("El turista registra una visita abandonada", function () {
+    client.assert(response.status === 200, "El registro de la visita abandonada debe responder 200.");
+});
+%}
+
+###
+GET {{baseUrl}}/api/visitas/mis-visitas
+Authorization: Bearer {{httpTestTuristaToken}}
+Accept: application/json
+
+> {%
+const completada = response.body.filter(x => x.estado === 1).sort((a, b) => b.visitaID - a.visitaID)[0];
+const abandonada = response.body.filter(x => x.estado === 2).sort((a, b) => b.visitaID - a.visitaID)[0];
+client.test("El turista consulta sus visitas y recupera sus IDs", function () {
+    client.assert(response.status === 200 && !!completada && !!abandonada, "No se recuperaron ambas visitas.");
+});
+if (completada) client.global.set("httpTestVisitaCompletadaId", String(completada.visitaID));
+if (abandonada) client.global.set("httpTestVisitaAbandonadaId", String(abandonada.visitaID));
+%}
+
+### 17. Valorar una visita completada y actualizar la valoración existente
+POST {{baseUrl}}/api/valoraciones/valorar
+Authorization: Bearer {{httpTestTuristaToken}}
+Content-Type: application/json
+
+{
+  "visitaID": {{httpTestVisitaCompletadaId}},
+  "itinerarioID": null,
+  "puntuacion": 5,
+  "comentario": "Primera valoración del flujo HTTP."
+}
+
+> {%
+client.test("Se puede valorar una visita completada", function () {
+    client.assert(response.status === 200, "La valoración de la visita completada debe responder 200.");
+});
+%}
+
+###
+POST {{baseUrl}}/api/valoraciones/valorar
+Authorization: Bearer {{httpTestTuristaToken}}
+Content-Type: application/json
+
+{
+  "visitaID": {{httpTestVisitaCompletadaId}},
+  "itinerarioID": null,
+  "puntuacion": 3,
+  "comentario": "Actualización de la valoración: no debe duplicarse."
+}
+
+###
+GET {{baseUrl}}/api/valoraciones/mis-valoraciones
+Authorization: Bearer {{httpTestTuristaToken}}
+Accept: application/json
+
+> {%
+client.test("La segunda valoración actualiza la existente", function () {
+    client.assert(response.status === 200, "La consulta de valoraciones propias debe responder 200.");
+    client.assert(response.body.some(x => x.puntuacion === 3), "Debe aparecer la puntuación actualizada.");
+});
+%}
+
+###
+POST {{baseUrl}}/api/valoraciones/valorar
+Authorization: Bearer {{httpTestTuristaToken}}
+Content-Type: application/json
+
+{
+  "visitaID": {{httpTestVisitaAbandonadaId}},
+  "itinerarioID": null,
+  "puntuacion": 4,
+  "comentario": "Esta solicitud debe rechazarse porque la visita fue abandonada."
+}
+
+> {%
+client.test("No se permite valorar una visita abandonada", function () {
+    client.assert(response.status === 400, "La API debería rechazar la valoración de una visita abandonada.");
+});
+%}
+
+### 18. El turista solicita una modificación; su identidad sale del JWT
+POST {{baseUrl}}/api/modificaciones/solicitar
+Authorization: Bearer {{httpTestTuristaToken}}
+Content-Type: application/json
+
+{
+  "itinerarioID": {{httpTestItinerarioId}},
+  "motivo": "HTTP Test: solicitar un cambio en el recorrido.",
+  "guiaID": {{httpTestGuiaId}}
+}
+
+> {%
+client.test("El turista puede solicitar una modificación de su itinerario", function () {
+    client.assert(response.status === 200, "La solicitud de modificación debe responder 200.");
+});
+%}
+
+###
+GET {{baseUrl}}/api/modificaciones/mis-solicitudes-guia
+Authorization: Bearer {{httpTestGuiaToken}}
+Accept: application/json
+
+> {%
+const item = response.body.sort((a, b) => b.modificacionID - a.modificacionID)[0];
+client.test("El guia recibe las solicitudes dirigidas a él", function () {
+    client.assert(response.status === 200 && !!item, "El guía no recibió la solicitud.");
+});
+if (item) client.global.set("httpTestModificacionId", String(item.modificacionID));
+%}
+
+###
+PUT {{baseUrl}}/api/modificaciones/{{httpTestModificacionId}}/responder
+Authorization: Bearer {{httpTestGuiaToken}}
+Content-Type: application/json
+
+{
+  "estado": 2
+}
+
+> {%
+client.test("El guia puede responder su solicitud", function () {
+    client.assert(response.status === 204, "La respuesta del guía debe responder 204.");
+});
+%}
+
+###
+GET {{baseUrl}}/api/modificaciones/mis-solicitudes
+Authorization: Bearer {{httpTestTuristaToken}}
+Accept: application/json
+
+> {%
+client.test("El turista consulta su solicitud respondida", function () {
+    client.assert(response.status === 200, "La consulta de solicitudes propias debe responder 200.");
+    client.assert(response.body.some(x => x.estado === 2), "La solicitud debería figurar como aprobada.");
+});
+%}
+
+### 19. El jefe valida el itinerario sin enviar su ID en el cuerpo
+POST {{baseUrl}}/api/validaciones/validar
+Authorization: Bearer {{httpTestJefeToken}}
+Content-Type: application/json
+
+{
+  "estado": 1,
+  "fechaValidacion": "{{$datetime iso8601}}",
+  "observaciones": "Validación desde el flujo HTTP integrado.",
+  "itinerarioID": {{httpTestItinerarioId}}
+}
+
+> {%
+client.test("El jefe puede validar el itinerario", function () {
+    client.assert(response.status === 200, "La validación del itinerario debe responder 200.");
+});
+%}
+
+###
+GET {{baseUrl}}/api/validaciones/itinerarios-para-validar
+Authorization: Bearer {{httpTestJefeToken}}
+Accept: application/json
+
+> {%
+client.test("El jefe consulta los itinerarios pendientes o validados", function () {
+    client.assert(response.status === 200, "La consulta del panel de validaciones debe responder 200.");
+});
+%}
+
+### 20. Reportes operativos: todos requieren el rol JefeOperaciones
+GET {{baseUrl}}/api/reportes/paquete/{{httpTestPaqueteId}}/itinerarios-automaticos
+Authorization: Bearer {{httpTestJefeToken}}
+Accept: application/json
+
+###
+GET {{baseUrl}}/api/reportes/actividades-mas-usadas
+Authorization: Bearer {{httpTestJefeToken}}
+Accept: application/json
+
+###
+GET {{baseUrl}}/api/reportes/jefe/{{httpTestJefeId}}/itinerarios-validados
+Authorization: Bearer {{httpTestJefeToken}}
+Accept: application/json
+
+###
+GET {{baseUrl}}/api/reportes/satisfaccion-esfuerzo
+Authorization: Bearer {{httpTestJefeToken}}
+Accept: application/json
+
+###
+GET {{baseUrl}}/api/reportes/comparacion-paquetes
+Authorization: Bearer {{httpTestJefeToken}}
+Accept: application/json
+
+###
+GET {{baseUrl}}/api/reportes/correlacion-esfuerzo-valoracion
+Authorization: Bearer {{httpTestJefeToken}}
+Accept: application/json
+
+###
+GET {{baseUrl}}/api/reportes/actividades-mayor-abandono
+Authorization: Bearer {{httpTestJefeToken}}
+Accept: application/json
+
+###
+GET {{baseUrl}}/api/reportes/comparacion-modificaciones
+Authorization: Bearer {{httpTestJefeToken}}
+Accept: application/json
+
