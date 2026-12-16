@@ -16,8 +16,7 @@ function TouristDashboard() {
   const [perfil, setPerfil] = useState(null);
   const [profileLoading, setProfileLoading] = useState(true);
   const [profileError, setProfileError] = useState("");
-
-  const touristName = localStorage.getItem("nombre") || "Tourist";
+  const touristName = sessionStorage.getItem("nombre") || "Tourist";
 
   useEffect(() => {
     obtenerMisItinerarios()

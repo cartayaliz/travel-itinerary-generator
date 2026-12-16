@@ -89,27 +89,11 @@ describe("UnassignItineraryTouristForm", () => {
     );
     await user.click(screen.getByRole("button", { name: "Remove Tourists" }));
 
-    expect(screen.getByText("Ingresa al menos un ID de turista.")).toBeInTheDocument();
+    expect(screen.getByText("Ingresa al menos un username de turista.")).toBeInTheDocument();
     expect(desasignarTuristas).not.toHaveBeenCalled();
   });
 
-  it("rechaza ids inválidos", async () => {
-    const user = userEvent.setup();
-    const desasignarTuristas = vi.fn();
-    useAssignItineraryTourists.mockReturnValue(hookState({ desasignarTuristas }));
-
-    render(<UnassignItineraryTouristForm defaultItineraryId={4} />);
-    await user.type(
-      screen.getByLabelText("Tourist IDs to remove (comma-separated)"),
-      "8, abc"
-    );
-    await user.click(screen.getByRole("button", { name: "Remove Tourists" }));
-
-    expect(
-      screen.getByText('El ID de turista "abc" no es válido.')
-    ).toBeInTheDocument();
-    expect(desasignarTuristas).not.toHaveBeenCalled();
-  });
+  
 
   it("desasigna ids únicos y limpia el campo al éxito", async () => {
     const user = userEvent.setup();
@@ -128,16 +112,16 @@ describe("UnassignItineraryTouristForm", () => {
     );
 
     const input = screen.getByLabelText("Tourist IDs to remove (comma-separated)");
-    await user.type(input, "8, 12, 8");
+    await user.type(input, "ana, luis, ana");
     await user.click(screen.getByRole("button", { name: "Remove Tourists" }));
 
     await waitFor(() =>
-      expect(desasignarTuristas).toHaveBeenCalledWith(4, [8, 12])
+      expect(desasignarTuristas).toHaveBeenCalledWith(4, ["ana", "luis"])
     );
     expect(onUnassigned).toHaveBeenCalledWith({
       itineraryId: 4,
-      touristIds: [8, 12],
-    });
+      userNames: ["ana", "luis"],
+    });;
     expect(clearMessages).toHaveBeenCalled();
     expect(input).toHaveValue("");
   });

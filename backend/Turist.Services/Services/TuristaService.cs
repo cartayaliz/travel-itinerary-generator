@@ -170,4 +170,11 @@ public class TuristaService : ITuristaService
 
         await _repository.AsignarPaquetesAsync(lista);
     }
+
+    public async Task<int> ObtenerIdPorUserNameAsync(string userName)
+    {
+        var turista = await _repository.GetByUserNameAsync(userName.Trim())
+            ?? throw new EntidadNoEncontradaException($"No existe ningún turista con el usuario '{userName}'.");
+        return turista.UsuarioID;
+    }
 }

@@ -15,7 +15,7 @@ function normalizarIdPositivo(id, mensajeError) {
 }
 
 function construirItinerarioDto(data = {}, origenPorDefecto = 1) {
-  const rawGuiaId = data.GuiaID ?? data.guiaID ?? localStorage.getItem("usuarioID");
+  const rawGuiaId = data.GuiaID ?? data.guiaID ?? sessionStorage.getItem("usuarioID");
   const guideId = Number(rawGuiaId);
 
   if (!Number.isInteger(guideId) || guideId <= 0) {
@@ -104,7 +104,7 @@ function normalizarHoraTimeOnly(hora) {
  * Envía los parámetros de generación automática al backend (ItineraryGenerationParametersDto).
  */
 export async function generarItinerarioAutomatico(params) {
-  const rawGuiaId = params.GuiaID ?? params.guiaID ?? localStorage.getItem("usuarioID");
+  const rawGuiaId = params.GuiaID ?? params.guiaID ?? sessionStorage.getItem("usuarioID");
   const guideId = Number(rawGuiaId);
 
   if (!Number.isInteger(guideId) || guideId <= 0) {
@@ -114,7 +114,7 @@ export async function generarItinerarioAutomatico(params) {
   const dto = {
     CantidadTotal: Number(params.CantidadTotal ?? params.cantidadTotal),
     NivelEsfuerzoMaximo:
-    params.NivelEsfuerzoMaximo === "" || params.NivelEsfuerzoMaximo == null
+      params.NivelEsfuerzoMaximo === "" || params.NivelEsfuerzoMaximo == null
         ? null
         : Number.isInteger(Number(params.NivelEsfuerzoMaximo))
           ? Number(params.NivelEsfuerzoMaximo)
@@ -224,10 +224,10 @@ export async function asignarTuristasAItinerario(
   if (grupo.grupoId) params.set("grupoId", String(grupo.grupoId));
   if (grupo.nombreGrupo) params.set("nombreGrupo", grupo.nombreGrupo);
   const query = params.toString();
-
   return apiFetch(`/Itinerarios/${id}/turistas${query ? `?${query}` : ""}`, {
     method: "POST",
     body: turistasDto,
+    
   });
 }
 
@@ -255,6 +255,29 @@ export async function desasignarTuristasDeItinerario(itinerarioId, turistaIds) {
 }
 
 /**
+ * Desasigna uno o varios turistas de un itinerario usando sus usernames
+ *
+ * @param {number} itinerarioId - Identificador del itinerario
+ * @param {Array<string>} userNames - Usernames de los turistas a desasignar
+ * @returns {Promise<{mensaje: string}>}
+ */
+export async function desasignarTuristasPorUserName(itinerarioId, userNames) {
+  const id = normalizarIdPositivo(
+    itinerarioId,
+    "El identificador del itinerario no es válido."
+  );
+
+  if (!Array.isArray(userNames) || userNames.length === 0) {
+    throw new Error("Debes ingresar al menos un turista para desasignar.");
+  }
+
+  return apiFetch(`/Itinerarios/${id}/turistas-por-username`, {
+    method: "DELETE",
+    body: userNames,
+  });
+}
+
+/**
  * Cancela una parada de un itinerario y busca una alternativa en el grafo.
  */
 export async function cancelarParadaDeItinerario(data) {
@@ -275,7 +298,7 @@ export async function eliminarItinerario(id) {
     id,
     "El identificador del itinerario no es válido."
   );
-  
+
   return apiFetch(`/Itinerarios/${itinerarioId}`, {
     method: "DELETE",
   });

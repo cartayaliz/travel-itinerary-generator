@@ -57,7 +57,7 @@ beforeEach(() => {
 
 describe("TouristDashboardView", () => {
   it("greets the tourist and explains when no itinerary is assigned", async () => {
-    localStorage.setItem("nombre", "Lucía");
+    sessionStorage.setItem("nombre", "Lucía");
     render(<TouristDashboard />);
     expect(screen.getByText("Welcome back, Lucía")).toBeInTheDocument();
     expect(screen.getByText("itinerary-tab")).toBeInTheDocument();

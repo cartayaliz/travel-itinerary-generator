@@ -2,7 +2,7 @@ import { useState } from "react";
 import { apiFetch } from "../../services/api";
 
 /**
- * Envía la asignación de paquetes a un turista vía POST /api/Turistas/{touristId}/paquetes
+ * Envía la asignación de paquetes a un turista vía POST /api/Turistas/por-username/{userName}/paquetes
  * y expone el error devuelto por el backend si el guía no está autorizado.
  */
 export function useGuideAuthorizedPackages() {
@@ -10,18 +10,18 @@ export function useGuideAuthorizedPackages() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  async function assignPackagesToTourist(touristId, packagesDto) {
+  async function assignPackagesToTourist(touristUserName, packagesDto) {
     setError("");
     setSuccess("");
     setSaving(true);
 
     try {
-      const id = Number(touristId);
-      if (!Number.isInteger(id) || id <= 0) {
-        throw new Error("El identificador del turista no es válido.");
+      const userName = String(touristUserName ?? "").trim();
+      if (!userName) {
+        throw new Error("El username del turista no es válido.");
       }
 
-      const response = await apiFetch(`/Turistas/${id}/paquetes`, {
+      const response = await apiFetch(`/Turistas/por-username/${encodeURIComponent(userName)}/paquetes`, {
         method: "POST",
         body: packagesDto,
       });

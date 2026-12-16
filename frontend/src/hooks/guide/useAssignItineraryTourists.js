@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
-    asignarTuristasAItinerario,
-    desasignarTuristasDeItinerario,
+  asignarTuristasAItinerario,
+  desasignarTuristasPorUserName,
 } from "../../services/itinerarioService";
 
 /**
@@ -45,15 +45,15 @@ export function useAssignItineraryTourists() {
 
   /**
    * @param {number} itineraryId
-   * @param {Array<number>} touristIds - IDs de turistas a desapasignar.
+   * @param {Array<string>} userNames - Usernames de turistas a desasignar.
    */
-  async function desasignarTuristas(itineraryId, touristIds) {
+  async function desasignarTuristas(itineraryId, userNames) {
     setError("");
     setSuccess("");
     setSaving(true);
 
     try {
-      const response = await desasignarTuristasDeItinerario(itineraryId, touristIds);
+      const response = await desasignarTuristasPorUserName(itineraryId, userNames);
       setSuccess(response?.mensaje || "Turistas desasignados correctamente del itinerario.");
       return true;
     } catch (err) {

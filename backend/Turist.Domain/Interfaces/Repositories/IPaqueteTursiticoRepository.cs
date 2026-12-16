@@ -18,4 +18,11 @@ public interface IPaqueteTuristicoRepository : ICrudRepository<PaqueteTuristico>
     /// </summary>
     /// <param name="categorias">Relaciones paquete–categoría a persistir.</param>
     Task AsignarCategoriasAsync(List<Paquete_Categoria> categorias);
+
+    /// <summary>
+    /// Busca un paquete por nombre, sin distinguir mayúsculas.
+    /// </summary>
+    /// <param name="nombre">Nombre del paquete.</param>
+    /// <returns>El paquete, o null si no existe.</returns>
+    Task<PaqueteTuristico?> GetByNombreAsync(string nombre);
 }

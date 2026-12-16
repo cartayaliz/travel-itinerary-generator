@@ -6,7 +6,7 @@ import { useAssignItineraryTourists } from "../../hooks/guide/useAssignItinerary
 
 /**
  * Permite desapasignar turistas de un itinerario
- * mediante DELETE /api/Itinerarios/{id}/turistas.
+  * mediante DELETE /api/Itinerarios/{id}/turistas-por-username.
  *
  * Antes de borrar, el backend verifica que cada turista
  * realmente pertenezca al itinerario indicado.
@@ -36,7 +36,7 @@ function UnassignItineraryTouristForm({
     }
   }, [defaultItineraryId]);
 
-  function parseTouristIds(rawValue) {
+  function parseTouristUserNames(rawValue) {
     const tokens = rawValue
       .split(",")
       .map((item) => item.trim())
@@ -45,27 +45,19 @@ function UnassignItineraryTouristForm({
     if (tokens.length === 0) {
       return {
         valid: false,
-        ids: [],
-        message: "Ingresa al menos un ID de turista.",
+        userNames: [],
+        message: "Ingresa al menos un username de turista.",
       };
     }
 
-    const ids = [];
+    const userNames = [];
     for (const token of tokens) {
-      const parsed = Number(token);
-      if (!Number.isInteger(parsed) || parsed <= 0) {
-        return {
-          valid: false,
-          ids: [],
-          message: `El ID de turista "${token}" no es válido.`,
-        };
-      }
-      if (!ids.includes(parsed)) {
-        ids.push(parsed);
+      if (!userNames.includes(token)) {
+        userNames.push(token);
       }
     }
 
-    return { valid: true, ids, message: "" };
+    return { valid: true, userNames, message: "" };
   }
 
   async function handleSubmit(event) {
@@ -81,20 +73,19 @@ function UnassignItineraryTouristForm({
       return;
     }
 
-    const parsedTourists = parseTouristIds(touristIdsInput);
+    const parsedTourists = parseTouristUserNames(touristIdsInput);
     if (!parsedTourists.valid) {
       setValidationError(parsedTourists.message);
       return;
     }
 
-    const ok = await desasignarTuristas(parsedItineraryId, parsedTourists.ids);
-
+    const ok = await desasignarTuristas(parsedItineraryId, parsedTourists.userNames);
     if (ok) {
       setTouristIdsInput("");
       if (typeof onUnassigned === "function") {
         onUnassigned({
           itineraryId: parsedItineraryId,
-          touristIds: parsedTourists.ids,
+          userNames: parsedTourists.userNames,
         });
       }
     }
@@ -146,8 +137,8 @@ function UnassignItineraryTouristForm({
         )}
 
         <Input
-          label="Tourist IDs to remove (comma-separated)"
-          placeholder="8, 12"
+          label="Tourist usernames to remove (comma-separated)"
+          placeholder="ana, luis"
           value={touristIdsInput}
           onChange={(event) => {
             setTouristIdsInput(event.target.value);

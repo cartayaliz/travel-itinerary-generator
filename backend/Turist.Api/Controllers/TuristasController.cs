@@ -76,4 +76,5 @@ public class TuristasController : ControllerBase
     await _service.AsignarPaquetesAsync(id, dto, guiaId);
     return Ok(new { mensaje = "Paquetes asignados" });
 }
+
 }

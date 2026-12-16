@@ -4,7 +4,8 @@ using Turist.Services.Interfaces.Itinerarios;
 using Turist.Services.Mappers;
 using Turist.Services.DTOs.Parada;
 using Microsoft.AspNetCore.Authorization;
-
+using Turist.Services.DTOs.Paquete;
+using Turist.Services.Interfaces;
 namespace Turist.Api.Controllers;
 
 using System.Security.Claims;
@@ -207,6 +208,21 @@ public class ItinerariosController : ControllerBase
 
         await _service.DesasignarTuristasAsync(id, turistaIds);
         return Ok(new { mensaje = "Turistas desasignados exitosamente" });
+    }
+    [HttpDelete("{id:int}/turistas-por-username")]
+    [Authorize(Roles = "GuiaTuristico,JefeOperaciones")]
+    public async Task<IActionResult> DesasignarTuristasPorUserName(
+           int id,
+           [FromBody] List<string> userNames,
+           [FromServices] ITuristaService turistaService)
+    {
+        var turistaIds = new List<int>();
+        foreach (var userName in userNames)
+        {
+            turistaIds.Add(await turistaService.ObtenerIdPorUserNameAsync(userName));
+        }
+
+        return await DesasignarTuristas(id, turistaIds);
     }
     //==============
     // Endpoint para generar itinerarios de forma automática 

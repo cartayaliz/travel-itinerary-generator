@@ -23,7 +23,7 @@ function GuideDashboard() {
   const location = useLocation();
 
   const activeTab = location.state?.tab || "My Itineraries";
-  const guiaNombre = localStorage.getItem("nombre");
+  const guiaNombre = sessionStorage.getItem("nombre");
 
   const {
     itineraries,

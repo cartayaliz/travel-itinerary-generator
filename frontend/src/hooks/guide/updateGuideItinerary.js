@@ -43,7 +43,7 @@ export function buildItineraryUpdateDto(itinerary, changes = {}) {
     const rawGuiaID = getCurrentValue(
         itinerary,
         ["guiaID", "GuiaID", "guiaId"],
-        localStorage.getItem("usuarioID")
+        sessionStorage.getItem("usuarioID")
     );
     const guiaID = Number(rawGuiaID);
 

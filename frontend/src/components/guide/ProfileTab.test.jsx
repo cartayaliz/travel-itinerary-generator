@@ -4,13 +4,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 import ProfileTab from "./ProfileTab";
 
 beforeEach(() => {
-  localStorage.clear();
+  sessionStorage.clear();
 });
 
 describe("ProfileTab", () => {
   it("renders the stored guide profile", () => {
-    localStorage.setItem("usuarioID", "42");
-    localStorage.setItem("nombre", "Laura Gómez");
+    sessionStorage.setItem("usuarioID", "42");
+    sessionStorage.setItem("nombre", "Laura Gómez");
 
     render(<ProfileTab />);
 
