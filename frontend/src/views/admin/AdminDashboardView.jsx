@@ -13,7 +13,7 @@ import "../../styles/guide.css";
  */
 function AdminDashboard() {
   const [activeTab, setActiveTab] = useState("create-jefe");
-  const adminNombre = localStorage.getItem("nombre") || "Administrador";
+  const adminNombre = sessionStorage.getItem("nombre") || "Administrador";
 
   function handleLogout() {
     cerrarSesion();

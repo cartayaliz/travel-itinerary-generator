@@ -125,7 +125,7 @@ beforeEach(() => {
 describe("GuideDashboardView", () => {
   it("abre My Itineraries por defecto y pasa los datos del hook", async () => {
     const user = userEvent.setup();
-    localStorage.setItem("nombre", "Ana");
+    sessionStorage.setItem("nombre", "Ana");
     mocks.hookState.itineraries = [{ itinerarioID: 1, nombre: "Ruta Norte" }];
 
     renderView();

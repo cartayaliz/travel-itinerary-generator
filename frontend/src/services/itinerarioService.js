@@ -15,7 +15,7 @@ function normalizarIdPositivo(id, mensajeError) {
 }
 
 function construirItinerarioDto(data = {}, origenPorDefecto = 1) {
-  const rawGuiaId = data.GuiaID ?? data.guiaID ?? localStorage.getItem("usuarioID");
+  const rawGuiaId = data.GuiaID ?? data.guiaID ?? sessionStorage.getItem("usuarioID");
   const guideId = Number(rawGuiaId);
 
   if (!Number.isInteger(guideId) || guideId <= 0) {
@@ -104,7 +104,7 @@ function normalizarHoraTimeOnly(hora) {
  * Envía los parámetros de generación automática al backend (ItineraryGenerationParametersDto).
  */
 export async function generarItinerarioAutomatico(params) {
-  const rawGuiaId = params.GuiaID ?? params.guiaID ?? localStorage.getItem("usuarioID");
+  const rawGuiaId = params.GuiaID ?? params.guiaID ?? sessionStorage.getItem("usuarioID");
   const guideId = Number(rawGuiaId);
 
   if (!Number.isInteger(guideId) || guideId <= 0) {

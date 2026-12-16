@@ -77,7 +77,7 @@ beforeEach(() => {
 
 describe("TouristDashboardView", () => {
   it("saluda al turista y avisa cuando no tiene itinerario asignado", async () => {
-    localStorage.setItem("nombre", "Lucía");
+    sessionStorage.setItem("nombre", "Lucía");
 
     render(<TouristDashboard />);
 

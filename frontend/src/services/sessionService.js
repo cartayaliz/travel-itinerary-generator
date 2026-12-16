@@ -16,7 +16,7 @@ function notificarCambioSesion() {
 export function obtenerTokenActual() {
     if (typeof window === "undefined") return null;
 
-    return window.localStorage.getItem("token");
+    return window.sessionStorage.getItem("token");
 }
 
 /**
@@ -74,9 +74,9 @@ export function guardarSesion(data) {
 
     Object.entries(values).forEach(([key, value]) => {
         if (value !== undefined && value !== null && value !== "") {
-            localStorage.setItem(key, String(value));
+            sessionStorage.setItem(key, String(value));
         } else {
-            localStorage.removeItem(key);
+            sessionStorage.removeItem(key);
         }
     });
 
@@ -88,11 +88,11 @@ export function guardarSesion(data) {
  */
 export function cerrarSesion() {
     const hasSession = SESSION_KEYS.some(
-        (key) => localStorage.getItem(key) !== null
+        (key) => sessionStorage.getItem(key) !== null
     );
 
     SESSION_KEYS.forEach((key) => {
-        localStorage.removeItem(key);
+        sessionStorage.removeItem(key);
     });
 
     if (hasSession) {

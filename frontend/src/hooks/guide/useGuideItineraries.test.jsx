@@ -71,7 +71,7 @@ describe("useGuideItineraries", () => {
   });
 
   it("crea un itinerario manual y refresca la lista", async () => {
-    localStorage.setItem("usuarioID", "3");
+    sessionStorage.setItem("usuarioID", "3");
     consultarItinerarios
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([{ itinerarioID: 1 }]);
@@ -95,7 +95,7 @@ describe("useGuideItineraries", () => {
   });
 
   it("genera un itinerario automático y lo anuncia", async () => {
-    localStorage.setItem("usuarioID", "3");
+    sessionStorage.setItem("usuarioID", "3");
 
     const { result } = renderHook(() => useGuideItineraries());
     await waitFor(() => expect(result.current.loading).toBe(false));
@@ -126,7 +126,7 @@ describe("useGuideItineraries", () => {
   });
 
   it("expone el error al crear y su fallback", async () => {
-    localStorage.setItem("usuarioID", "3");
+    sessionStorage.setItem("usuarioID", "3");
     createGuideItineraryRequest.mockRejectedValue({});
 
     const { result } = renderHook(() => useGuideItineraries());
@@ -142,7 +142,7 @@ describe("useGuideItineraries", () => {
   });
 
   it("avisa cuando el itinerario se crea pero no se puede refrescar", async () => {
-    localStorage.setItem("usuarioID", "3");
+    sessionStorage.setItem("usuarioID", "3");
     consultarItinerarios
       .mockResolvedValueOnce([])
       .mockRejectedValueOnce(new Error("refresh"));

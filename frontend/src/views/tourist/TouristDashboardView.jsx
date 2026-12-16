@@ -15,7 +15,7 @@ import "../../styles/tourist.css";
 function TouristDashboard() {
   const [activeTab, setActiveTab] = useState("itinerary");
 
-  const touristName = localStorage.getItem("nombre") || "Tourist";
+  const touristName = sessionStorage.getItem("nombre") || "Tourist";
   const [itinerarios, setItinerarios] = useState([]);
 
   useEffect(() => {

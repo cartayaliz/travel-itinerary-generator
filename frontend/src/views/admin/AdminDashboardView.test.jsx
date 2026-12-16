@@ -52,7 +52,7 @@ beforeEach(() => {
 
 describe("AdminDashboardView", () => {
   it("muestra el nombre guardado y la pestaña de jefe por defecto", () => {
-    localStorage.setItem("nombre", "Root");
+    sessionStorage.setItem("nombre", "Root");
 
     render(<AdminDashboard />);
 

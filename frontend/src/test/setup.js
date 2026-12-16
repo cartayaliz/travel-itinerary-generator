@@ -29,6 +29,6 @@ if (!window.matchMedia) {
 
 afterEach(() => {
   cleanup()
-  localStorage.clear()
+  sessionStorage.clear()
   sessionStorage.clear()
 })

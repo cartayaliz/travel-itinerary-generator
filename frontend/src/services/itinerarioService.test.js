@@ -23,7 +23,7 @@ vi.mock("./api", () => ({
 beforeEach(() => {
   vi.mocked(apiFetch).mockReset();
   vi.mocked(apiFetch).mockResolvedValue({});
-  localStorage.clear();
+  sessionStorage.clear();
 });
 
 describe("obtenerMisItinerarios / obtenerTodosLosItinerarios", () => {
@@ -38,7 +38,7 @@ describe("obtenerMisItinerarios / obtenerTodosLosItinerarios", () => {
 
 describe("crearItinerario / crearItinerarioManual", () => {
   it("normaliza el DTO y usa el guía de la sesión", async () => {
-    localStorage.setItem("usuarioID", "7");
+    sessionStorage.setItem("usuarioID", "7");
 
     await crearItinerario({
       nombre: "  Ruta Norte  ",
@@ -128,7 +128,7 @@ describe("generarItinerarioAutomatico", () => {
   });
 
   it("deja las horas nulas y el esfuerzo vacío como null", async () => {
-    localStorage.setItem("usuarioID", "9");
+    sessionStorage.setItem("usuarioID", "9");
 
     await generarItinerarioAutomatico({
       CantidadTotal: 2,

@@ -29,7 +29,7 @@ beforeEach(() => {
 
 describe("useGuideActivities", () => {
   it("filtra las paradas del guía y las ordena por hora", async () => {
-    localStorage.setItem("usuarioID", "3");
+    sessionStorage.setItem("usuarioID", "3");
     getParadas.mockResolvedValue([
       { paradaID: 1, guiaID: 3, tipoParada: 2, horaInicio: "10:00" },
       { paradaID: 2, GuiaID: "3", TipoParada: "1", HoraInicio: "09:00" },
@@ -50,7 +50,7 @@ describe("useGuideActivities", () => {
   });
 
   it("rechaza respuestas que no son una lista", async () => {
-    localStorage.setItem("usuarioID", "3");
+    sessionStorage.setItem("usuarioID", "3");
     getParadas.mockResolvedValue({ items: [] });
 
     const { result } = renderHook(() => useGuideActivities());
@@ -72,7 +72,7 @@ describe("useGuideActivities", () => {
   });
 
   it("expone el error de carga de paradas", async () => {
-    localStorage.setItem("usuarioID", "3");
+    sessionStorage.setItem("usuarioID", "3");
     getParadas.mockRejectedValue(new Error("boom"));
 
     const { result } = renderHook(() => useGuideActivities());
@@ -83,7 +83,7 @@ describe("useGuideActivities", () => {
   });
 
   it("crea una actividad normalizando el payload", async () => {
-    localStorage.setItem("usuarioID", "3");
+    sessionStorage.setItem("usuarioID", "3");
     crearParada.mockResolvedValue({});
 
     const { result } = renderHook(() => useGuideActivities());
@@ -122,7 +122,7 @@ describe("useGuideActivities", () => {
   });
 
   it("crea una atracción normalizando los horarios", async () => {
-    localStorage.setItem("usuarioID", "3");
+    sessionStorage.setItem("usuarioID", "3");
     crearParada.mockResolvedValue({});
 
     const { result } = renderHook(() => useGuideActivities());
@@ -157,7 +157,7 @@ describe("useGuideActivities", () => {
   });
 
   it("avisa si crea la parada pero no puede refrescar la lista", async () => {
-    localStorage.setItem("usuarioID", "3");
+    sessionStorage.setItem("usuarioID", "3");
     crearParada.mockResolvedValue({});
     getParadas
       .mockResolvedValueOnce([])
@@ -178,7 +178,7 @@ describe("useGuideActivities", () => {
   });
 
   it("usa el mensaje de error por defecto al crear", async () => {
-    localStorage.setItem("usuarioID", "3");
+    sessionStorage.setItem("usuarioID", "3");
     crearParada.mockRejectedValue({});
 
     const { result } = renderHook(() => useGuideActivities());
@@ -194,7 +194,7 @@ describe("useGuideActivities", () => {
   });
 
   it("elimina una parada y refresca la lista", async () => {
-    localStorage.setItem("usuarioID", "3");
+    sessionStorage.setItem("usuarioID", "3");
     eliminarParada.mockResolvedValue({});
 
     const { result } = renderHook(() => useGuideActivities());
@@ -212,7 +212,7 @@ describe("useGuideActivities", () => {
   });
 
   it("avisa si elimina pero no puede refrescar", async () => {
-    localStorage.setItem("usuarioID", "3");
+    sessionStorage.setItem("usuarioID", "3");
     eliminarParada.mockResolvedValue({});
     getParadas
       .mockResolvedValueOnce([])
@@ -231,7 +231,7 @@ describe("useGuideActivities", () => {
   });
 
   it("expone el error al eliminar", async () => {
-    localStorage.setItem("usuarioID", "3");
+    sessionStorage.setItem("usuarioID", "3");
     eliminarParada.mockRejectedValue(new Error("no se pudo"));
 
     const { result } = renderHook(() => useGuideActivities());

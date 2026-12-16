@@ -1,6 +1,6 @@
 function ProfileTab() {
-  const guiaId = localStorage.getItem("usuarioID") || "N/A";
-  const guiaNombre = localStorage.getItem("nombre") || "Tour Guide";
+  const guiaId = sessionStorage.getItem("usuarioID") || "N/A";
+  const guiaNombre = sessionStorage.getItem("nombre") || "Tour Guide";
   return (
     <section className="guide-section">
       <div className="section-header">
