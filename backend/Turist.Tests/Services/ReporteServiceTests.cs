@@ -12,7 +12,18 @@ namespace Turist.Tests.Services;
 public class ReporteServiceTests
 {
     private static IDistributedCache CrearCache() =>
-        new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
+        new MemoryDistributedCache(
+            Options.Create(new MemoryDistributedCacheOptions()));
+
+    private static IOptions<ReporteCacheOptions> CrearCacheOptions() =>
+        Options.Create(new ReporteCacheOptions());
+
+    private static ReporteService CrearServicio(
+        IReporteRepository repositorio) =>
+        new ReporteService(
+            repositorio,
+            CrearCache(),
+            CrearCacheOptions());
 
     [Fact]
     public async Task GetItinerariosAutomaticosPorPaqueteAsync_MapeaTodosLosCampos()
@@ -36,7 +47,8 @@ public class ReporteServiceTests
                     CoberturaCategorias = 1
                 }
             ]));
-        var servicio = new ReporteService(repositorio, CrearCache());
+
+        var servicio = CrearServicio(repositorio);
 
         // Act
         var resultado = Assert.Single(
@@ -62,6 +74,7 @@ public class ReporteServiceTests
         var repositorio = Substitute.For<IReporteRepository>();
         var creacion = new DateTime(2026, 1, 1, 8, 0, 0, DateTimeKind.Utc);
         var validacion = new DateTime(2026, 1, 10, 9, 30, 0, DateTimeKind.Utc);
+
         repositorio.GetItinerariosValidadosByJefeIdAsync(2).Returns(
             Task.FromResult<IEnumerable<ReporteItinerarioRevisor>>(
             [
@@ -75,7 +88,8 @@ public class ReporteServiceTests
                     EstadoValidacion = "Aprobado"
                 }
             ]));
-        var servicio = new ReporteService(repositorio, CrearCache());
+
+        var servicio = CrearServicio(repositorio);
 
         // Act
         var resultado = Assert.Single(
@@ -95,6 +109,7 @@ public class ReporteServiceTests
     {
         // Arrange
         var repositorio = Substitute.For<IReporteRepository>();
+
         repositorio.GetCorrelacionEsfuerzoValoracionAsync().Returns(
             Task.FromResult<IEnumerable<ReporteCorrelacionEsfuerzoValoracion>>(
             [
@@ -106,10 +121,12 @@ public class ReporteServiceTests
                     TotalValoraciones = 8
                 }
             ]));
-        var servicio = new ReporteService(repositorio, CrearCache());
+
+        var servicio = CrearServicio(repositorio);
 
         // Act
-        var resultado = Assert.Single(await servicio.GetCorrelacionEsfuerzoValoracionAsync());
+        var resultado = Assert.Single(
+            await servicio.GetCorrelacionEsfuerzoValoracionAsync());
 
         // Assert
         Assert.Equal("Pack 1", resultado.NombrePaquete);
@@ -123,6 +140,7 @@ public class ReporteServiceTests
     {
         // Arrange
         var repositorio = Substitute.For<IReporteRepository>();
+
         repositorio.GetTop10ActividadesAbandonoAsync().Returns(
             Task.FromResult<IEnumerable<ReporteActividadAbandono>>(
             [
@@ -136,10 +154,12 @@ public class ReporteServiceTests
                     VisitasAbandonadas = 1
                 }
             ]));
-        var servicio = new ReporteService(repositorio, CrearCache());
+
+        var servicio = CrearServicio(repositorio);
 
         // Act
-        var resultado = Assert.Single(await servicio.GetTop10ActividadesAbandonoAsync());
+        var resultado = Assert.Single(
+            await servicio.GetTop10ActividadesAbandonoAsync());
 
         // Assert
         Assert.Equal("Escalada", resultado.NombreActividad);
@@ -155,6 +175,7 @@ public class ReporteServiceTests
     {
         // Arrange
         var repositorio = Substitute.For<IReporteRepository>();
+
         repositorio.GetComparacionModificacionesGrupoAsync().Returns(
             Task.FromResult<IEnumerable<ReporteComparacionModificacion>>(
             [
@@ -167,10 +188,12 @@ public class ReporteServiceTests
                     PromedioGrupo = 4.0
                 }
             ]));
-        var servicio = new ReporteService(repositorio, CrearCache());
+
+        var servicio = CrearServicio(repositorio);
 
         // Act
-        var resultado = Assert.Single(await servicio.GetComparacionModificacionesGrupoAsync());
+        var resultado = Assert.Single(
+            await servicio.GetComparacionModificacionesGrupoAsync());
 
         // Assert
         Assert.Equal(10, resultado.TuristaID);
@@ -185,6 +208,7 @@ public class ReporteServiceTests
     {
         // Arrange
         var repositorio = Substitute.For<IReporteRepository>();
+
         repositorio.GetActividadesMasUsadasAsync().Returns(
             Task.FromResult<IEnumerable<ReporteActividad>>(
             [
@@ -196,11 +220,15 @@ public class ReporteServiceTests
                     Cantidad = 5
                 }
             ]));
-        var servicio = new ReporteService(repositorio, CrearCache());
+
+        var servicio = CrearServicio(repositorio);
 
         // Act
-        var primero = Assert.Single(await servicio.GetActividadesMasUsadasAsync());
-        var segundo = Assert.Single(await servicio.GetActividadesMasUsadasAsync());
+        var primero = Assert.Single(
+            await servicio.GetActividadesMasUsadasAsync());
+
+        var segundo = Assert.Single(
+            await servicio.GetActividadesMasUsadasAsync());
 
         // Assert
         Assert.Equal(primero, segundo);
@@ -214,9 +242,11 @@ public class ReporteServiceTests
     {
         // Arrange
         var repositorio = Substitute.For<IReporteRepository>();
+
         repositorio.GetAutomaticosByPaqueteIdAsync(Arg.Any<int>()).Returns(
             Task.FromResult<IEnumerable<ReporteItinerario>>([]));
-        var servicio = new ReporteService(repositorio, CrearCache());
+
+        var servicio = CrearServicio(repositorio);
 
         // Act
         await servicio.GetItinerariosAutomaticosPorPaqueteAsync(1);

@@ -1,19 +1,33 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Options;
 using Turist.Data;
 using Turist.Data.Repositories;
 using Turist.Domain.Enums;
 using Turist.Domain.Models;
 using Turist.Services.Services;
-using Microsoft.Extensions.Caching.Distributed;
-using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.Options;
 
 namespace Turist.Tests.Services;
-//para testear 
-//dotnet test --filter "FullyQualifiedName~ReporteServiceIntegrationTests"
+
+// Para testear:
+// dotnet test --filter "FullyQualifiedName~ReporteServiceIntegrationTests"
 public class ReporteServiceIntegrationTests
 {
-    private static IDistributedCache CrearCache() => new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
+    private static IDistributedCache CrearCache() =>
+        new MemoryDistributedCache(
+            Options.Create(new MemoryDistributedCacheOptions()));
+
+    private static IOptions<ReporteCacheOptions> CrearCacheOptions() =>
+        Options.Create(new ReporteCacheOptions());
+
+    private static ReporteService CrearServicio(
+        TuristDbContext context) =>
+        new ReporteService(
+            new ReporteRepository(context),
+            CrearCache(),
+            CrearCacheOptions());
+
     // Este método crea un contexto en memoria con un "Universo" de datos completo
     private async Task<TuristDbContext> GetDbContextWithComplexDataAsync()
     {
@@ -82,7 +96,7 @@ public class ReporteServiceIntegrationTests
     public async Task GetActividadesMasUsadasAsync_DeberiaContarSoloActividadesEIgnorarAtracciones()
     {
         var context = await GetDbContextWithComplexDataAsync();
-        var service = new ReporteService(new ReporteRepository(context), CrearCache());
+        var service = CrearServicio(context);
 
         var result = await service.GetActividadesMasUsadasAsync();
 
@@ -101,7 +115,7 @@ public class ReporteServiceIntegrationTests
     public async Task GetSatisfaccionPorEsfuerzoAsync_DeberiaCalcularPromediosCorrectamente()
     {
         var context = await GetDbContextWithComplexDataAsync();
-        var service = new ReporteService(new ReporteRepository(context), CrearCache());
+        var service = CrearServicio(context);
 
         var result = await service.GetSatisfaccionPorEsfuerzoAsync();
 
@@ -122,7 +136,7 @@ public class ReporteServiceIntegrationTests
     public async Task GetComparacionPaquetesAsync_DeberiaAgruparPorPaqueteYCalcularPromedios()
     {
         var context = await GetDbContextWithComplexDataAsync();
-        var service = new ReporteService(new ReporteRepository(context), CrearCache());
+        var service = CrearServicio(context);
 
         var result = await service.GetComparacionPaquetesAsync();
 
@@ -142,6 +156,7 @@ public class ReporteServiceIntegrationTests
         Assert.Equal(1, pack2.DistribucionEsfuerzo["Medio"]);
         Assert.False(pack2.DistribucionEsfuerzo.ContainsKey("Alto"));
     }
+
     [Fact]
     public async Task GetActividadesMasUsadasAsync_DeberiaIgnorarActividadesQueNoEstanEnNingunItinerario()
     {
@@ -160,7 +175,7 @@ public class ReporteServiceIntegrationTests
         context.Paradas.Add(actividadHuerfana);
         await context.SaveChangesAsync();
 
-        var service = new ReporteService(new ReporteRepository(context), CrearCache());
+        var service = CrearServicio(context);
 
         // Act
         var result = await service.GetActividadesMasUsadasAsync();
@@ -190,13 +205,13 @@ public class ReporteServiceIntegrationTests
         context.Visitas.Add(visitaSinValoracion);
         await context.SaveChangesAsync();
 
-        var service = new ReporteService(new ReporteRepository(context), CrearCache());
+        var service = CrearServicio(context);
 
         // Act
         var result = await service.GetSatisfaccionPorEsfuerzoAsync();
 
         // Assert
-        // El reporte debe seguir funcionando. 
+        // El reporte debe seguir funcionando.
         // El promedio de "Medio" debe seguir siendo 5.0 (ignorando la visita sin valoración).
         Assert.Equal(2, result.Count());
         var medio = result.FirstOrDefault(r => r.NivelEsfuerzo == "Medio");
@@ -216,7 +231,7 @@ public class ReporteServiceIntegrationTests
         context.PaquetesTuristicos.Add(paqueteVacio);
         await context.SaveChangesAsync();
 
-        var service = new ReporteService(new ReporteRepository(context), CrearCache());
+        var service = CrearServicio(context);
 
         // Act
         var result = await service.GetComparacionPaquetesAsync();

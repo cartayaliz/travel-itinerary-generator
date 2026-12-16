@@ -4,6 +4,7 @@ using Turist.Domain.Interfaces.Repositories;
 using Turist.Domain.Models;
 using Turist.Services.DTOs.Validacion;
 using Turist.Services.Services;
+using Microsoft.Extensions.Caching.Distributed;
 using Xunit;
 
 using Turist.Services.Exceptions;
@@ -31,9 +32,18 @@ public class ValidacionServiceTests
     private static (IValidacionRepository validaciones, IItinerarioValidacionRepository itinerarioValidaciones, ValidacionService service) CrearServicio()
     {
         var validaciones = Substitute.For<IValidacionRepository>();
+        var itinerarios = Substitute.For<IItinerarioRepository>();
         var itinerarioValidaciones = Substitute.For<IItinerarioValidacionRepository>();
-        return (validaciones, itinerarioValidaciones, new ValidacionService(
-            validaciones, Substitute.For<IItinerarioRepository>(), itinerarioValidaciones));
+        var cache = Substitute.For<IDistributedCache>();
+
+        var service = new ValidacionService(
+            validaciones,
+            itinerarios,
+            itinerarioValidaciones,
+            cache
+        );
+
+        return (validaciones, itinerarioValidaciones, service);
     }
 
     [Fact]
@@ -292,7 +302,13 @@ public class ValidacionServiceTests
         var validaciones = Substitute.For<IValidacionRepository>();
         var itinerarios = Substitute.For<IItinerarioRepository>();
         var itinerarioValidaciones = Substitute.For<IItinerarioValidacionRepository>();
-        var service = new ValidacionService(validaciones, itinerarios, itinerarioValidaciones);
+        var cache = Substitute.For<IDistributedCache>();
+        var service = new ValidacionService(
+            validaciones,
+            itinerarios,
+            itinerarioValidaciones,
+            cache
+        );
         var itinerario = new Itinerario
         {
             ItinerarioID = 5,

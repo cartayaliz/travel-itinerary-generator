@@ -14,6 +14,7 @@ using Turist.Services.Security;
 using Turist.Services.Services;
 using Turist.Services.Services.Itinerarios;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
 
 // Carga las variables del archivo .env antes de configurar la aplicación.
 DotNetEnv.Env.Load("../../.env");
@@ -30,6 +31,11 @@ builder.Services.AddStackExchangeRedisCache(options =>
     options.Configuration = redisConnection;
     options.InstanceName = "turist:";
 });
+
+// Configuración de TTL para los reportes
+builder.Services.Configure<ReporteCacheOptions>(
+    builder.Configuration.GetSection(ReporteCacheOptions.SectionName)
+);
 
 // 2. Configuración de la base de datos
 var connectionString =
