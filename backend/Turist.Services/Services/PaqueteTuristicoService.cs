@@ -2,7 +2,6 @@ using Turist.Domain.Interfaces.Repositories;
 using Turist.Domain.Models;
 using Turist.Services.DTOs.Paquete;
 using Turist.Services.Interfaces;
-using Turist.Services.Exceptions;
 namespace Turist.Services.Services;
 
 /// <summary>
@@ -53,11 +52,4 @@ public class PaqueteTuristicoService
         await _repository.AsignarCategoriasAsync(relaciones);
     }
 
-    /// <inheritdoc/>
-    public async Task<int> ObtenerIdPorNombreAsync(string nombre)
-    {
-        var paquete = await _repository.GetByNombreAsync(nombre)
-            ?? throw new EntidadNoEncontradaException($"No existe un paquete con nombre '{nombre}'.");
-        return paquete.PaqueteID;
-    }
 }

@@ -20,7 +20,7 @@ describe("useGuideAuthorizedPackages", () => {
     let ok;
 
     await act(async () => {
-      ok = await result.current.assignPackagesToTourist("ana", [{ Nombre: "Viñales" }]);
+      ok = await result.current.assignPackagesToTourist(5, [{ paqueteID: 1 }]);
     });
 
     expect(ok).toBe(true);
@@ -32,18 +32,18 @@ describe("useGuideAuthorizedPackages", () => {
     expect(result.current.saving).toBe(false);
   });
 
-  it("rechaza un username vacío sin llamar al API", async () => {
+  it("rechaza identificadores de turista inválidos sin llamar al API", async () => {
     const { result } = renderHook(() => useGuideAuthorizedPackages());
     let ok;
 
     await act(async () => {
-      ok = await result.current.assignPackagesToTourist("   ", []);
+      ok = await result.current.assignPackagesToTourist("abc", []);
     });
 
     expect(ok).toBe(false);
     expect(apiFetch).not.toHaveBeenCalled();
     expect(result.current.error).toBe(
-      "El username del turista no es válido."
+      "El identificador del turista no es válido."
     );
   });
 
