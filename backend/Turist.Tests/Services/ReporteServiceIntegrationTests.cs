@@ -42,10 +42,25 @@ public class ReporteServiceIntegrationTests
         var catAventura = new Categoria { CategoriaID = 2, Nombre = "Aventura" };
         context.Categorias.AddRange(catCultural, catAventura);
 
-        // 2. Usuarios (Guía y Turista)
+        // 2. Usuarios (Guía, Turista y Jefe)
         var guia = new GuiaTuristico { UsuarioID = 1, Nombre = "Guía 1" };
-        var turista = new Turista { UsuarioID = 2, Nombre = "Turista 1", Edad = 25, GrupoID = 1 };
-        context.Usuarios.AddRange(guia, turista);
+
+        var turista = new Turista
+        {
+            UsuarioID = 2,
+            Nombre = "Turista 1",
+            Edad = 25,
+            GrupoID = 1
+        };
+
+        var jefe = new JefeOperaciones
+        {
+            UsuarioID = 3,
+            Nombre = "Jefe 1",
+            UserName = "jefe1"
+        };
+
+        context.Usuarios.AddRange(guia, turista, jefe);
 
         // 3. Paradas
         var act1 = new Actividad { ParadaID = 1, Nombre = "Tour Catedral", CategoriaID = 1, GuiaID = 1, NivelEsfuerzo = NivelEsfuerzo.Medio, Categoria = catCultural, Guia = guia };
@@ -61,6 +76,32 @@ public class ReporteServiceIntegrationTests
         var itin1 = new Itinerario { ItinerarioID = 1, Nombre = "Ruta 1", GuiaID = 1, Guia = guia };
         var itin2 = new Itinerario { ItinerarioID = 2, Nombre = "Ruta 2", GuiaID = 1, Guia = guia };
         context.Itinerarios.AddRange(itin1, itin2);
+
+        // Validaciones
+        context.Validaciones.AddRange(
+        new Validacion
+        {
+            ValidacionID = 1,
+            ItinerarioID = 1,
+            JefeID = 3,
+            Estado = EstadoValidacion.Aprobado,
+            FechaValidacion = new DateTime(2026, 1, 10),
+            Observaciones = "Itinerario aprobado",
+            Itinerario = itin1,
+            Jefe = jefe
+        },
+        new Validacion
+        {
+            ValidacionID = 2,
+            ItinerarioID = 2,
+            JefeID = 3,
+            Estado = EstadoValidacion.Rechazado,
+            FechaValidacion = new DateTime(2026, 1, 11),
+            Observaciones = "Itinerario rechazado",
+            Itinerario = itin2,
+            Jefe = jefe
+        }
+        );
 
         // 5. Relaciones Itinerario - Paquete
         context.Itinerario_Paquetes.AddRange(
@@ -103,7 +144,7 @@ public class ReporteServiceIntegrationTests
         Assert.Equal(2, result.Count());
         var tourCatedral = result.FirstOrDefault(r => r.NombreActividad == "Tour Catedral");
         Assert.NotNull(tourCatedral);
-        Assert.Equal(2, tourCatedral.CantidadUsos);
+        Assert.Equal(1, tourCatedral.CantidadUsos);
 
         var escalada = result.FirstOrDefault(r => r.NombreActividad == "Escalada");
         Assert.NotNull(escalada);
