@@ -99,6 +99,12 @@ public class ItinerarioCrudService : IItinerarioCrudService
             .GetByIdWithValidacionesAsync(id)
             ?? throw new EntidadNoEncontradaException("Itinerario no encontrado.");
 
+        // Guardamos los jefes que participaron en las validaciones.
+        var jefesIds = itinerarioValidaciones.Validaciones
+            .Select(v => v.JefeID)
+            .Distinct()
+            .ToList();
+
         // Comprobamos si su última validación lo había aprobado.
         var ultimaValidacion = itinerarioValidaciones.Validaciones
             .OrderByDescending(v => v.FechaValidacion)
@@ -126,6 +132,9 @@ public class ItinerarioCrudService : IItinerarioCrudService
 
         await _repository.UpdateAsync(itinerario);
 
+        // Invalidamos RF-03 para todos los jefes asociados.
+        await InvalidarRF03Async(jefesIds);
+
         // Si estaba aprobado, invalidamos RF-02.
         if (estabaAprobado)
         {
@@ -151,6 +160,12 @@ public class ItinerarioCrudService : IItinerarioCrudService
             .GetByIdWithValidacionesAsync(id)
             ?? throw new EntidadNoEncontradaException("Itinerario no encontrado.");
 
+        // Guardamos los jefes que participaron en las validaciones.
+        var jefesIds = itinerarioValidaciones.Validaciones
+            .Select(v => v.JefeID)
+            .Distinct()
+            .ToList();
+
         // Identificamos la última validación.
         var ultimaValidacion = itinerarioValidaciones.Validaciones
             .OrderByDescending(v => v.FechaValidacion)
@@ -159,6 +174,9 @@ public class ItinerarioCrudService : IItinerarioCrudService
 
         // Eliminamos el itinerario.
         await _repository.DeleteAsync(itinerario);
+
+        // Invalidamos RF-03 para todos los jefes asociados.
+        await InvalidarRF03Async(jefesIds);
 
         // Si estaba aprobado, invalidamos RF-02.
         if (ultimaValidacion?.Estado == EstadoValidacion.Aprobado)
@@ -170,6 +188,52 @@ public class ItinerarioCrudService : IItinerarioCrudService
             catch (RedisException)
             {
                 // La eliminación del itinerario ya fue realizada.
+            }
+        }
+    }
+
+    // ==========================================
+    // Invalidación de caché RF-03
+    // ==========================================
+
+    /// <summary>
+    /// Invalida las variantes del reporte RF-03 correspondientes a varios jefes.
+    /// </summary>
+    private async Task InvalidarRF03Async(IEnumerable<int> jefesIds)
+    {
+        foreach (var jefeId in jefesIds.Distinct())
+        {
+            // Invalidamos la caché identificada por JefeID.
+            try
+            {
+                await _cache.RemoveAsync(
+                    $"reportes:validados:{jefeId}");
+            }
+            catch (RedisException)
+            {
+                // La operación en base de datos ya fue realizada.
+            }
+
+            // Obtenemos el UserName del jefe.
+            var userName = await _validacionRepository
+                .ObtenerUserNameJefeAsync(jefeId);
+
+            if (string.IsNullOrWhiteSpace(userName))
+            {
+                continue;
+            }
+
+            // Invalidamos la caché identificada por UserName.
+            var claveUsuario = userName.Trim().ToLowerInvariant();
+
+            try
+            {
+                await _cache.RemoveAsync(
+                    $"reportes:validados-usuario:{claveUsuario}");
+            }
+            catch (RedisException)
+            {
+                // La operación en base de datos ya fue realizada.
             }
         }
     }

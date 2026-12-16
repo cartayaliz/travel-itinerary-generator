@@ -10,6 +10,7 @@ using Microsoft.Extensions.Caching.Distributed;
 using Xunit;
 using static Turist.Tests.Common.ItinerarioTestData;
 using Turist.Services.Exceptions;
+using System.Threading;
 
 namespace Turist.Tests.Services;
 
@@ -34,6 +35,10 @@ public class ItinerarioCrudServiceTests
         var validaciones = Substitute.For<IValidacionRepository>();
         var cache = Substitute.For<IDistributedCache>();
 
+        validaciones.ObtenerUserNameJefeAsync(Arg.Any<int>())
+            .Returns(callInfo =>
+                Task.FromResult<string?>($"jefe{callInfo.Arg<int>()}"));
+
         return new Servicio(
             itinerarios,
             itinerarioValidaciones,
@@ -48,6 +53,34 @@ public class ItinerarioCrudServiceTests
                 cache));
     }
 
+    private static Validacion CrearValidacion(
+        int id,
+        int jefeId,
+        EstadoValidacion estado = EstadoValidacion.RequiereAjustes)
+    {
+        return new Validacion
+        {
+            ValidacionID = id,
+            JefeID = jefeId,
+            Estado = estado,
+            FechaValidacion = new DateTime(2026, 1, id),
+            Observaciones = $"Observación {id}"
+        };
+    }
+
+    private static async Task VerificarInvalidacionRF03(
+        Servicio s,
+        int jefeId)
+    {
+        await s.Cache.Received(1).RemoveAsync(
+            $"reportes:validados:{jefeId}",
+            Arg.Any<CancellationToken>());
+
+        await s.Cache.Received(1).RemoveAsync(
+            $"reportes:validados-usuario:jefe{jefeId}",
+            Arg.Any<CancellationToken>());
+    }
+
     // ==========================================
     // Consulta general
     // ==========================================
@@ -55,38 +88,39 @@ public class ItinerarioCrudServiceTests
     [Fact]
     public async Task GetAllAsync_MapeaElNombreDelGuiaYEstadoPorDefecto()
     {
-        // Arrange
         var s = CrearServicio();
+
         s.Itinerarios.GetAllAsync().Returns(Task.FromResult<IEnumerable<Itinerario>>(
         [
             CrearItinerario(1, "Ruta 1", 1),
             CrearItinerario(2, "Ruta 2", 2)
         ]));
+
         s.Guias.GetAllAsync().Returns(Task.FromResult<IEnumerable<Usuario>>(
         [
             CrearGuia(1, "Guía 1")
         ]));
 
-        // Act
         var resultado = (await s.Service.GetAllAsync()).ToList();
 
-        // Assert
         Assert.Equal(2, resultado.Count);
         Assert.Equal("Guía 1", resultado[0].NombreGuia);
+
         Assert.All(resultado, i =>
         {
             Assert.Equal("EnRevision", i.Estado);
             Assert.Equal(string.Empty, i.Observaciones);
         });
+
         Assert.Null(resultado[1].NombreGuia);
     }
 
     [Fact]
     public async Task GetByIdAsync_CuandoExiste_UsaLaUltimaValidacion()
     {
-        // Arrange
         var s = CrearServicio();
         var itinerario = CrearItinerario(1, "Ruta 1", 1);
+
         itinerario.Validaciones =
         [
             new Validacion
@@ -111,10 +145,8 @@ public class ItinerarioCrudServiceTests
         s.Guias.GetByIdAsync(1)
             .Returns(Task.FromResult<Usuario?>(CrearGuia(1, "Guía 1")));
 
-        // Act
         var resultado = await s.Service.GetByIdAsync(1);
 
-        // Assert
         Assert.Equal("Aprobado", resultado.Estado);
         Assert.Equal("Reciente", resultado.Observaciones);
         Assert.Equal("Guía 1", resultado.NombreGuia);
@@ -123,14 +155,12 @@ public class ItinerarioCrudServiceTests
     [Fact]
     public async Task GetByIdAsync_CuandoNoExiste_LanzaKeyNotFoundException()
     {
-        // Arrange
         var s = CrearServicio();
 
-        // Act
         var accion = () => s.Service.GetByIdAsync(99);
 
-        // Assert
         var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
+
         Assert.Equal("Itinerario no encontrado.", excepcion.Message);
     }
 
@@ -141,14 +171,11 @@ public class ItinerarioCrudServiceTests
     [Fact]
     public async Task CreateAsync_ConDatosValidos_AgregaElItinerario()
     {
-        // Arrange
         var s = CrearServicio();
         var antes = DateTime.UtcNow;
 
-        // Act
         await s.Service.CreateAsync(Dto("Nueva Ruta", 4));
 
-        // Assert
         await s.Itinerarios.Received(1).AddAsync(Arg.Is<Itinerario>(i =>
             i.Nombre == "Nueva Ruta" &&
             i.Origen == OrigenItinerario.Automatico &&
@@ -168,7 +195,6 @@ public class ItinerarioCrudServiceTests
     [Fact]
     public async Task UpdateAsync_CuandoExiste_ActualizaTodosLosCampos()
     {
-        // Arrange
         var s = CrearServicio();
         var itinerario = CrearItinerario(1, "Antigua", 1);
 
@@ -178,10 +204,8 @@ public class ItinerarioCrudServiceTests
         s.ItinerarioValidaciones.GetByIdWithValidacionesAsync(1)
             .Returns(Task.FromResult<Itinerario?>(itinerario));
 
-        // Act
         await s.Service.UpdateAsync(1, Dto("Nueva", 7));
 
-        // Assert
         Assert.Equal("Nueva", itinerario.Nombre);
         Assert.Equal(OrigenItinerario.Automatico, itinerario.Origen);
         Assert.Equal(7, itinerario.GuiaID);
@@ -194,16 +218,115 @@ public class ItinerarioCrudServiceTests
     }
 
     [Fact]
+    public async Task UpdateAsync_CuandoExistenVariosJefes_InvalidaRF03DeTodos()
+    {
+        var s = CrearServicio();
+        var itinerario = CrearItinerario(1, "Ruta", 1);
+
+        itinerario.Validaciones =
+        [
+            CrearValidacion(1, 10),
+            CrearValidacion(2, 20),
+            CrearValidacion(3, 10)
+        ];
+
+        s.Itinerarios.GetByIdAsync(1)
+            .Returns(Task.FromResult<Itinerario?>(itinerario));
+
+        s.ItinerarioValidaciones.GetByIdWithValidacionesAsync(1)
+            .Returns(Task.FromResult<Itinerario?>(itinerario));
+
+        await s.Service.UpdateAsync(1, Dto("Ruta modificada", 7));
+
+        await VerificarInvalidacionRF03(s, 10);
+        await VerificarInvalidacionRF03(s, 20);
+
+        await s.Cache.DidNotReceive().RemoveAsync(
+            "reportes:validados:0",
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task UpdateAsync_CuandoNoHayValidaciones_NoInvalidaRF03()
+    {
+        var s = CrearServicio();
+        var itinerario = CrearItinerario(1, "Ruta", 1);
+
+        itinerario.Validaciones = [];
+
+        s.Itinerarios.GetByIdAsync(1)
+            .Returns(Task.FromResult<Itinerario?>(itinerario));
+
+        s.ItinerarioValidaciones.GetByIdWithValidacionesAsync(1)
+            .Returns(Task.FromResult<Itinerario?>(itinerario));
+
+        await s.Service.UpdateAsync(1, Dto("Ruta modificada", 7));
+
+        await s.Cache.DidNotReceive().RemoveAsync(
+            Arg.Any<string>(),
+            Arg.Any<CancellationToken>());
+
+        await s.Validaciones.DidNotReceive()
+            .ObtenerUserNameJefeAsync(Arg.Any<int>());
+    }
+
+    [Fact]
+    public async Task UpdateAsync_CuandoEstabaAprobado_InvalidaRF02()
+    {
+        var s = CrearServicio();
+        var itinerario = CrearItinerario(1, "Ruta", 1);
+
+        itinerario.Validaciones =
+        [
+            CrearValidacion(1, 10, EstadoValidacion.Aprobado)
+        ];
+
+        s.Itinerarios.GetByIdAsync(1)
+            .Returns(Task.FromResult<Itinerario?>(itinerario));
+
+        s.ItinerarioValidaciones.GetByIdWithValidacionesAsync(1)
+            .Returns(Task.FromResult<Itinerario?>(itinerario));
+
+        await s.Service.UpdateAsync(1, Dto("Ruta modificada", 7));
+
+        await s.Cache.Received(1).RemoveAsync(
+            "reportes:actividades-mas-usadas",
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task UpdateAsync_CuandoNoEstabaAprobado_NoInvalidaRF02()
+    {
+        var s = CrearServicio();
+        var itinerario = CrearItinerario(1, "Ruta", 1);
+
+        itinerario.Validaciones =
+        [
+            CrearValidacion(1, 10, EstadoValidacion.RequiereAjustes)
+        ];
+
+        s.Itinerarios.GetByIdAsync(1)
+            .Returns(Task.FromResult<Itinerario?>(itinerario));
+
+        s.ItinerarioValidaciones.GetByIdWithValidacionesAsync(1)
+            .Returns(Task.FromResult<Itinerario?>(itinerario));
+
+        await s.Service.UpdateAsync(1, Dto("Ruta modificada", 7));
+
+        await s.Cache.DidNotReceive().RemoveAsync(
+            "reportes:actividades-mas-usadas",
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task UpdateAsync_CuandoNoExiste_LanzaKeyNotFoundException()
     {
-        // Arrange
         var s = CrearServicio();
 
-        // Act
         var accion = () => s.Service.UpdateAsync(99, Dto());
 
-        // Assert
         var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
+
         Assert.Equal("Itinerario no encontrado.", excepcion.Message);
     }
 
@@ -214,7 +337,6 @@ public class ItinerarioCrudServiceTests
     [Fact]
     public async Task DeleteAsync_CuandoExiste_EliminaElItinerario()
     {
-        // Arrange
         var s = CrearServicio();
         var itinerario = CrearItinerario(1);
 
@@ -224,24 +346,117 @@ public class ItinerarioCrudServiceTests
         s.ItinerarioValidaciones.GetByIdWithValidacionesAsync(1)
             .Returns(Task.FromResult<Itinerario?>(itinerario));
 
-        // Act
         await s.Service.DeleteAsync(1);
 
-        // Assert
         await s.Itinerarios.Received(1).DeleteAsync(itinerario);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_CuandoExistenVariosJefes_InvalidaRF03DeTodos()
+    {
+        var s = CrearServicio();
+        var itinerario = CrearItinerario(1);
+
+        itinerario.Validaciones =
+        [
+            CrearValidacion(1, 10),
+            CrearValidacion(2, 20),
+            CrearValidacion(3, 10)
+        ];
+
+        s.Itinerarios.GetByIdAsync(1)
+            .Returns(Task.FromResult<Itinerario?>(itinerario));
+
+        s.ItinerarioValidaciones.GetByIdWithValidacionesAsync(1)
+            .Returns(Task.FromResult<Itinerario?>(itinerario));
+
+        await s.Service.DeleteAsync(1);
+
+        await VerificarInvalidacionRF03(s, 10);
+        await VerificarInvalidacionRF03(s, 20);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_CuandoNoHayValidaciones_NoInvalidaRF03()
+    {
+        var s = CrearServicio();
+        var itinerario = CrearItinerario(1);
+
+        itinerario.Validaciones = [];
+
+        s.Itinerarios.GetByIdAsync(1)
+            .Returns(Task.FromResult<Itinerario?>(itinerario));
+
+        s.ItinerarioValidaciones.GetByIdWithValidacionesAsync(1)
+            .Returns(Task.FromResult<Itinerario?>(itinerario));
+
+        await s.Service.DeleteAsync(1);
+
+        await s.Cache.DidNotReceive().RemoveAsync(
+            Arg.Any<string>(),
+            Arg.Any<CancellationToken>());
+
+        await s.Validaciones.DidNotReceive()
+            .ObtenerUserNameJefeAsync(Arg.Any<int>());
+    }
+
+    [Fact]
+    public async Task DeleteAsync_CuandoUltimaValidacionEsAprobada_InvalidaRF02()
+    {
+        var s = CrearServicio();
+        var itinerario = CrearItinerario(1);
+
+        itinerario.Validaciones =
+        [
+            CrearValidacion(1, 10, EstadoValidacion.Aprobado)
+        ];
+
+        s.Itinerarios.GetByIdAsync(1)
+            .Returns(Task.FromResult<Itinerario?>(itinerario));
+
+        s.ItinerarioValidaciones.GetByIdWithValidacionesAsync(1)
+            .Returns(Task.FromResult<Itinerario?>(itinerario));
+
+        await s.Service.DeleteAsync(1);
+
+        await s.Cache.Received(1).RemoveAsync(
+            "reportes:actividades-mas-usadas",
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task DeleteAsync_CuandoUltimaValidacionNoEsAprobada_NoInvalidaRF02()
+    {
+        var s = CrearServicio();
+        var itinerario = CrearItinerario(1);
+
+        itinerario.Validaciones =
+        [
+            CrearValidacion(1, 10, EstadoValidacion.RequiereAjustes)
+        ];
+
+        s.Itinerarios.GetByIdAsync(1)
+            .Returns(Task.FromResult<Itinerario?>(itinerario));
+
+        s.ItinerarioValidaciones.GetByIdWithValidacionesAsync(1)
+            .Returns(Task.FromResult<Itinerario?>(itinerario));
+
+        await s.Service.DeleteAsync(1);
+
+        await s.Cache.DidNotReceive().RemoveAsync(
+            "reportes:actividades-mas-usadas",
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
     public async Task DeleteAsync_CuandoNoExiste_LanzaKeyNotFoundException()
     {
-        // Arrange
         var s = CrearServicio();
 
-        // Act
         var accion = () => s.Service.DeleteAsync(99);
 
-        // Assert
         var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
+
         Assert.Equal("Itinerario no encontrado.", excepcion.Message);
     }
 }

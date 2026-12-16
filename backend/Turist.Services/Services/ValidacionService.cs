@@ -42,8 +42,14 @@ public class ValidacionService
 
     /// <inheritdoc/>
     protected override ValidacionResponseDto MapearARespuesta(Validacion validacion) =>
-        new(validacion.ValidacionID, validacion.Estado, validacion.FechaValidacion,
-            validacion.Observaciones, validacion.ItinerarioID, validacion.JefeID);
+        new(
+            validacion.ValidacionID,
+            validacion.Estado,
+            validacion.FechaValidacion,
+            validacion.Observaciones,
+            validacion.ItinerarioID,
+            validacion.JefeID
+        );
 
     /// <inheritdoc/>
     protected override Validacion CrearEntidad(ValidacionCreateDto dto) =>
@@ -57,7 +63,9 @@ public class ValidacionService
         };
 
     /// <inheritdoc/>
-    protected override void AplicarActualizacion(Validacion validacion, ValidacionCreateDto dto)
+    protected override void AplicarActualizacion(
+        Validacion validacion,
+        ValidacionCreateDto dto)
     {
         validacion.Estado = dto.Estado;
         validacion.FechaValidacion = dto.FechaValidacion;
@@ -67,12 +75,62 @@ public class ValidacionService
     }
 
     /// <inheritdoc/>
-    protected override string MensajeNoEncontrado => "Validación no encontrada.";
+    protected override string MensajeNoEncontrado =>
+        "Validación no encontrada.";
+
+    // ==========================================
+    // CRUD e invalidación de RF-03
+    // ==========================================
 
     /// <inheritdoc/>
-    public async Task ValidacionJefeDeOperaciones(int JefeID, ValidacionItinerarioDto dto)
+    public override async Task CreateAsync(ValidacionCreateDto dto)
     {
-        // Obtenemos el itinerario
+        await base.CreateAsync(dto);
+
+        await InvalidarRF03Async(dto.JefeID);
+    }
+
+    /// <inheritdoc/>
+    public override async Task UpdateAsync(int id, ValidacionCreateDto dto)
+    {
+        // Obtenemos el jefe anterior antes de actualizar.
+        var validacion = await ObtenerExistenteAsync(id);
+        var jefeAnterior = validacion.JefeID;
+
+        await base.UpdateAsync(id, dto);
+
+        // Invalidamos al jefe anterior.
+        await InvalidarRF03Async(jefeAnterior);
+
+        // Si cambió el jefe, también invalidamos al nuevo.
+        if (jefeAnterior != dto.JefeID)
+        {
+            await InvalidarRF03Async(dto.JefeID);
+        }
+    }
+
+    /// <inheritdoc/>
+    public override async Task DeleteAsync(int id)
+    {
+        // Obtenemos el jefe antes de eliminar la validación.
+        var validacion = await ObtenerExistenteAsync(id);
+        var jefeId = validacion.JefeID;
+
+        await base.DeleteAsync(id);
+
+        await InvalidarRF03Async(jefeId);
+    }
+
+    // ==========================================
+    // Validación del Jefe de Operaciones
+    // ==========================================
+
+    /// <inheritdoc/>
+    public async Task ValidacionJefeDeOperaciones(
+        int JefeID,
+        ValidacionItinerarioDto dto)
+    {
+        // Obtenemos el itinerario.
         var itinerario = await _itinerarioValidaciones
             .GetByIdWithValidacionesAsync(dto.ItinerarioID);
 
@@ -82,7 +140,7 @@ public class ValidacionService
                 "El itinerario especificado no existe.");
         }
 
-        // Verificamos el estado actual
+        // Verificamos el estado actual.
         var ultimaValidacion = itinerario.Validaciones
             .OrderByDescending(v => v.FechaValidacion)
             .FirstOrDefault();
@@ -95,7 +153,7 @@ public class ValidacionService
                 $"El itinerario ya se encuentra en estado '{ultimaValidacion.Estado}' y no puede ser modificado.");
         }
 
-        // Guardamos la nueva validación
+        // Guardamos la nueva validación.
         var nuevaValidacion = new Validacion
         {
             Estado = dto.Estado,
@@ -107,7 +165,7 @@ public class ValidacionService
 
         await Repository.AddAsync(nuevaValidacion);
 
-        // Quitamos la marca de editado porque el Jefe ya lo revisó
+        // Quitamos la marca de editado porque el Jefe ya lo revisó.
         itinerario.FueEditadoPorGuia = false;
 
         await _ItinerarioRepository.UpdateAsync(itinerario);
@@ -117,7 +175,8 @@ public class ValidacionService
         {
             try
             {
-                await _cache.RemoveAsync("reportes:actividades-mas-usadas");
+                await _cache.RemoveAsync(
+                    "reportes:actividades-mas-usadas");
             }
             catch (RedisException)
             {
@@ -125,21 +184,56 @@ public class ValidacionService
             }
         }
 
-        // Invalidamos la caché del reporte RF-03 por ID.
-        await _cache.RemoveAsync($"reportes:validados:{JefeID}");
+        // RF-03 incluye todos los estados de validación.
+        await InvalidarRF03Async(JefeID);
+    }
 
+    // ==========================================
+    // Invalidación de caché RF-03
+    // ==========================================
 
-        // Obtenemos el UserName del jefe para invalidar la nueva caché de RF03
-        var userName = await _validacionRepository.ObtenerUserNameJefeAsync(JefeID);
-
-        if (!string.IsNullOrWhiteSpace(userName))
+    /// <summary>
+    /// Invalida las variantes del reporte RF-03 correspondientes a un jefe.
+    /// </summary>
+    private async Task InvalidarRF03Async(int jefeId)
+    {
+        // Invalidamos la caché identificada por JefeID.
+        try
         {
-            var claveUsuario = userName.Trim().ToLowerInvariant();
+            await _cache.RemoveAsync(
+                $"reportes:validados:{jefeId}");
+        }
+        catch (RedisException)
+        {
+            // La operación en base de datos ya fue realizada.
+        }
 
+        // Obtenemos el nombre de usuario del jefe.
+        var userName = await _validacionRepository
+            .ObtenerUserNameJefeAsync(jefeId);
+
+        if (string.IsNullOrWhiteSpace(userName))
+        {
+            return;
+        }
+
+        // Invalidamos la caché identificada por UserName.
+        var claveUsuario = userName.Trim().ToLowerInvariant();
+
+        try
+        {
             await _cache.RemoveAsync(
                 $"reportes:validados-usuario:{claveUsuario}");
         }
+        catch (RedisException)
+        {
+            // La operación en base de datos ya fue realizada.
+        }
     }
+
+    // ==========================================
+    // Consultas
+    // ==========================================
 
     /// <inheritdoc/>
     public async Task<IEnumerable<ItinerarioParaValidarDto>>
