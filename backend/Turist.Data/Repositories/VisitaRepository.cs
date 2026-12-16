@@ -27,12 +27,6 @@ public class VisitaRepository : IVisitaRepository
     }
 
     /// <inheritdoc/>
-    public async Task<Visita?> GetByIdAsync(int id)
-    {
-        return await _context.Visitas.FindAsync(id);
-    }
-
-    /// <inheritdoc/>
     public async Task AddAsync(Visita visita)
     {
         await _context.Visitas.AddAsync(visita);
@@ -64,13 +58,21 @@ public class VisitaRepository : IVisitaRepository
 
     /// <inheritdoc/>
     public async Task<IEnumerable<Visita>> GetByTuristaIdAsync(int turistaId)
-{
-    return await _context.Visitas
-        .AsNoTracking()
-        .Where(v => v.TuristaID == turistaId)
-        .OrderByDescending(v => v.Fecha)
-        .ToListAsync();
-}
+    {
+        return await _context.Visitas
+            .AsNoTracking()
+            .Where(v => v.TuristaID == turistaId)
+            .OrderByDescending(v => v.Fecha)
+            .ToListAsync();
+    }
+
+    /// <inheritdoc/>
+    public async Task<Visita?> GetByIdAsync(int id)
+    {
+        return await _context.Visitas
+            .Include(v => v.Valoracion)
+            .FirstOrDefaultAsync(v => v.VisitaID == id);
+    }
 
     /// <inheritdoc/>
     public async Task<IEnumerable<Visita>> GetByGuiaIdAsync(int guiaId)

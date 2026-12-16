@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Caching.Distributed;
+using StackExchange.Redis;
 using Turist.Domain.Interfaces.Repositories;
 using Turist.Domain.Models;
 using Turist.Services.DTOs.Visita;
@@ -15,15 +17,20 @@ public class VisitaService
 {
     private readonly IVisitaRepository _repository;
     private readonly IItinerarioRepository _itinerarioRepository;
+    private readonly IDistributedCache _cache;
 
-    /// <summary>Inicializa una nueva instancia de <see cref="VisitaService"/>.</summary>
-    /// <param name="repository">Repositorio de visitas.</param>
-    /// <param name="itinerarioRepository">Repositorio de itinerarios, para validar la asignación.</param>
-    public VisitaService(IVisitaRepository repository, IItinerarioRepository itinerarioRepository)
+    /// <summary>
+    /// Inicializa una nueva instancia de <see cref="VisitaService"/>.
+    /// </summary>
+    public VisitaService(
+        IVisitaRepository repository,
+        IItinerarioRepository itinerarioRepository,
+        IDistributedCache cache)
         : base(repository)
     {
         _repository = repository;
         _itinerarioRepository = itinerarioRepository;
+        _cache = cache;
     }
 
     /// <inheritdoc/>
@@ -56,32 +63,61 @@ public class VisitaService
     protected override string MensajeNoEncontrado => "Visita no encontrada.";
 
     /// <inheritdoc/>
+    public override async Task UpdateAsync(int id, VisitaCreateDto dto)
+    {
+        var visita = await ObtenerExistenteAsync(id);
+        var tieneValoracion = visita.Valoracion is not null;
 
-    public async Task RegistrarVisitaAsync(RegistrarVisitaDto dto, int turistaId, int? guiaId = null)
+        await base.UpdateAsync(id, dto);
+
+        if (tieneValoracion)
+            await InvalidarCacheRF04Async();
+    }
+
+    /// <inheritdoc/>
+    public override async Task DeleteAsync(int id)
+    {
+        var visita = await ObtenerExistenteAsync(id);
+        var tieneValoracion = visita.Valoracion is not null;
+
+        await base.DeleteAsync(id);
+
+        if (tieneValoracion)
+            await InvalidarCacheRF04Async();
+    }
+
+    /// <summary>
+    /// Registra una visita validando la asignación del turista y los permisos del guía.
+    /// </summary>
+    public async Task RegistrarVisitaAsync(
+        RegistrarVisitaDto dto,
+        int turistaId,
+        int? guiaId = null)
     {
         var itinerario = await _itinerarioRepository.GetByIdAsync(dto.ItinerarioID);
 
         if (itinerario == null)
             throw new EntidadNoEncontradaException("Itinerario no encontrado.");
 
-        //si registra un guía el itinerario tiene que ser suyo
         if (guiaId.HasValue && itinerario.GuiaID != guiaId.Value)
-            throw new NoAutorizadoException("No puedes registrar visitas en itinerarios de otro guía.");
+            throw new NoAutorizadoException(
+                "No puedes registrar visitas en itinerarios de otro guía.");
 
         var turistaAsignado = await _itinerarioRepository
             .IsTuristaAssignedAsync(dto.ItinerarioID, turistaId);
 
         if (!turistaAsignado)
-            throw new ReglaDeNegocioException("El turista no está asignado a este itinerario.");
+            throw new ReglaDeNegocioException(
+                "El turista no está asignado a este itinerario.");
 
         var yaVisitado = await _repository.ExisteVisitaAsync(
             dto.ItinerarioID,
             turistaId,
-            dto.ParadaID
-        );
+            dto.ParadaID);
 
         if (yaVisitado)
-            throw new ReglaDeNegocioException("El turista ya ha registrado una visita para esta parada en este itinerario.");
+            throw new ReglaDeNegocioException(
+                "El turista ya ha registrado una visita para esta parada en este itinerario.");
 
         var visita = new Visita
         {
@@ -107,5 +143,21 @@ public class VisitaService
     {
         var visitas = await _repository.GetByGuiaIdAsync(guiaId);
         return visitas.Select(MapearARespuesta);
+    }
+
+    /// <summary>
+    /// Invalida la caché del reporte RF-04.
+    /// </summary>
+    private async Task InvalidarCacheRF04Async()
+    {
+        try
+        {
+            await _cache.RemoveAsync("satisfaccion-esfuerzo");
+        }
+        catch (RedisException)
+        {
+            // La operación en la base de datos ya fue completada.
+            // La caché expirará según su política de expiración.
+        }
     }
 }

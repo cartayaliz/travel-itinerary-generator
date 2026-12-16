@@ -4,6 +4,7 @@ using Turist.Domain.Interfaces.Repositories;
 using Turist.Domain.Models;
 using Turist.Services.DTOs.Valoracion;
 using Turist.Services.Services;
+using Microsoft.Extensions.Caching.Distributed;
 using Xunit;
 
 using Turist.Services.Exceptions;
@@ -47,7 +48,16 @@ public class ValoracionServiceTests
         var valoraciones = Substitute.For<IValoracionRepository>();
         var visitas = Substitute.For<IVisitaRepository>();
         var itinerarios = Substitute.For<IItinerarioRepository>();
-        return (valoraciones, visitas, itinerarios, new ValoracionService(valoraciones, visitas, itinerarios));
+        var cache = Substitute.For<IDistributedCache>();
+
+        var service = new ValoracionService(
+            valoraciones,
+            visitas,
+            itinerarios,
+            cache
+        );
+
+        return (valoraciones, visitas, itinerarios, service);
     }
 
     [Fact]

@@ -4,7 +4,9 @@ using Turist.Domain.Interfaces.Repositories;
 using Turist.Domain.Models;
 using Turist.Services.DTOs.Visita;
 using Turist.Services.Services;
+using Microsoft.Extensions.Caching.Distributed;
 using Xunit;
+using System.Threading;
 
 using Turist.Services.Exceptions;
 
@@ -32,7 +34,15 @@ public class VisitaServiceTests
     {
         var visitas = Substitute.For<IVisitaRepository>();
         var itinerarios = Substitute.For<IItinerarioRepository>();
-        return (visitas, itinerarios, new VisitaService(visitas, itinerarios));
+        var cache = Substitute.For<IDistributedCache>();
+
+        var service = new VisitaService(
+            visitas,
+            itinerarios,
+            cache
+        );
+
+        return (visitas, itinerarios, service);
     }
 
     [Fact]
@@ -341,5 +351,72 @@ public class VisitaServiceTests
             v.TuristaID == 7 &&
             v.ParadaID == 9 &&
             v.Estado == EstadoVisita.Completada));
+    }
+
+    private static (IVisitaRepository visitas, IItinerarioRepository itinerarios, IDistributedCache cache, VisitaService service) CrearServicioConCache()
+    {
+        var visitas = Substitute.For<IVisitaRepository>();
+        var itinerarios = Substitute.For<IItinerarioRepository>();
+        var cache = Substitute.For<IDistributedCache>();
+
+        var service = new VisitaService(visitas, itinerarios, cache);
+
+        return (visitas, itinerarios, cache, service);
+    }
+    [Fact]
+    public async Task UpdateAsync_CuandoLaVisitaTieneValoracion_InvalidaCacheRF04()
+    {
+        var (visitas, _, cache, service) = CrearServicioConCache();
+
+        var existente = CrearVisita();
+        existente.Valoracion = new Valoracion();
+
+        visitas.GetByIdAsync(1).Returns(existente);
+
+        await service.UpdateAsync(
+            1,
+            new VisitaCreateDto(
+                DateTime.UtcNow,
+                EstadoVisita.Completada,
+                1, 10, 5));
+
+        await cache.Received(1).RemoveAsync(
+            "satisfaccion-esfuerzo",
+            Arg.Any<CancellationToken>());
+    }
+    [Fact]
+    public async Task DeleteAsync_CuandoLaVisitaTieneValoracion_InvalidaCacheRF04()
+    {
+        var (visitas, _, cache, service) = CrearServicioConCache();
+
+        var existente = CrearVisita();
+        existente.Valoracion = new Valoracion();
+
+        visitas.GetByIdAsync(1).Returns(existente);
+
+        await service.DeleteAsync(1);
+
+        await cache.Received(1).RemoveAsync(
+            "satisfaccion-esfuerzo",
+            Arg.Any<CancellationToken>());
+    }
+    [Fact]
+    public async Task UpdateAsync_CuandoLaVisitaNoTieneValoracion_NoInvalidaCacheRF04()
+    {
+        var (visitas, _, cache, service) = CrearServicioConCache();
+
+        var existente = CrearVisita();
+        visitas.GetByIdAsync(1).Returns(existente);
+
+        await service.UpdateAsync(
+            1,
+            new VisitaCreateDto(
+                DateTime.UtcNow,
+                EstadoVisita.Completada,
+                1, 10, 5));
+
+        await cache.DidNotReceive().RemoveAsync(
+            "satisfaccion-esfuerzo",
+            Arg.Any<CancellationToken>());
     }
 }
