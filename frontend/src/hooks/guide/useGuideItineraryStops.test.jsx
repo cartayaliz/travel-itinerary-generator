@@ -85,13 +85,13 @@ describe("useGuideItineraryStops", () => {
 
     let ok;
     await act(async () => {
-      ok = await result.current.markStopAsVisited(2, 7);
+      ok = await result.current.markStopAsVisited(2, "turista7");
     });
 
     expect(ok).toBe(true);
     expect(registrarVisita).toHaveBeenCalledWith({
       itinerarioID: 5,
-      turistaID: 7,
+      userName: "turista7",
       paradaID: 2,
     });
     expect(result.current.visits).toEqual([{ visitaID: 9 }]);
@@ -108,7 +108,7 @@ describe("useGuideItineraryStops", () => {
 
     let ok;
     await act(async () => {
-      ok = await result.current.markStopAsVisited(0, 7);
+      ok = await result.current.markStopAsVisited(0, "turista7");
     });
 
     expect(ok).toBe(false);
@@ -118,11 +118,11 @@ describe("useGuideItineraryStops", () => {
     expect(registrarVisita).not.toHaveBeenCalled();
 
     await act(async () => {
-      ok = await result.current.markStopAsVisited(2, 0);
+      ok = await result.current.markStopAsVisited(2, "");
     });
 
     expect(ok).toBe(false);
-    expect(result.current.error).toBe("Indica el ID del turista.");
+    expect(result.current.error).toBe("Indica el nombre de usuario del turista.");
     expect(registrarVisita).not.toHaveBeenCalled();
   });
 
@@ -131,7 +131,7 @@ describe("useGuideItineraryStops", () => {
 
     let ok;
     await act(async () => {
-      ok = await result.current.markStopAsVisited(2, 7);
+      ok = await result.current.markStopAsVisited(2, "turista7");
     });
 
     expect(ok).toBe(false);
@@ -149,7 +149,7 @@ describe("useGuideItineraryStops", () => {
 
     let ok;
     await act(async () => {
-      ok = await result.current.markStopAsVisited(2, 7);
+      ok = await result.current.markStopAsVisited(2, "turista7");
     });
 
     expect(ok).toBe(false);

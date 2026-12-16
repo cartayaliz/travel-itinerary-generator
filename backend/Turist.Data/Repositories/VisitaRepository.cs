@@ -23,7 +23,19 @@ public class VisitaRepository : IVisitaRepository
     /// <inheritdoc/>
     public async Task<IEnumerable<Visita>> GetAllAsync()
     {
-        return await _context.Visitas.ToListAsync();
+        return await _context.Visitas
+            .Include(v => v.Turista)
+            .Include(v => v.Itinerario)
+            .ToListAsync();
+    }
+
+    /// <inheritdoc/>
+    public async Task<Visita?> GetByIdAsync(int id)
+    {
+        return await _context.Visitas
+            .Include(v => v.Turista)
+            .Include(v => v.Itinerario)
+            .FirstOrDefaultAsync(v => v.VisitaID == id);
     }
 
     /// <inheritdoc/>
@@ -61,6 +73,8 @@ public class VisitaRepository : IVisitaRepository
     {
         return await _context.Visitas
             .AsNoTracking()
+            .Include(v => v.Turista)
+            .Include(v => v.Itinerario)
             .Where(v => v.TuristaID == turistaId)
             .OrderByDescending(v => v.Fecha)
             .ToListAsync();
@@ -79,6 +93,7 @@ public class VisitaRepository : IVisitaRepository
     {
         return await _context.Visitas
             .AsNoTracking()
+            .Include(v => v.Turista)
             .Include(v => v.Itinerario)
             .Where(v => v.Itinerario.GuiaID == guiaId)
             .OrderByDescending(v => v.Fecha)

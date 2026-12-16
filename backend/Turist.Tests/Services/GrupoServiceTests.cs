@@ -53,6 +53,7 @@ public class GrupoServiceTests
 
         await service.ReemplazarMiembrosAsync(3, [4, 5]);
 
-        await membresia.Received(1).ReemplazarMiembrosAsync(3, Arg.Is<List<int>>(ids => ids.SequenceEqual(new[] { 4, 5 })));
+        await membresia.Received(1).ReemplazarMiembrosAsync(3, Arg.Is<List<int>>(ids =>
+            ids.SequenceEqual(new List<int> { 4, 5 })));
     }
 }

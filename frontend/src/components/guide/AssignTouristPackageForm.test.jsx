@@ -107,7 +107,7 @@ describe("AssignTouristPackageForm", () => {
 
     render(<AssignTouristPackageForm />);
     await cargarListados();
-    await user.selectOptions(screen.getByLabelText("Tourist"), "5");
+    await user.selectOptions(screen.getByLabelText("Tourist"), "ana");
     await user.click(screen.getByRole("button", { name: "Assign Packages" }));
 
     expect(
@@ -126,7 +126,7 @@ describe("AssignTouristPackageForm", () => {
 
     render(<AssignTouristPackageForm onAssigned={onAssigned} />);
     await cargarListados();
-    await user.selectOptions(screen.getByLabelText("Tourist"), "5");
+    await user.selectOptions(screen.getByLabelText("Tourist"), "ana");
     await user.click(
       screen.getByRole("checkbox", { name: /City Tour Colonial/ })
     );
@@ -136,12 +136,15 @@ describe("AssignTouristPackageForm", () => {
     await user.click(screen.getByRole("button", { name: "Assign Packages" }));
 
     await waitFor(() =>
-      expect(assignPackagesToTourist).toHaveBeenCalledWith(5, [
+      expect(assignPackagesToTourist).toHaveBeenCalledWith("ana", [
         { PaqueteID: 3 },
         { PaqueteID: 1 },
       ])
     );
-    expect(onAssigned).toHaveBeenCalledWith({ touristId: 5, packageIds: [3, 1] });
+    expect(onAssigned).toHaveBeenCalledWith({
+      touristUserName: "ana",
+      packageIds: [3, 1],
+    });
     await waitFor(() =>
       expect(
         screen.getByRole("checkbox", { name: /City Tour Colonial/ })
@@ -160,7 +163,7 @@ describe("AssignTouristPackageForm", () => {
 
     render(<AssignTouristPackageForm onAssigned={onAssigned} />);
     await cargarListados();
-    await user.selectOptions(screen.getByLabelText("Tourist"), "5");
+    await user.selectOptions(screen.getByLabelText("Tourist"), "ana");
     await user.click(
       screen.getByRole("checkbox", { name: /City Tour Colonial/ })
     );

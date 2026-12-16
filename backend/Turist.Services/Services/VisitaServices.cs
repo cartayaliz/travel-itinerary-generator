@@ -31,12 +31,13 @@ public class VisitaService
         _repository = repository;
         _itinerarioRepository = itinerarioRepository;
         _cache = cache;
+        _turistaRepository = turistaRepository;
     }
 
     /// <inheritdoc/>
     protected override VisitaResponseDto MapearARespuesta(Visita visita) =>
         new(visita.VisitaID, visita.Fecha, visita.Estado,
-            visita.ItinerarioID, visita.TuristaID, visita.ParadaID);
+            visita.ItinerarioID, visita.Turista.UserName, visita.ParadaID);
 
     /// <inheritdoc/>
     protected override Visita CrearEntidad(VisitaCreateDto dto) =>
@@ -105,6 +106,7 @@ public class VisitaService
         RegistrarVisitaDto dto,
         int turistaId,
         int? guiaId = null)
+    public async Task RegistrarVisitaAsync(RegistrarVisitaDto dto, int? guiaId = null)
     {
         var itinerario = await _itinerarioRepository.GetByIdAsync(dto.ItinerarioID);
 
@@ -114,6 +116,12 @@ public class VisitaService
         if (guiaId.HasValue && itinerario.GuiaID != guiaId.Value)
             throw new NoAutorizadoException(
                 "No puedes registrar visitas en itinerarios de otro guía.");
+
+        var turista = await _turistaRepository.GetByUserNameAsync(dto.UserName);
+        if (turista == null)
+            throw new EntidadNoEncontradaException($"No se encontró el turista con nombre de usuario '{dto.UserName}'.");
+
+        var turistaId = turista.UsuarioID;
 
         var turistaAsignado = await _itinerarioRepository
             .IsTuristaAssignedAsync(dto.ItinerarioID, turistaId);

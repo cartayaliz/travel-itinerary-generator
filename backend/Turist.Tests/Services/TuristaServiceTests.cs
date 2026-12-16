@@ -224,6 +224,7 @@ public class TuristaServiceTests
     {
         // Arrange
         var (turistas, guias, service) = CrearServicio();
+        turistas.GetByIdAsync(10).Returns(Task.FromResult<Usuario?>(CrearTurista(10)));
         guias.ObtenerIdsAutorizadosParaGuiaAsync(3, Arg.Any<List<int>>())
             .Returns(Task.FromResult(new List<int> { 1 }));
 
@@ -244,6 +245,7 @@ public class TuristaServiceTests
     {
         // Arrange
         var (turistas, guias, service) = CrearServicio();
+        turistas.GetByIdAsync(10).Returns(Task.FromResult<Usuario?>(CrearTurista(10)));
         guias.ObtenerIdsAutorizadosParaGuiaAsync(3, Arg.Any<List<int>>())
             .Returns(Task.FromResult(new List<int> { 1, 2 }));
 

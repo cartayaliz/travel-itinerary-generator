@@ -205,6 +205,15 @@ public class ItinerarioRepository
             .AnyAsync(it => it.ItinerarioID == itinerarioId && it.TuristaID == turistaId);
     }
 
+    /// <inheritdoc/>
+    public async Task<IEnumerable<Turista>> GetTuristasAsignadosAsync(int itinerarioId)
+    {
+        return await _context.Itinerario_Turistas
+            .Where(it => it.ItinerarioID == itinerarioId)
+            .Include(it => it.Turista)
+            .Select(it => it.Turista!)
+            .ToListAsync();
+    }
     //========
     //Obtiene el itinerario con sus validaciones
     //=========

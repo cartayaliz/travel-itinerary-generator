@@ -28,4 +28,11 @@ public interface IItinerarioRepository : ICrudRepository<Itinerario>
     /// <param name="guiaId">Identificador del guía.</param>
     /// <returns>Itinerarios del guía; vacía si no tiene ninguno.</returns>
     Task<IEnumerable<Itinerario>> GetByGuiaIdAsync(int guiaId);
+
+    /// <summary>
+    /// Obtiene los turistas asignados a un itinerario.
+    /// </summary>
+    /// <param name="itinerarioId">Identificador del itinerario.</param>
+    /// <returns>Lista de turistas asignados.</returns>
+    Task<IEnumerable<Turista>> GetTuristasAsignadosAsync(int itinerarioId);
 }

@@ -145,14 +145,14 @@ public class VisitasController : ControllerBase
         {
             if (User.IsInRole("GuiaTuristico"))
             {
-                if (dto.TuristaID <= 0)
-                    throw new ReglaDeNegocioException("Debes indicar un TuristaID válido.");
+                if (string.IsNullOrWhiteSpace(dto.UserName))
+                    throw new ReglaDeNegocioException("Debes indicar un nombre de usuario válido.");
 
-                await _service.RegistrarVisitaAsync(dto, dto.TuristaID, ObtenerGuiaId());
+                await _service.RegistrarVisitaAsync(dto, ObtenerGuiaId());
             }
             else
             {
-                await _service.RegistrarVisitaAsync(dto, ObtenerTuristaId());
+                await _service.RegistrarVisitaAsync(dto);
             }
 
             return Ok(new { mensaje = "Visita registrada exitosamente" });

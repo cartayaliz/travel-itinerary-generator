@@ -316,6 +316,21 @@ export async function desasignarTuristasPorUserName(itinerarioId, userNames) {
 }
 
 /**
+ * Obtiene los turistas asignados a un itinerario con sus datos (incluyendo username).
+ *
+ * @param {number} itinerarioId - Identificador del itinerario.
+ * @returns {Promise<Array<Object>>} Lista de turistas asignados.
+ */
+export async function obtenerTuristasAsignados(itinerarioId) {
+  const id = normalizarIdPositivo(
+    itinerarioId,
+    "El identificador del itinerario no es válido."
+  );
+
+  return apiFetch(`/Itinerarios/${id}/turistas`);
+}
+
+/**
  * Cancela una parada de un itinerario y busca una alternativa en el grafo.
  */
 export async function cancelarParadaDeItinerario(data) {
