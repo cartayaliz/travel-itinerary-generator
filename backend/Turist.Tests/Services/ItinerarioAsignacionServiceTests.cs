@@ -6,6 +6,8 @@ using Turist.Services.Interfaces.Itinerarios;
 using Turist.Services.Services.Itinerarios;
 using Xunit;
 using static Turist.Tests.Common.ItinerarioTestData;
+using Microsoft.Extensions.Caching.Distributed;
+using Turist.Domain.Enums;
 
 using Turist.Services.Exceptions;
 
@@ -20,6 +22,8 @@ public class ItinerarioAsignacionServiceTests
         IItinerarioRepository Itinerarios,
         IItinerarioAsignacionRepository Asignaciones,
         IGuiaRepository Guias,
+        IItinerarioValidacionRepository ItinerarioValidaciones,
+        IDistributedCache Cache,
         ItinerarioAsignacionService Service);
 
     private static Servicio CrearServicio()
@@ -27,12 +31,24 @@ public class ItinerarioAsignacionServiceTests
         var itinerarios = Substitute.For<IItinerarioRepository>();
         var asignaciones = Substitute.For<IItinerarioAsignacionRepository>();
         var guias = Substitute.For<IGuiaRepository>();
+        var itinerarioValidaciones =
+            Substitute.For<IItinerarioValidacionRepository>();
+        var cache = Substitute.For<IDistributedCache>();
+
+        var service = new ItinerarioAsignacionService(
+            itinerarios,
+            asignaciones,
+            guias,
+            itinerarioValidaciones,
+            cache);
 
         return new Servicio(
             itinerarios,
             asignaciones,
             guias,
-            new ItinerarioAsignacionService(itinerarios, asignaciones, guias));
+            itinerarioValidaciones,
+            cache,
+            service);
     }
 
     // ==========================================
@@ -58,7 +74,7 @@ public class ItinerarioAsignacionServiceTests
     {
         // Arrange
         var s = CrearServicio();
-        s.Itinerarios.GetByIdAsync(1).Returns(Task.FromResult<Itinerario?>(CrearItinerario(1)));
+        s.ItinerarioValidaciones.GetByIdWithValidacionesAsync(1).Returns(Task.FromResult<Itinerario?>(CrearItinerario(1)));
 
         // Act
         var accion = () => s.Service.AsignarParadasAsync(1, [new(1, 1), new(2, 1)]);
@@ -73,7 +89,7 @@ public class ItinerarioAsignacionServiceTests
     {
         // Arrange
         var s = CrearServicio();
-        s.Itinerarios.GetByIdAsync(1).Returns(Task.FromResult<Itinerario?>(CrearItinerario(1)));
+        s.ItinerarioValidaciones.GetByIdWithValidacionesAsync(1).Returns(Task.FromResult<Itinerario?>(CrearItinerario(1)));
 
         // Act
         var accion = () => s.Service.AsignarParadasAsync(1, [new(5, 1), new(5, 2)]);
@@ -88,17 +104,21 @@ public class ItinerarioAsignacionServiceTests
     {
         // Arrange
         var s = CrearServicio();
-        s.Itinerarios.GetByIdAsync(1).Returns(Task.FromResult<Itinerario?>(CrearItinerario(1)));
+        s.ItinerarioValidaciones.GetByIdWithValidacionesAsync(1).Returns(Task.FromResult<Itinerario?>(CrearItinerario(1)));
 
         // Act
         await s.Service.AsignarParadasAsync(1, [new(7, 1), new(8, 2)]);
 
         // Assert
-        await s.Asignaciones.Received(1).LimpiarParadasAsync(1);
-        await s.Asignaciones.Received(1).AsignarParadasAsync(Arg.Is<List<Itinerario_Parada>>(lista =>
+        await s.Asignaciones.Received(1).ReemplazarParadasAsync(1,
+        Arg.Is<List<Itinerario_Parada>>(lista =>
             lista.Count == 2 &&
-            lista[0].ItinerarioID == 1 && lista[0].ParadaID == 7 && lista[0].Orden == 1 &&
-            lista[1].ParadaID == 8 && lista[1].Orden == 2));
+            lista[0].ItinerarioID == 1 &&
+            lista[0].ParadaID == 7 &&
+            lista[0].Orden == 1 &&
+            lista[1].ItinerarioID == 1 &&
+            lista[1].ParadaID == 8 &&
+            lista[1].Orden == 2));
     }
 
     // ==========================================

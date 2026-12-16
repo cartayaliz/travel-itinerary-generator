@@ -81,6 +81,22 @@ public class ItinerarioRepository
         await _context.Itinerario_Paradas.AddRangeAsync(paradas);
         await _context.SaveChangesAsync();
     }
+
+    /// <inheritdoc/>
+    public async Task ReemplazarParadasAsync(
+        int itinerarioId,
+        List<Itinerario_Parada> paradas)
+    {
+        var paradasExistentes = await _context.Itinerario_Paradas
+            .Where(ip => ip.ItinerarioID == itinerarioId)
+            .ToListAsync();
+
+        _context.Itinerario_Paradas.RemoveRange(paradasExistentes);
+
+        await _context.Itinerario_Paradas.AddRangeAsync(paradas);
+
+        await _context.SaveChangesAsync();
+    }
     //================
     //Asignar paquetes
     //================

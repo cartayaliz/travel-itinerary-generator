@@ -26,6 +26,13 @@ public interface IItinerarioAsignacionRepository
     Task AsignarParadasAsync(List<Itinerario_Parada> paradas);
 
     /// <summary>
+    /// Reemplaza todas las paradas de un itinerario en una única operación.
+    /// </summary>
+    /// <param name="itinerarioId">Identificador del itinerario.</param>
+    /// <param name="paradas">Nuevas relaciones itinerario-parada.</param>
+    Task ReemplazarParadasAsync(int itinerarioId, List<Itinerario_Parada> paradas);
+
+    /// <summary>
     /// Elimina todas las relaciones entre un itinerario y sus paquetes.
     /// </summary>
     /// <param name="itinerarioId">Identificador del itinerario.</param>

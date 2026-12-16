@@ -5,6 +5,7 @@ using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
 using Turist.Domain.Enums;
 using Microsoft.Extensions.Caching.Distributed;
+using StackExchange.Redis;
 
 namespace Turist.Services.Services;
 
@@ -111,8 +112,22 @@ public class ValidacionService
 
         await _ItinerarioRepository.UpdateAsync(itinerario);
 
-        // Invalidamos la caché del reporte por ID
+        // Invalidamos RF-02 únicamente cuando el itinerario es aprobado.
+        if (dto.Estado == EstadoValidacion.Aprobado)
+        {
+            try
+            {
+                await _cache.RemoveAsync("reportes:actividades-mas-usadas");
+            }
+            catch (RedisException)
+            {
+                // Redis no está disponible, pero la validación ya fue guardada.
+            }
+        }
+
+        // Invalidamos la caché del reporte RF-03 por ID.
         await _cache.RemoveAsync($"reportes:validados:{JefeID}");
+
 
         // Obtenemos el UserName del jefe para invalidar la nueva caché de RF03
         var userName = await _validacionRepository.ObtenerUserNameJefeAsync(JefeID);

@@ -3,6 +3,9 @@ using Turist.Domain.Models;
 using Turist.Services.DTOs.Itinerario;
 using Turist.Services.Exceptions;
 using Turist.Services.Interfaces.Itinerarios;
+using Microsoft.Extensions.Caching.Distributed;
+using StackExchange.Redis;
+using Turist.Domain.Enums;
 
 namespace Turist.Services.Services.Itinerarios;
 
@@ -16,29 +19,43 @@ public class ItinerarioAsignacionService : IItinerarioAsignacionService
     private readonly IItinerarioAsignacionRepository _asignaciones;
     private readonly IGuiaRepository _guiaRepository;
 
+    private readonly IItinerarioValidacionRepository _itinerarioValidaciones;
+    private readonly IDistributedCache _cache;
+
     /// <summary>Inicializa una nueva instancia de <see cref="ItinerarioAsignacionService"/>.</summary>
     /// <param name="repository">Repositorio de itinerarios, para validar la existencia.</param>
     /// <param name="asignaciones">Repositorio de las relaciones N:M del itinerario (ISP).</param>
     /// <param name="guiaRepository">Repositorio de guías, para validar la autorización por paquete.</param>
+    /// <param name="itinerarioValidaciones"> Repositorio de itinerarios que permite consultar sus validaciones.</param>
+    /// <param name="cache"> Caché distribuida utilizada para invalidar el reporte RF-02.</param>
     public ItinerarioAsignacionService(
         IItinerarioRepository repository,
         IItinerarioAsignacionRepository asignaciones,
-        IGuiaRepository guiaRepository)
+        IGuiaRepository guiaRepository,
+        IItinerarioValidacionRepository itinerarioValidaciones,
+        IDistributedCache cache)
     {
         _repository = repository;
         _asignaciones = asignaciones;
         _guiaRepository = guiaRepository;
+        _itinerarioValidaciones = itinerarioValidaciones;
+        _cache = cache;
     }
 
     /// <inheritdoc/>
-    public async Task AsignarParadasAsync(int itinerarioId, List<AsignarParadaAItinerarioDto> paradas)
+    public async Task AsignarParadasAsync(
+        int itinerarioId,
+        List<AsignarParadaAItinerarioDto> paradas)
     {
-        var itinerario = await _repository.GetByIdAsync(itinerarioId)
-            ?? throw new EntidadNoEncontradaException($"No se encontró el itinerario con ID {itinerarioId}.");
+        var itinerario = await _itinerarioValidaciones
+            .GetByIdWithValidacionesAsync(itinerarioId)
+            ?? throw new EntidadNoEncontradaException(
+                $"No se encontró el itinerario con ID {itinerarioId}.");
 
         if (paradas.GroupBy(p => p.Orden).Any(g => g.Count() > 1))
         {
-            throw new ReglaDeNegocioException("No se puede asignar el mismo número de orden a dos paradas.");
+            throw new ReglaDeNegocioException(
+                "No se puede asignar el mismo número de orden a dos paradas.");
         }
 
         var paradasDuplicadas = paradas
@@ -49,10 +66,9 @@ public class ItinerarioAsignacionService : IItinerarioAsignacionService
 
         if (paradasDuplicadas.Any())
         {
-            throw new ReglaDeNegocioException($"El itinerario no puede tener la misma parada asignada 2 veces. ParadaID(s) duplicado(s): {string.Join(", ", paradasDuplicadas)}");
+            throw new ReglaDeNegocioException(
+                $"El itinerario no puede tener la misma parada asignada 2 veces. ParadaID(s) duplicado(s): {string.Join(", ", paradasDuplicadas)}");
         }
-
-        await _asignaciones.LimpiarParadasAsync(itinerarioId);
 
         var lista = paradas.Select(p => new Itinerario_Parada
         {
@@ -61,7 +77,28 @@ public class ItinerarioAsignacionService : IItinerarioAsignacionService
             Orden = p.Orden
         }).ToList();
 
-        await _asignaciones.AsignarParadasAsync(lista);
+        // Reemplazamos las paradas en una sola operación.
+        await _asignaciones.ReemplazarParadasAsync(itinerarioId, lista);
+
+        // Identificamos la última validación del itinerario.
+        var ultimaValidacion = itinerario.Validaciones
+            .OrderByDescending(v => v.FechaValidacion)
+            .ThenByDescending(v => v.ValidacionID)
+            .FirstOrDefault();
+
+        // Si el itinerario está aprobado, invalidamos RF-02.
+        if (ultimaValidacion?.Estado == EstadoValidacion.Aprobado)
+        {
+            try
+            {
+                await _cache.RemoveAsync(
+                    "reportes:actividades-mas-usadas");
+            }
+            catch (RedisException)
+            {
+                // La modificación de las paradas ya fue guardada.
+            }
+        }
     }
 
     /// <inheritdoc/>
