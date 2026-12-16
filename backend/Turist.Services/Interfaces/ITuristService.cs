@@ -1,4 +1,5 @@
 using Turist.Services.DTOs.Usuario.Turista;
+using Turist.Services.Exceptions;
 
 namespace Turist.Services.Interfaces;
 
@@ -7,6 +8,14 @@ namespace Turist.Services.Interfaces;
 /// </summary>
 public interface ITuristaService : ICrudService<TuristaResponseDto, TuristaCreateDto>
 {
+    /// <summary>
+    /// Obtiene el perfil del turista autenticado, con su grupo de viaje.
+    /// </summary>
+    /// <param name="turistaId">Identificador del turista autenticado.</param>
+    /// <returns>Perfil del turista; el grupo puede ser nulo.</returns>
+    /// <exception cref="EntidadNoEncontradaException">Si el usuario no es un turista o no existe.</exception>
+    Task<TuristaPerfilDto> GetPerfilAsync(int turistaId);
+
     /// <summary>
     /// Asigna paquetes a un turista, validando la autorización del guía.
     /// </summary>
@@ -17,4 +26,6 @@ public interface ITuristaService : ICrudService<TuristaResponseDto, TuristaCreat
         int turistaId,
         List<AsignarPaqueteATuristaDto> paquetes,
         int guiaId);
+
+    Task<int> ObtenerIdPorUserNameAsync(string userName);
 }

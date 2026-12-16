@@ -64,7 +64,7 @@ describe("buildItineraryUpdateDto", () => {
   });
 
   it("usa los campos PascalCase y el guía de la sesión", () => {
-    localStorage.setItem("usuarioID", "9");
+    sessionStorage.setItem("usuarioID", "9");
 
     const dto = buildItineraryUpdateDto({
       Nombre: "Ruta Pascal",

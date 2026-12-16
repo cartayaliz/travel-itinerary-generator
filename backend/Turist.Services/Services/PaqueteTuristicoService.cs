@@ -4,7 +4,6 @@ using Turist.Domain.Interfaces.Repositories;
 using Turist.Domain.Models;
 using Turist.Services.DTOs.Paquete;
 using Turist.Services.Interfaces;
-
 namespace Turist.Services.Services;
 
 /// <summary>
@@ -105,4 +104,3 @@ public class PaqueteTuristicoService
         }
     }
 }
-

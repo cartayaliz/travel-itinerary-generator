@@ -32,6 +32,32 @@ public class TuristasController : ControllerBase
         return Ok(new { mensaje = "Turista creado" });
     }
     /// <summary>
+    /// Obtiene todos los turistas registrados (nombre, usuario y grupo).
+    /// </summary>
+    /// <returns>Lista de turistas; 403 si el rol no está autorizado.</returns>
+    [Authorize(Roles = "GuiaTuristico,JefeOperaciones")]
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<TuristaResponseDto>>> GetAll()
+    {
+        return Ok(await _service.GetAllAsync());
+    }
+    /// <summary>
+    /// Obtiene el perfil del turista autenticado con su grupo de viaje.
+    /// </summary>
+    /// <returns>Perfil del turista; 401 si no se puede identificar al turista.</returns>
+    [Authorize(Roles = "Turista")]
+    [HttpGet("perfil")]
+    public async Task<ActionResult<TuristaPerfilDto>> GetPerfil()
+    {
+        var usuarioIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(usuarioIdClaim, out var turistaId) || turistaId <= 0)
+        {
+            return Unauthorized(new { mensaje = "No se pudo identificar al turista autenticado." });
+        }
+
+        return Ok(await _service.GetPerfilAsync(turistaId));
+    }
+    /// <summary>
     /// Asigna paquetes a un turista, validando que el guía autenticado esté autorizado.
     /// </summary>
     /// <param name="id">Identificador del recurso.</param>
@@ -50,4 +76,5 @@ public class TuristasController : ControllerBase
     await _service.AsignarPaquetesAsync(id, dto, guiaId);
     return Ok(new { mensaje = "Paquetes asignados" });
 }
+
 }

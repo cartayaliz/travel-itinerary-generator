@@ -18,4 +18,5 @@ public interface IPaqueteTuristicoRepository : ICrudRepository<PaqueteTuristico>
     /// </summary>
     /// <param name="categorias">Relaciones paquete–categoría a persistir.</param>
     Task AsignarCategoriasAsync(List<Paquete_Categoria> categorias);
+
 }

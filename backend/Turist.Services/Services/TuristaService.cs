@@ -45,17 +45,65 @@ public class TuristaService : ITuristaService
     }
 
     /// <inheritdoc/>
+    public async Task<TuristaPerfilDto> GetPerfilAsync(int turistaId)
+    {
+        var usuario = await _repository.GetByIdWithGroupMembersAsync(turistaId);
+
+        if (usuario is not Turista turista)
+            throw new EntidadNoEncontradaException("El usuario no es un Turista o no existe.");
+
+        var companeros = turista.Grupo?.Turistas
+            .Where(miembro => miembro.UsuarioID != turista.UsuarioID)
+            .OrderBy(miembro => miembro.Nombre)
+            .Select(miembro => new TuristaGrupoMiembroDto(
+                miembro.UsuarioID, miembro.Nombre, miembro.UserName))
+            .ToList() ?? [];
+
+        return new TuristaPerfilDto(
+            turista.UsuarioID,
+            turista.Nombre,
+            turista.UserName,
+            turista.Edad,
+            turista.GrupoID,
+            turista.Grupo?.Nombre,
+            companeros);
+    }
+
+    /// <inheritdoc/>
     public async Task CreateAsync(TuristaCreateDto dto)
     {
+        var userNameLimpio = (dto.UserName ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(userNameLimpio))
+        {
+            throw new ReglaDeNegocioException("El nombre de usuario es obligatorio.");
+        }
+
+        var usuariosExistentes = await _repository.GetAllAsync();
+        var usernameEnUso = usuariosExistentes.Any(u =>
+            string.Equals(u.UserName?.Trim(), userNameLimpio, StringComparison.OrdinalIgnoreCase));
+
+        if (usernameEnUso)
+        {
+            throw new UserNameDuplicadoException(userNameLimpio);
+        }
+
         var turista = new Turista
         {
-            Nombre = dto.Nombre,
-            UserName = dto.UserName,
+            Nombre = dto.Nombre.Trim(),
+            UserName = userNameLimpio,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
             Edad = dto.Edad,
             GrupoID = dto.GrupoID
         };
-        await _repository.AddAsync(turista);
+
+        try
+        {
+            await _repository.AddAsync(turista);
+        }
+        catch (Exception ex) when (UserNameDuplicadoException.EsPorDuplicado(ex))
+        {
+            throw new UserNameDuplicadoException(userNameLimpio);
+        }
     }
 
     /// <inheritdoc/>
@@ -121,5 +169,12 @@ public class TuristaService : ITuristaService
         }).ToList();
 
         await _repository.AsignarPaquetesAsync(lista);
+    }
+
+    public async Task<int> ObtenerIdPorUserNameAsync(string userName)
+    {
+        var turista = await _repository.GetByUserNameAsync(userName.Trim())
+            ?? throw new EntidadNoEncontradaException($"No existe ningún turista con el usuario '{userName}'.");
+        return turista.UsuarioID;
     }
 }

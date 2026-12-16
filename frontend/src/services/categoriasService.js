@@ -40,3 +40,14 @@ export async function crearCategoria(dto) {
     body: dto,
   });
 }
+
+/**
+ * Elimina una categoría de paradas por su identificador.
+ *
+ * @param {number|string} id - Identificador de la categoría.
+ */
+export async function eliminarCategoria(id) {
+  return apiFetch(`/Categorias/${id}`, {
+    method: "DELETE",
+  });
+}

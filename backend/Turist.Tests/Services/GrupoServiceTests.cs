@@ -1,157 +1,58 @@
 using NSubstitute;
-using Turist.Domain.Interfaces.Repositories;
-using Turist.Domain.Models;
 using Turist.Services.DTOs.Grupo;
-using Turist.Services.Services;
+using Turist.Services.Interfaces.Grupos;
+using Turist.Services.Services.Grupos;
 using Xunit;
-
-using Turist.Services.Exceptions;
 
 namespace Turist.Tests.Services;
 
 public class GrupoServiceTests
 {
-    private static Grupo CrearGrupo(int id = 1, string nombre = "Familia García") =>
-        new() { GrupoID = id, Nombre = nombre };
-
     [Fact]
-    public async Task GetAllAsync_ConGrupos_DevuelveTodosLosDtos()
+    public async Task OperacionesCrud_SeDeleganAlServicioCorrespondiente()
     {
-        // Arrange
-        var repositorio = Substitute.For<IGrupoRepository>();
-        repositorio.GetAllAsync().Returns(Task.FromResult<IEnumerable<Grupo>>(
-        [
-            CrearGrupo(1, "Familia García"),
-            CrearGrupo(2, "Amigos")
-        ]));
-        var service = new GrupoService(repositorio);
+        var crud = Substitute.For<IGrupoCrudService>();
+        var membresia = Substitute.For<IGrupoMembresiaService>();
+        var service = new GrupoService(crud, membresia);
+        var grupos = new[] { new GrupoResponseDto(1, "Familia") };
+        var dto = new GrupoCreateDto("Amigos");
 
-        // Act
-        var resultado = (await service.GetAllAsync()).ToList();
+        crud.GetAllAsync().Returns(Task.FromResult<IEnumerable<GrupoResponseDto>>(grupos));
+        crud.GetByIdAsync(1).Returns(Task.FromResult(grupos[0]));
 
-        // Assert
-        Assert.Equal(2, resultado.Count);
-        Assert.Contains(resultado, g => g.GrupoID == 1 && g.Nombre == "Familia García");
-        Assert.Contains(resultado, g => g.GrupoID == 2 && g.Nombre == "Amigos");
+        Assert.Same(grupos, await service.GetAllAsync());
+        Assert.Same(grupos[0], await service.GetByIdAsync(1));
+
+        await service.CreateAsync(dto);
+        await service.UpdateAsync(1, dto);
+
+        await crud.Received(1).CreateAsync(dto);
+        await crud.Received(1).UpdateAsync(1, dto);
+        await crud.Received(1).GetAllAsync();
+        await crud.Received(1).GetByIdAsync(1);
     }
 
     [Fact]
-    public async Task GetAllAsync_SinGrupos_DevuelveColeccionVacia()
+    public async Task DeleteAsync_SeDelegaALaEliminacionSeguraDeMembresia()
     {
-        // Arrange
-        var repositorio = Substitute.For<IGrupoRepository>();
-        repositorio.GetAllAsync().Returns(Task.FromResult<IEnumerable<Grupo>>([]));
-        var service = new GrupoService(repositorio);
+        var crud = Substitute.For<IGrupoCrudService>();
+        var membresia = Substitute.For<IGrupoMembresiaService>();
+        var service = new GrupoService(crud, membresia);
 
-        // Act
-        var resultado = await service.GetAllAsync();
+        await service.DeleteAsync(7);
 
-        // Assert
-        Assert.Empty(resultado);
+        await membresia.Received(1).EliminarGrupoAsync(7);
     }
 
     [Fact]
-    public async Task GetByIdAsync_CuandoExiste_DevuelveElDto()
+    public async Task ReemplazarMiembrosAsync_SeDelegaAlServicioDeMembresia()
     {
-        // Arrange
-        var repositorio = Substitute.For<IGrupoRepository>();
-        repositorio.GetByIdAsync(7).Returns(Task.FromResult<Grupo?>(CrearGrupo(7, "Compañeros")));
-        var service = new GrupoService(repositorio);
+        var crud = Substitute.For<IGrupoCrudService>();
+        var membresia = Substitute.For<IGrupoMembresiaService>();
+        var service = new GrupoService(crud, membresia);
 
-        // Act
-        var resultado = await service.GetByIdAsync(7);
+        await service.ReemplazarMiembrosAsync(3, [4, 5]);
 
-        // Assert
-        Assert.Equal(7, resultado.GrupoID);
-        Assert.Equal("Compañeros", resultado.Nombre);
-    }
-
-    [Fact]
-    public async Task GetByIdAsync_CuandoNoExiste_LanzaExcepcion()
-    {
-        // Arrange
-        var service = new GrupoService(Substitute.For<IGrupoRepository>());
-
-        // Act
-        var accion = () => service.GetByIdAsync(99);
-
-        // Assert
-        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
-        Assert.Equal("Grupo no encontrado.", excepcion.Message);
-    }
-
-    [Fact]
-    public async Task CreateAsync_ConDatosValidos_AgregaElGrupo()
-    {
-        // Arrange
-        var repositorio = Substitute.For<IGrupoRepository>();
-        var service = new GrupoService(repositorio);
-
-        // Act
-        await service.CreateAsync(new GrupoCreateDto("Familia Pérez"));
-
-        // Assert
-        await repositorio.Received(1).AddAsync(Arg.Is<Grupo>(g => g.Nombre == "Familia Pérez"));
-    }
-
-    [Fact]
-    public async Task UpdateAsync_CuandoExiste_ActualizaElNombre()
-    {
-        // Arrange
-        var repositorio = Substitute.For<IGrupoRepository>();
-        var grupo = CrearGrupo(1, "Antiguo");
-        repositorio.GetByIdAsync(1).Returns(Task.FromResult<Grupo?>(grupo));
-        var service = new GrupoService(repositorio);
-
-        // Act
-        await service.UpdateAsync(1, new GrupoCreateDto("Nuevo"));
-
-        // Assert
-        Assert.Equal("Nuevo", grupo.Nombre);
-        await repositorio.Received(1).UpdateAsync(grupo);
-    }
-
-    [Fact]
-    public async Task UpdateAsync_CuandoNoExiste_LanzaExcepcion()
-    {
-        // Arrange
-        var service = new GrupoService(Substitute.For<IGrupoRepository>());
-
-        // Act
-        var accion = () => service.UpdateAsync(99, new GrupoCreateDto("Nuevo"));
-
-        // Assert
-        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
-        Assert.Equal("Grupo no encontrado.", excepcion.Message);
-    }
-
-    [Fact]
-    public async Task DeleteAsync_CuandoExiste_EliminaElGrupo()
-    {
-        // Arrange
-        var repositorio = Substitute.For<IGrupoRepository>();
-        var grupo = CrearGrupo(1);
-        repositorio.GetByIdAsync(1).Returns(Task.FromResult<Grupo?>(grupo));
-        var service = new GrupoService(repositorio);
-
-        // Act
-        await service.DeleteAsync(1);
-
-        // Assert
-        await repositorio.Received(1).DeleteAsync(grupo);
-    }
-
-    [Fact]
-    public async Task DeleteAsync_CuandoNoExiste_LanzaExcepcion()
-    {
-        // Arrange
-        var service = new GrupoService(Substitute.For<IGrupoRepository>());
-
-        // Act
-        var accion = () => service.DeleteAsync(99);
-
-        // Assert
-        var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
-        Assert.Equal("Grupo no encontrado.", excepcion.Message);
+        await membresia.Received(1).ReemplazarMiembrosAsync(3, Arg.Is<List<int>>(ids => ids.SequenceEqual(new[] { 4, 5 })));
     }
 }

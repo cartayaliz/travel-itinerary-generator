@@ -75,4 +75,5 @@ public class PaqueteTuristicoRepository : IPaqueteTuristicoRepository
         await _context.Paquete_Categorias.AddRangeAsync(categorias);
         await _context.SaveChangesAsync();
     }
+
 }

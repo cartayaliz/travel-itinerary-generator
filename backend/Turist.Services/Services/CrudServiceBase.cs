@@ -41,7 +41,7 @@ public abstract class CrudServiceBase<TEntity, TCreateDto, TResponseDto>
     public virtual async Task<IEnumerable<TResponseDto>> GetAllAsync()
     {
         var entidades = await Repository.GetAllAsync();
-        return entidades.Select(MapearARespuesta);
+        return entidades.Select(MapearARespuesta).ToList();
     }
 
     /// <inheritdoc/>

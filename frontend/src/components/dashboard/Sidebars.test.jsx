@@ -100,17 +100,15 @@ describe("AdminSidebar", () => {
     const onTabChange = vi.fn();
 
     renderInRouter(
-      <AdminSidebar activeTab="create-jefe" onTabChange={onTabChange} onLogout={vi.fn()} />
+      <AdminSidebar activeTab="users" onTabChange={onTabChange} onLogout={vi.fn()} />
     );
 
-    expect(
-      screen.getByRole("button", { name: "Create Jefe de Operaciones" })
-    ).toHaveClass("is-active");
-
-    await user.click(
-      screen.getByRole("button", { name: "Create Guia Turistico" })
+    expect(screen.getByRole("button", { name: "Users" })).toHaveClass(
+      "is-active"
     );
-    expect(onTabChange).toHaveBeenCalledWith("create-guia");
+
+    await user.click(screen.getByRole("button", { name: "Users" }));
+    expect(onTabChange).toHaveBeenCalledWith("users");
   });
 });
 

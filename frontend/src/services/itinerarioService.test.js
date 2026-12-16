@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  asignarPaquetesAItinerario,
   asignarParadasAItinerario,
   asignarTuristasAItinerario,
   cancelarParadaDeItinerario,
@@ -23,7 +24,7 @@ vi.mock("./api", () => ({
 beforeEach(() => {
   vi.mocked(apiFetch).mockReset();
   vi.mocked(apiFetch).mockResolvedValue({});
-  localStorage.clear();
+  sessionStorage.clear();
 });
 
 describe("obtenerMisItinerarios / obtenerTodosLosItinerarios", () => {
@@ -38,7 +39,7 @@ describe("obtenerMisItinerarios / obtenerTodosLosItinerarios", () => {
 
 describe("crearItinerario / crearItinerarioManual", () => {
   it("normaliza el DTO y usa el guía de la sesión", async () => {
-    localStorage.setItem("usuarioID", "7");
+    sessionStorage.setItem("usuarioID", "7");
 
     await crearItinerario({
       nombre: "  Ruta Norte  ",
@@ -128,7 +129,7 @@ describe("generarItinerarioAutomatico", () => {
   });
 
   it("deja las horas nulas y el esfuerzo vacío como null", async () => {
-    localStorage.setItem("usuarioID", "9");
+    sessionStorage.setItem("usuarioID", "9");
 
     await generarItinerarioAutomatico({
       CantidadTotal: 2,
@@ -163,7 +164,7 @@ describe("obtenerItinerarioPorId / obtenerParadasDeItinerario", () => {
     expect(apiFetch).toHaveBeenCalledWith("/Itinerarios/5/paradas");
   });
 
-  it.each([0, -1, "abc", null, undefined])( 
+  it.each([0, -1, "abc", null, undefined])(
     "rechaza el id inválido (%s) al pedir el itinerario",
     async (id) => {
       await expect(obtenerItinerarioPorId(id)).rejects.toThrow(
@@ -203,6 +204,36 @@ describe("asignarParadasAItinerario", () => {
       "El identificador del itinerario no es válido."
     );
   });
+});
+
+describe("asignarPaquetesAItinerario", () => {
+  it("envía los paquetes seleccionados", async () => {
+    const paquetes = [{ PaqueteID: 2 }];
+
+    await asignarPaquetesAItinerario(5, paquetes);
+
+    expect(apiFetch).toHaveBeenCalledWith("/Itinerarios/5/paquetes", {
+      method: "POST",
+      body: paquetes,
+    });
+  });
+
+  it("exige al menos un paquete", async () => {
+    await expect(asignarPaquetesAItinerario(5, [])).rejects.toThrow(
+      "Debes seleccionar al menos un paquete para asignar."
+    );
+    expect(apiFetch).not.toHaveBeenCalled();
+  });
+
+  it.each([0, -1, "abc", null, undefined])(
+    "rechaza el id de itinerario inválido (%s)",
+    async (id) => {
+      await expect(
+        asignarPaquetesAItinerario(id, [{ PaqueteID: 1 }])
+      ).rejects.toThrow("El identificador del itinerario no es válido.");
+      expect(apiFetch).not.toHaveBeenCalled();
+    }
+  );
 });
 
 describe("asignarTuristasAItinerario", () => {

@@ -10,6 +10,7 @@ import ProfileTab from "../../components/guide/ProfileTab";
 import AssignTouristPackageForm from "../../components/guide/AssignTouristPackageForm";
 import AssignItineraryTouristForm from "../../components/guide/AssignItineraryTouristForm";
 import UnassignItineraryTouristForm from "../../components/guide/UnassignItineraryTouristForm";
+import ManageGroupsTab from "../../components/groups/ManageGroupsTab";
 import Alerts from "../../components/ui/Alerts";
 import { useGuideItineraries } from "../../hooks/guide/useGuideItineraries";
 
@@ -22,7 +23,7 @@ function GuideDashboard() {
   const location = useLocation();
 
   const activeTab = location.state?.tab || "My Itineraries";
-  const guiaNombre = localStorage.getItem("nombre");
+  const guiaNombre = sessionStorage.getItem("nombre");
 
   const {
     itineraries,
@@ -91,6 +92,8 @@ function GuideDashboard() {
       {activeTab === "Unassign Tourists" && (
         <UnassignItineraryTouristForm itineraries={itineraries} />
       )}
+
+      {activeTab === "Manage Groups" && <ManageGroupsTab />}
     </DashboardLayout>
   );
 }

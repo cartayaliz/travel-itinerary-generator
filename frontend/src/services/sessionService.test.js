@@ -8,7 +8,7 @@ import {
 } from "./sessionService";
 
 beforeEach(() => {
-  localStorage.clear();
+  sessionStorage.clear();
 });
 
 describe("guardarSesion", () => {
@@ -20,19 +20,19 @@ describe("guardarSesion", () => {
       userName: "maria",
     });
 
-    expect(localStorage.getItem("token")).toBe("jwt");
-    expect(localStorage.getItem("usuarioID")).toBe("7");
-    expect(localStorage.getItem("nombre")).toBe("María");
-    expect(localStorage.getItem("userName")).toBe("maria");
+    expect(sessionStorage.getItem("token")).toBe("jwt");
+    expect(sessionStorage.getItem("usuarioID")).toBe("7");
+    expect(sessionStorage.getItem("nombre")).toBe("María");
+    expect(sessionStorage.getItem("userName")).toBe("maria");
   });
 
   it("removes values that are missing or empty", () => {
-    localStorage.setItem("nombre", "viejo");
+    sessionStorage.setItem("nombre", "viejo");
 
     guardarSesion({ token: "jwt", nombre: null });
 
-    expect(localStorage.getItem("nombre")).toBeNull();
-    expect(localStorage.getItem("usuarioID")).toBeNull();
+    expect(sessionStorage.getItem("nombre")).toBeNull();
+    expect(sessionStorage.getItem("usuarioID")).toBeNull();
   });
 
   it("throws without a token", () => {
@@ -54,17 +54,17 @@ describe("guardarSesion", () => {
 
 describe("cerrarSesion", () => {
   it("removes every session key", () => {
-    localStorage.setItem("token", "jwt");
-    localStorage.setItem("usuarioID", "7");
-    localStorage.setItem("nombre", "María");
-    localStorage.setItem("userName", "maria");
+    sessionStorage.setItem("token", "jwt");
+    sessionStorage.setItem("usuarioID", "7");
+    sessionStorage.setItem("nombre", "María");
+    sessionStorage.setItem("userName", "maria");
 
     cerrarSesion();
 
-    expect(localStorage.getItem("token")).toBeNull();
-    expect(localStorage.getItem("usuarioID")).toBeNull();
-    expect(localStorage.getItem("nombre")).toBeNull();
-    expect(localStorage.getItem("userName")).toBeNull();
+    expect(sessionStorage.getItem("token")).toBeNull();
+    expect(sessionStorage.getItem("usuarioID")).toBeNull();
+    expect(sessionStorage.getItem("nombre")).toBeNull();
+    expect(sessionStorage.getItem("userName")).toBeNull();
   });
 
   it("notifies only when there was a session", () => {
@@ -74,7 +74,7 @@ describe("cerrarSesion", () => {
     cerrarSesion();
     expect(listener).not.toHaveBeenCalled();
 
-    localStorage.setItem("token", "jwt");
+    sessionStorage.setItem("token", "jwt");
     cerrarSesion();
     expect(listener).toHaveBeenCalledTimes(1);
 
@@ -84,7 +84,7 @@ describe("cerrarSesion", () => {
 
 describe("obtenerTokenActual", () => {
   it("returns the stored token", () => {
-    localStorage.setItem("token", "jwt");
+    sessionStorage.setItem("token", "jwt");
 
     expect(obtenerTokenActual()).toBe("jwt");
   });

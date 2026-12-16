@@ -14,7 +14,7 @@ beforeEach(() => {
 
 describe("useOtherGuidesItineraries", () => {
   it("excluye los itinerarios del guía autenticado", async () => {
-    localStorage.setItem("usuarioID", "3");
+    sessionStorage.setItem("usuarioID", "3");
     obtenerTodosLosItinerarios.mockResolvedValue([
       { itinerarioID: 1, guiaID: 2 },
       { itinerarioID: 2, GuiaID: "3" },
@@ -42,7 +42,7 @@ describe("useOtherGuidesItineraries", () => {
   });
 
   it("rechaza una respuesta que no es una lista", async () => {
-    localStorage.setItem("usuarioID", "3");
+    sessionStorage.setItem("usuarioID", "3");
     obtenerTodosLosItinerarios.mockResolvedValue({ items: [] });
 
     const { result } = renderHook(() => useOtherGuidesItineraries());
@@ -53,7 +53,7 @@ describe("useOtherGuidesItineraries", () => {
   });
 
   it("propaga el error del servicio", async () => {
-    localStorage.setItem("usuarioID", "3");
+    sessionStorage.setItem("usuarioID", "3");
     obtenerTodosLosItinerarios.mockRejectedValue(new Error("boom"));
 
     const { result } = renderHook(() => useOtherGuidesItineraries());

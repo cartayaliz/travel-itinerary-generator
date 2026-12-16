@@ -45,7 +45,7 @@ function normalizarEnteroOpcional(valor) {
 }
 
 function obtenerGuiaIdAutenticado() {
-  const guideId = Number(localStorage.getItem("usuarioID"));
+  const guideId = Number(sessionStorage.getItem("usuarioID"));
   if (!Number.isInteger(guideId) || guideId <= 0) {
     throw new Error("No se encontró el ID del guía. Inicia sesión nuevamente.");
   }

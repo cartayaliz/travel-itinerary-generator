@@ -16,7 +16,7 @@ export function useOtherGuidesItineraries() {
 
         async function loadItineraries() {
             try {
-                const guideId = Number(localStorage.getItem("usuarioID"));
+                const guideId = Number(sessionStorage.getItem("usuarioID"));
 
                 if (!Number.isInteger(guideId) || guideId <= 0) {
                     throw new Error("Could not identify the current guide.");
