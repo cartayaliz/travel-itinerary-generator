@@ -45,6 +45,31 @@ public class TuristaService : ITuristaService
     }
 
     /// <inheritdoc/>
+    public async Task<TuristaPerfilDto> GetPerfilAsync(int turistaId)
+    {
+        var usuario = await _repository.GetByIdWithGroupMembersAsync(turistaId);
+
+        if (usuario is not Turista turista)
+            throw new EntidadNoEncontradaException("El usuario no es un Turista o no existe.");
+
+        var companeros = turista.Grupo?.Turistas
+            .Where(miembro => miembro.UsuarioID != turista.UsuarioID)
+            .OrderBy(miembro => miembro.Nombre)
+            .Select(miembro => new TuristaGrupoMiembroDto(
+                miembro.UsuarioID, miembro.Nombre, miembro.UserName))
+            .ToList() ?? [];
+
+        return new TuristaPerfilDto(
+            turista.UsuarioID,
+            turista.Nombre,
+            turista.UserName,
+            turista.Edad,
+            turista.GrupoID,
+            turista.Grupo?.Nombre,
+            companeros);
+    }
+
+    /// <inheritdoc/>
     public async Task CreateAsync(TuristaCreateDto dto)
     {
         var userNameLimpio = (dto.UserName ?? string.Empty).Trim();

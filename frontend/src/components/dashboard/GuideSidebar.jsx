@@ -64,6 +64,14 @@ function GuideSidebar({ onLogout }) {
       }),
     },
     {
+      id: "manage-groups",
+      label: "Manage Groups",
+      active: isDashboard && currentTab === "Manage Groups",
+      onClick: () => navigate("/guia/dashboard", {
+        state: { tab: "Manage Groups" },
+      }),
+    },
+    {
       id: "profile",
       label: "Profile",
       active: isDashboard && currentTab === "Profile",

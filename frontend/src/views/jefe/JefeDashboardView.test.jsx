@@ -31,11 +31,14 @@ vi.mock("../../components/dashboard/JefeSidebar", () => ({
       <button type="button" onClick={() => onTabChange("create-itinerary")}>
         Create Itinerary
       </button>
-      <button type="button" onClick={() => onTabChange("create-package")}>
-        Create Package
+      <button type="button" onClick={() => onTabChange("package")}>
+        Packages
       </button>
-      <button type="button" onClick={() => onTabChange("create-category")}>
-        Create Category
+      <button type="button" onClick={() => onTabChange("category")}>
+        Categories
+      </button>
+      <button type="button" onClick={() => onTabChange("manage-groups")}>
+        Manage Groups
       </button>
       <button type="button" onClick={onLogout}>
         Logout
@@ -56,12 +59,16 @@ vi.mock("../../components/jefe/CreateItineraryTab", () => ({
   default: () => <div>create-tab</div>,
 }));
 
-vi.mock("../../components/jefe/CreatePackageTab", () => ({
-  default: () => <div>create-package-tab</div>,
+vi.mock("../../components/jefe/PackageTab", () => ({
+  default: () => <div>package-tab</div>,
 }));
 
-vi.mock("../../components/jefe/CreateCategoryTab", () => ({
-  default: () => <div>create-category-tab</div>,
+vi.mock("../../components/jefe/CategoryTab", () => ({
+  default: () => <div>category-tab</div>,
+}));
+
+vi.mock("../../components/groups/ManageGroupsTab", () => ({
+  default: () => <div>manage-groups-tab</div>,
 }));
 
 beforeEach(() => {
@@ -102,18 +109,22 @@ describe("JefeDashboardView", () => {
     expect(screen.queryByText("validate-tab")).not.toBeInTheDocument();
   });
 
-  it("cambia a crear paquete y crear categoría", async () => {
+  it("cambia a paquetes, categorías y gestión de grupos", async () => {
     const user = userEvent.setup();
 
     render(<JefeDashboard />);
 
-    await user.click(screen.getByRole("button", { name: "Create Package" }));
-    expect(screen.getByTestId("active-tab")).toHaveTextContent("create-package");
-    expect(screen.getByText("create-package-tab")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Packages" }));
+    expect(screen.getByTestId("active-tab")).toHaveTextContent("package");
+    expect(screen.getByText("package-tab")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Create Category" }));
-    expect(screen.getByTestId("active-tab")).toHaveTextContent("create-category");
-    expect(screen.getByText("create-category-tab")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Categories" }));
+    expect(screen.getByTestId("active-tab")).toHaveTextContent("category");
+    expect(screen.getByText("category-tab")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Manage Groups" }));
+    expect(screen.getByTestId("active-tab")).toHaveTextContent("manage-groups");
+    expect(screen.getByText("manage-groups-tab")).toBeInTheDocument();
   });
 
   it("cierra sesión desde el sidebar", async () => {

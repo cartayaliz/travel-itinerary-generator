@@ -380,6 +380,41 @@ public class ItinerariosControllerTests
     }
 
     [Fact]
+    public async Task AsignarTuristas_CuandoSeIndicaElGrupo_LosParametrosLleganAlServicio()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        var dto = new List<AsignarTuristaAItinerarioDto> { new(10, new DateTime(2026, 1, 5)) };
+        service.AsignarTuristasAsync(1, dto, 5, "Familia").Returns(Task.CompletedTask);
+        var controlador = CrearControladorJefe(service);
+
+        // Act
+        var resultado = await controlador.AsignarTuristas(
+            1, dto, grupoId: 5, nombreGrupo: "Familia");
+
+        // Assert
+        Assert.IsType<OkObjectResult>(resultado);
+        await service.Received(1).AsignarTuristasAsync(1, dto, 5, "Familia");
+    }
+
+    [Fact]
+    public async Task AsignarTuristas_SinGrupo_LlamaAlServicioSinParametrosDeGrupo()
+    {
+        // Arrange
+        var service = Substitute.For<IItinerarioService>();
+        var dto = new List<AsignarTuristaAItinerarioDto> { new(10, new DateTime(2026, 1, 5)) };
+        service.AsignarTuristasAsync(1, dto, null, null).Returns(Task.CompletedTask);
+        var controlador = CrearControladorJefe(service);
+
+        // Act
+        var resultado = await controlador.AsignarTuristas(1, dto);
+
+        // Assert
+        Assert.IsType<OkObjectResult>(resultado);
+        await service.Received(1).AsignarTuristasAsync(1, dto, null, null);
+    }
+
+    [Fact]
     public async Task GenerarAutomatico_CuandoElServicioResponde_DevuelveElItinerarioMapeado()
     {
         // Arrange

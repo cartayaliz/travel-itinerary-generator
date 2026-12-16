@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import CreateUserTab from "./CreateUserTab";
+import CreateUserTab from "../admin/CreateUserTab";
 import { crearJefe, crearGuia } from "../../services/usuarioService";
 
 vi.mock("../../services/usuarioService", () => ({

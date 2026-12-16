@@ -9,9 +9,11 @@ using Turist.Data.Repositories;
 using Turist.Domain.Interfaces.Repositories;
 using Turist.Api.Middlewares;
 using Turist.Services.Interfaces;
+using Turist.Services.Interfaces.Grupos;
 using Turist.Services.Interfaces.Itinerarios;
 using Turist.Services.Security;
 using Turist.Services.Services;
+using Turist.Services.Services.Grupos;
 using Turist.Services.Services.Itinerarios;
 using Microsoft.AspNetCore.RateLimiting;
 
@@ -119,6 +121,7 @@ builder.Services.AddScoped<IItinerarioParadasRepository, ItinerarioRepository>()
 builder.Services.AddScoped<IItinerarioValidacionRepository, ItinerarioRepository>();
 builder.Services.AddScoped<ICategoriaRepository, CategoriaRepository>();
 builder.Services.AddScoped<IGrupoRepository, GrupoRepository>();
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<IVisitaRepository, VisitaRepository>();
 builder.Services.AddScoped<IModificacionRepository, ModificacionRepository>();
 builder.Services.AddScoped<IValidacionRepository, ValidacionRepository>();
@@ -138,6 +141,8 @@ builder.Services.AddScoped<IReporteComparacionRepository, ReporteComparacionRepo
 // 6. Registro de servicios
 builder.Services.AddScoped<IParadaService, ParadaService>();
 builder.Services.AddScoped<ICategoriaService, CategoriaService>();
+builder.Services.AddScoped<IGrupoCrudService, GrupoCrudService>();
+builder.Services.AddScoped<IGrupoMembresiaService, GrupoMembresiaService>();
 builder.Services.AddScoped<IGrupoService, GrupoService>();
 builder.Services.AddScoped<IUsuarioService, UsuarioService>();
 builder.Services.AddScoped<ITuristaService, TuristaService>();
