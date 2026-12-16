@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import TouristDashboard from "./TouristDashboardView";
 import { cerrarSesion } from "../../services/sessionService";
-import { obtenerMisItinerarios } from "../../services/turistaService";
+import { obtenerMisItinerarios, obtenerMiPerfil } from "../../services/turistaService";
 
 vi.mock("../../services/sessionService", () => ({
   cerrarSesion: vi.fn(),
@@ -12,6 +12,7 @@ vi.mock("../../services/sessionService", () => ({
 
 vi.mock("../../services/turistaService", () => ({
   obtenerMisItinerarios: vi.fn(),
+  obtenerMiPerfil: vi.fn(),
 }));
 
 vi.mock("../../components/dashboard/DashboardLayout", () => ({
@@ -73,6 +74,8 @@ beforeEach(() => {
   vi.mocked(cerrarSesion).mockReset();
   vi.mocked(obtenerMisItinerarios).mockReset();
   vi.mocked(obtenerMisItinerarios).mockResolvedValue([]);
+  vi.mocked(obtenerMiPerfil).mockReset();
+  vi.mocked(obtenerMiPerfil).mockResolvedValue({});
 });
 
 describe("TouristDashboardView", () => {
@@ -122,6 +125,28 @@ describe("TouristDashboardView", () => {
 
     expect(
       await screen.findByText("You don't have an itinerary assigned yet")
+    ).toBeInTheDocument();
+  });
+
+  it("muestra el grupo de viaje del perfil", async () => {
+    vi.mocked(obtenerMiPerfil).mockResolvedValue({
+      grupoNombre: "Familia García",
+    });
+
+    render(<TouristDashboard />);
+
+    expect(
+      await screen.findByText("Travel group: Familia García")
+    ).toBeInTheDocument();
+  });
+
+  it("avisa cuando el turista aún no tiene grupo de viaje", async () => {
+    vi.mocked(obtenerMiPerfil).mockResolvedValue({});
+
+    render(<TouristDashboard />);
+
+    expect(
+      await screen.findByText("Travel group: none yet")
     ).toBeInTheDocument();
   });
 
