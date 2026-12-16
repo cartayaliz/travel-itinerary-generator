@@ -134,6 +134,17 @@ public class ItinerarioAsignacionService : IItinerarioAsignacionService
             }
         }
 
+        // Recuperamos los paquetes anteriores antes de eliminarlos.
+        var paquetesAnteriores =
+            await _asignaciones.ObtenerPaqueteIdsPorItinerarioAsync(
+                itinerarioId);
+
+        // Identificamos los paquetes que quedarán asociados.
+        var paquetesNuevos = paquetes
+            .Select(p => p.PaqueteID)
+            .Distinct()
+            .ToList();
+
         await _asignaciones.LimpiarPaquetesAsync(itinerarioId);
 
         var lista = paquetes.Select(p => new Itinerario_Paquete
@@ -143,6 +154,15 @@ public class ItinerarioAsignacionService : IItinerarioAsignacionService
         }).ToList();
 
         await _asignaciones.AsignarPaquetesAsync(lista);
+
+        // RF-01: invalidamos los reportes de los paquetes anteriores y nuevos.
+        // Esto también cubre el caso en que se eliminen todas las asociaciones.
+        var paquetesAInvalidar = paquetesAnteriores
+            .Concat(paquetesNuevos)
+            .Distinct()
+            .ToList();
+
+        await InvalidarCacheRF01Async(paquetesAInvalidar);
 
         // RF-05: cambia la relación entre itinerarios y paquetes.
         await InvalidarCacheRF05Async();
@@ -321,6 +341,26 @@ public class ItinerarioAsignacionService : IItinerarioAsignacionService
         await _asignaciones.DesasignarTuristasAsync(
             itinerarioId,
             turistaIds);
+    }
+
+    /// <summary>
+    /// Invalida la caché de RF-01 para los paquetes indicados.
+    /// </summary>
+    private async Task InvalidarCacheRF01Async(
+        IEnumerable<int> paqueteIds)
+    {
+        foreach (var paqueteId in paqueteIds.Distinct())
+        {
+            try
+            {
+                await _cache.RemoveAsync(
+                    $"reportes:auto:{paqueteId}");
+            }
+            catch (RedisException)
+            {
+                // La modificación de las asociaciones ya fue guardada.
+            }
+        }
     }
 
     /// <summary>

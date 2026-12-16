@@ -221,10 +221,15 @@ public class ItinerarioAsignacionServiceTests
         var s = CrearServicio();
 
         s.Itinerarios.GetByIdAsync(1)
-            .Returns(Task.FromResult<Itinerario?>(CrearItinerario(1, guiaId: 3)));
+            .Returns(Task.FromResult<Itinerario?>(
+                CrearItinerario(1, guiaId: 3)));
 
         s.Guias.IsAuthorizedForPackageAsync(3, Arg.Any<int>())
             .Returns(true);
+
+        // No hay paquetes asociados previamente al itinerario.
+        s.Asignaciones.ObtenerPaqueteIdsPorItinerarioAsync(1)
+            .Returns(Task.FromResult(new List<int>()));
 
         // Act
         await s.Service.AsignarPaquetesAsync(1, [new(8), new(9)]);
@@ -238,7 +243,6 @@ public class ItinerarioAsignacionServiceTests
                 lista.All(p => p.ItinerarioID == 1) &&
                 lista.Select(p => p.PaqueteID).SequenceEqual(new[] { 8, 9 })));
     }
-
     // ==========================================
     // Turistas
     // ==========================================

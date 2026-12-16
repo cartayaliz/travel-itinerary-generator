@@ -10,6 +10,10 @@ const STOPS = [
   { paradaID: 3, nombre: "Playa" },
 ];
 
+const PACKAGES = [
+  { paqueteID: 8, nombrePaquete: "Package North" },
+];
+
 function renderForm(props = {}) {
   return render(
     <ItineraryForm
@@ -17,6 +21,7 @@ function renderForm(props = {}) {
       onCancel={vi.fn()}
       saving={false}
       availableStops={STOPS}
+      availablePackages={PACKAGES}
       {...props}
     />
   );
@@ -142,6 +147,7 @@ describe("ItineraryForm", () => {
     fireEvent.change(screen.getByLabelText("Total Activities"), {
       target: { value: "4" },
     });
+    await user.click(screen.getByRole("checkbox", { name: "Package North" }));
     await user.click(screen.getByRole("checkbox", { name: "Visit" }));
     await user.click(screen.getByRole("checkbox", { name: "Workshop" }));
     await user.selectOptions(screen.getByLabelText("Maximum Effort Level"), "2");
@@ -166,6 +172,7 @@ describe("ItineraryForm", () => {
       coberturaCategoriasMinima: 50,
       horaInicio: "09:00:00",
       horarioCierre: "18:00:00",
+      PaquetesID: [8],
     });
   });
 
@@ -178,6 +185,7 @@ describe("ItineraryForm", () => {
     fireEvent.change(screen.getByLabelText("Total Activities"), {
       target: { value: "4" },
     });
+    await user.click(screen.getByRole("checkbox", { name: "Package North" }));
     await user.click(screen.getByRole("button", { name: "Generate" }));
 
     expect(

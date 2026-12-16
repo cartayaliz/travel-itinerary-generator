@@ -15,7 +15,13 @@ const ORIGEN_ITINERARIO_MANUAL = 1;
  */
 export async function createGuideItineraryRequest(itinerary, guideId) {
     if (itinerary.mode === "auto") {
-        await generarItinerarioAutomatico({
+        const paquetesID = Array.isArray(itinerary.selectedPackageIds)
+            ? itinerary.selectedPackageIds
+            : Array.isArray(itinerary.PaquetesID)
+                ? itinerary.PaquetesID
+                : [];
+
+        return await generarItinerarioAutomatico({
             CantidadTotal: normalizarParametroEntero(
                 itinerary.cantidadTotal ?? itinerary.cantidadActividades
             ),
@@ -28,8 +34,8 @@ export async function createGuideItineraryRequest(itinerary, guideId) {
             GuiaID: guideId,
             HoraInicio: itinerary.horaInicio ?? null,
             HorarioCierre: itinerary.horarioCierre ?? null,
+            PaquetesID: paquetesID,
         });
-        return;
     }
 
     const createdItinerary = await crearItinerario({
@@ -51,7 +57,7 @@ export async function createGuideItineraryRequest(itinerary, guideId) {
         ? itinerary.selectedStops
         : [];
 
-    if (selectedStops.length === 0) return;
+    if (selectedStops.length === 0) return createdItinerary;
 
     const createdId = await resolveCreatedItineraryId(
         createdItinerary,
@@ -71,4 +77,6 @@ export async function createGuideItineraryRequest(itinerary, guideId) {
     }));
 
     await asignarParadasAItinerario(createdId, stopsDto);
+
+    return createdItinerary;
 }

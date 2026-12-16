@@ -9,6 +9,7 @@ import GuideItineraryList from "./itineraries/GuideItineraryList";
 
 import { useGuideItineraries } from "../../hooks/guide/useGuideItineraries";
 import { getParadas } from "../../services/paradasService";
+import { obtenerPaquetes } from "../../services/reportesService";
 
 /**
  * Coordina la creación y consulta de los itinerarios del guía.
@@ -16,6 +17,8 @@ import { getParadas } from "../../services/paradasService";
 function MyItinerariesTab() {
   const [showForm, setShowForm] = useState(false);
   const [availableStops, setAvailableStops] = useState([]);
+  const [availablePackages, setAvailablePackages] = useState([]);
+
   const navigate = useNavigate();
 
   const {
@@ -28,19 +31,45 @@ function MyItinerariesTab() {
     updateItinerary,
   } = useGuideItineraries();
 
+  // Cargar paradas disponibles.
   useEffect(() => {
     let active = true;
 
     getParadas()
       .then((data) => {
         if (!active) return;
+
         const stopsList = Array.isArray(data)
           ? data
           : data?.items ?? data?.data ?? [];
+
         setAvailableStops(stopsList);
       })
       .catch(() => {
         if (active) setAvailableStops([]);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Cargar paquetes disponibles.
+  useEffect(() => {
+    let active = true;
+
+    obtenerPaquetes()
+      .then((data) => {
+        if (!active) return;
+
+        const packagesList = Array.isArray(data)
+          ? data
+          : data?.items ?? data?.data ?? [];
+
+        setAvailablePackages(packagesList);
+      })
+      .catch(() => {
+        if (active) setAvailablePackages([]);
       });
 
     return () => {
@@ -78,6 +107,7 @@ function MyItinerariesTab() {
             onCancel={() => setShowForm(false)}
             saving={saving}
             availableStops={availableStops}
+            availablePackages={availablePackages}
           />
         )}
 

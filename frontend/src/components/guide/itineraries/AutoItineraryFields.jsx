@@ -1,7 +1,27 @@
 import Input from "../../ui/Input";
 import { ACTIVITY_TYPES, EFFORT_LEVELS } from "./itineraryFormHelpers";
 
-function AutoItineraryFields({ formState, onFieldChange, onToggleActivityType }) {
+function AutoItineraryFields({
+    formState,
+    onFieldChange,
+    onToggleActivityType,
+    availablePackages = [],
+    onTogglePackage,
+}) {
+    function getPackageId(pkg) {
+        return Number(pkg.paqueteID ?? pkg.PaqueteID ?? pkg.id);
+    }
+
+    function getPackageName(pkg) {
+        return (
+            pkg.nombrePaquete ??
+            pkg.NombrePaquete ??
+            pkg.nombre ??
+            pkg.Nombre ??
+            `Package #${getPackageId(pkg)}`
+        );
+    }
+
     return (
         <>
             <Input
@@ -15,10 +35,49 @@ function AutoItineraryFields({ formState, onFieldChange, onToggleActivityType })
             />
 
             <div className="form-field">
+                <label>Packages</label>
+
+                {availablePackages.length === 0 ? (
+                    <p>No packages available.</p>
+                ) : (
+                    <div className="checkbox-group">
+                        {availablePackages.map((pkg) => {
+                            const packageId = getPackageId(pkg);
+
+                            if (!Number.isInteger(packageId) || packageId <= 0) {
+                                return null;
+                            }
+
+                            const checked =
+                                formState.selectedPackageIds.includes(packageId);
+
+                            return (
+                                <label
+                                    key={packageId}
+                                    className="checkbox-item"
+                                >
+                                    <input
+                                        type="checkbox"
+                                        checked={checked}
+                                        onChange={() => onTogglePackage(packageId)}
+                                    />
+                                    {getPackageName(pkg)}
+                                </label>
+                            );
+                        })}
+                    </div>
+                )}
+            </div>
+
+            <div className="form-field">
                 <label>Allowed Activity Types</label>
+
                 <div className="checkbox-group">
                     {ACTIVITY_TYPES.map((item) => {
-                        const checked = formState.allowedActivityTypes.includes(item.value);
+                        const checked = formState.allowedActivityTypes.includes(
+                            item.value
+                        );
+
                         return (
                             <label key={item.value} className="checkbox-item">
                                 <input
@@ -35,13 +94,19 @@ function AutoItineraryFields({ formState, onFieldChange, onToggleActivityType })
 
             <div className="form-field">
                 <label htmlFor="max-effort">Maximum Effort Level</label>
+
                 <select
                     id="max-effort"
                     value={formState.maxEffortLevel}
-                    onChange={(e) => onFieldChange("maxEffortLevel", e.target.value)}
+                    onChange={(e) =>
+                        onFieldChange("maxEffortLevel", e.target.value)
+                    }
                 >
                     {EFFORT_LEVELS.map((level) => (
-                        <option key={String(level.value)} value={level.value}>
+                        <option
+                            key={String(level.value)}
+                            value={level.value}
+                        >
                             {level.label}
                         </option>
                     ))}
@@ -55,7 +120,9 @@ function AutoItineraryFields({ formState, onFieldChange, onToggleActivityType })
                 max="100"
                 placeholder="0"
                 value={formState.minCategoryCoverage}
-                onChange={(e) => onFieldChange("minCategoryCoverage", e.target.value)}
+                onChange={(e) =>
+                    onFieldChange("minCategoryCoverage", e.target.value)
+                }
                 required
             />
 

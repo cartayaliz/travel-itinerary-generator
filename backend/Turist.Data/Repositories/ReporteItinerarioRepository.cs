@@ -20,15 +20,14 @@ public class ReporteItinerarioRepository : IReporteItinerarioRepository
     public ReporteItinerarioRepository(TuristDbContext context) => _context = context;
 
     /// <summary>
-    /// REPORTE 1: Obtiene el listado de itinerarios generados automáticamente para un paquete turístico específico,
-    /// indicando el nombre del creador, la fecha de creación y los parámetros utilizados.
+    /// REPORTE 1: Obtiene los itinerarios automáticos de un paquete,
+    /// incluyendo el creador, la fecha y los parámetros originales.
     /// </summary>
     public async Task<IEnumerable<ReporteItinerario>> GetAutomaticosByPaqueteIdAsync(int paqueteId)
     {
         return await _context.Itinerarios
             .Where(i => i.Origen == OrigenItinerario.Automatico &&
                         i.ItinerarioPaquetes.Any(ip => ip.PaqueteID == paqueteId))
-            // Hacemos un Join con GuiasTuristicos para obtener el Nombre
             .Join(_context.GuiasTuristicos,
                   itinerario => itinerario.GuiaID,
                   guia => guia.UsuarioID,
@@ -39,18 +38,27 @@ public class ReporteItinerarioRepository : IReporteItinerarioRepository
                 Nombre = x.itinerario.Nombre,
                 FechaCreacion = x.itinerario.FechaCreacion,
                 NombreCreador = x.guia.Nombre,
+
+                // Estadísticas del itinerario.
                 CantidadActividades = x.itinerario.CantidadActividades,
                 ProporcionVisitas = x.itinerario.ProporcionVisitas,
                 ProporcionExcursiones = x.itinerario.ProporcionExcursiones,
                 ProporcionTalleres = x.itinerario.ProporcionTalleres,
-                CoberturaCategorias = x.itinerario.CoberturaCategorias
+                CoberturaCategorias = x.itinerario.CoberturaCategorias,
+
+                // Parámetros originales de generación automática.
+                CantidadSolicitada = x.itinerario.CantidadSolicitada,
+                NivelEsfuerzoMaximo = x.itinerario.NivelEsfuerzoMaximo,
+                TiposActividadPermitidos = x.itinerario.TiposActividadPermitidos,
+                CoberturaCategoriasMinima = x.itinerario.CoberturaCategoriasMinima,
+                HoraInicio = x.itinerario.HoraInicio,
+                HorarioCierre = x.itinerario.HorarioCierre
             })
             .ToListAsync();
     }
 
     /// <summary>
-    /// REPORTE 3: Lista los itinerarios que fueron validados por un revisor determinado,
-    /// indicando la fecha de validación y las observaciones hechas durante el proceso.
+    /// REPORTE 3: Lista los itinerarios que fueron validados por un revisor determinado.
     /// </summary>
     public async Task<IEnumerable<ReporteItinerarioRevisor>> GetItinerariosValidadosByJefeIdAsync(int jefeId)
     {
@@ -67,6 +75,7 @@ public class ReporteItinerarioRepository : IReporteItinerarioRepository
             })
             .ToListAsync();
     }
+
     /// <summary>
     /// REPORTE 3: Obtiene los itinerarios validados por el nombre de usuario
     /// de un jefe de operaciones.

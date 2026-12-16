@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using NSubstitute;
 using Turist.Api.Controllers;
+using Turist.Domain.Enums;
 using Turist.Services.DTOs.Reporte;
 using Turist.Services.Interfaces;
 using Xunit;
@@ -20,10 +21,23 @@ public class ReportesControllerTests
         var reporte = new[]
         {
             new ReporteItinerariosAutomaticosPorPaqueteDto(
-                1, "Ruta 1", new DateTime(2026, 1, 1), "Guía 1", 2, 1, 1, 0, 2)
+                1,
+                "Ruta 1",
+                new DateTime(2026, 1, 1),
+                "Guía 1",
+                2, 1, 1, 0, 2,
+                null,
+                null,
+                new List<TipoActividad>(),
+                null,
+                null,
+                null
+            )
         };
+
         service.GetItinerariosAutomaticosPorPaqueteAsync(1).Returns(
             Task.FromResult<IEnumerable<ReporteItinerariosAutomaticosPorPaqueteDto>>(reporte));
+
         var controlador = CrearControlador(service);
 
         // Act
@@ -43,6 +57,7 @@ public class ReportesControllerTests
         service.GetItinerariosAutomaticosPorPaqueteAsync(Arg.Any<int>()).Returns(
             Task.FromException<IEnumerable<ReporteItinerariosAutomaticosPorPaqueteDto>>(
                 new Exception("fallo")));
+
         var controlador = CrearControlador(service);
 
         // Act & Assert
@@ -59,8 +74,10 @@ public class ReportesControllerTests
         {
             new ReporteActividadesUsadasDto("Tour Catedral", "Cultural", "Medio", 5)
         };
+
         service.GetActividadesMasUsadasAsync().Returns(
             Task.FromResult<IEnumerable<ReporteActividadesUsadasDto>>(reporte));
+
         var controlador = CrearControlador(service);
 
         // Act
@@ -79,6 +96,7 @@ public class ReportesControllerTests
         service.GetActividadesMasUsadasAsync().Returns(
             Task.FromException<IEnumerable<ReporteActividadesUsadasDto>>(
                 new Exception("fallo")));
+
         var controlador = CrearControlador(service);
 
         // Act & Assert
@@ -97,8 +115,10 @@ public class ReportesControllerTests
                 1, "Ruta 1", new DateTime(2026, 1, 1), new DateTime(2026, 1, 10),
                 "Todo correcto", "Aprobado")
         };
+
         service.GetItinerariosValidadosPorJefeAsync(2).Returns(
             Task.FromResult<IEnumerable<ReporteItinerariosPorRevisorDto>>(reporte));
+
         var controlador = CrearControlador(service);
 
         // Act
@@ -118,6 +138,7 @@ public class ReportesControllerTests
         service.GetItinerariosValidadosPorJefeAsync(Arg.Any<int>()).Returns(
             Task.FromException<IEnumerable<ReporteItinerariosPorRevisorDto>>(
                 new Exception("fallo")));
+
         var controlador = CrearControlador(service);
 
         // Act & Assert
@@ -134,8 +155,10 @@ public class ReportesControllerTests
         {
             new ReporteSatisfaccionEsfuerzoDto("Tour Catedral", "Medio", 4.5, 10)
         };
+
         service.GetSatisfaccionPorEsfuerzoAsync().Returns(
             Task.FromResult<IEnumerable<ReporteSatisfaccionEsfuerzoDto>>(reporte));
+
         var controlador = CrearControlador(service);
 
         // Act
@@ -154,6 +177,7 @@ public class ReportesControllerTests
         service.GetSatisfaccionPorEsfuerzoAsync().Returns(
             Task.FromException<IEnumerable<ReporteSatisfaccionEsfuerzoDto>>(
                 new Exception("fallo")));
+
         var controlador = CrearControlador(service);
 
         // Act & Assert
@@ -173,8 +197,10 @@ public class ReportesControllerTests
                 new Dictionary<string, int> { ["Cultural"] = 2 },
                 new Dictionary<string, int> { ["Medio"] = 2 })
         };
+
         service.GetComparacionPaquetesAsync().Returns(
             Task.FromResult<IEnumerable<ReporteComparacionPaquetesDto>>(reporte));
+
         var controlador = CrearControlador(service);
 
         // Act
@@ -193,6 +219,7 @@ public class ReportesControllerTests
         service.GetComparacionPaquetesAsync().Returns(
             Task.FromException<IEnumerable<ReporteComparacionPaquetesDto>>(
                 new Exception("fallo")));
+
         var controlador = CrearControlador(service);
 
         // Act & Assert
@@ -209,8 +236,10 @@ public class ReportesControllerTests
         {
             new ReporteCorrelacionEsfuerzoValoracionDto("Pack 1", "Medio", 4.2, 8)
         };
+
         service.GetCorrelacionEsfuerzoValoracionAsync().Returns(
             Task.FromResult<IEnumerable<ReporteCorrelacionEsfuerzoValoracionDto>>(reporte));
+
         var controlador = CrearControlador(service);
 
         // Act
@@ -229,6 +258,7 @@ public class ReportesControllerTests
         service.GetCorrelacionEsfuerzoValoracionAsync().Returns(
             Task.FromException<IEnumerable<ReporteCorrelacionEsfuerzoValoracionDto>>(
                 new Exception("fallo")));
+
         var controlador = CrearControlador(service);
 
         // Act & Assert
@@ -246,8 +276,10 @@ public class ReportesControllerTests
             new ReporteActividadAbandonoDto(
                 "Escalada", "Guía 1", "Pack 1", 0.25, 4, 1)
         };
+
         service.GetTop10ActividadesAbandonoAsync().Returns(
             Task.FromResult<IEnumerable<ReporteActividadAbandonoDto>>(reporte));
+
         var controlador = CrearControlador(service);
 
         // Act
@@ -266,6 +298,7 @@ public class ReportesControllerTests
         service.GetTop10ActividadesAbandonoAsync().Returns(
             Task.FromException<IEnumerable<ReporteActividadAbandonoDto>>(
                 new Exception("fallo")));
+
         var controlador = CrearControlador(service);
 
         // Act & Assert
@@ -282,8 +315,10 @@ public class ReportesControllerTests
         {
             new ReporteComparacionModificacionDto(10, "Ana", "Pack 1", 3.5, 4.0)
         };
+
         service.GetComparacionModificacionesGrupoAsync().Returns(
             Task.FromResult<IEnumerable<ReporteComparacionModificacionDto>>(reporte));
+
         var controlador = CrearControlador(service);
 
         // Act
@@ -302,6 +337,7 @@ public class ReportesControllerTests
         service.GetComparacionModificacionesGrupoAsync().Returns(
             Task.FromException<IEnumerable<ReporteComparacionModificacionDto>>(
                 new Exception("fallo")));
+
         var controlador = CrearControlador(service);
 
         // Act & Assert

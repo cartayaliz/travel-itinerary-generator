@@ -58,4 +58,12 @@ public abstract class ReporteServiceBase
             async () => (await consulta()).Select(mapear).ToList(),
             TimeSpan.FromMinutes(ttlMinutos));
     }
+    /// <summary>
+    /// Invalida una entrada específica de la caché de reportes.
+    /// </summary>
+    /// <param name="clave">Sufijo de la clave de caché que se desea eliminar.</param>
+    protected Task InvalidarReporteAsync(string clave)
+    {
+        return Cache.RemoveAsync($"reportes:{clave}");
+    }
 }

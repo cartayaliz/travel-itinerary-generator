@@ -19,10 +19,87 @@ function formatearFecha(fecha) {
     : parsed.toLocaleDateString();
 }
 
-function formatearPorcentaje(valor) {
-  if (valor === null || valor === undefined) return "—";
+function formatearValor(valor) {
+  if (valor === null || valor === undefined || valor === "") {
+    return "—";
+  }
 
-  return `${Math.round(Number(valor) * 100)}%`;
+  return valor;
+}
+
+function formatearPorcentaje(valor) {
+  if (valor === null || valor === undefined || valor === "") {
+    return "—";
+  }
+
+  const numero = Number(valor);
+
+  if (!Number.isFinite(numero)) {
+    return valor;
+  }
+
+  return `${numero * 100}%`;
+}
+
+function formatearLista(lista) {
+  if (!Array.isArray(lista) || lista.length === 0) {
+    return "—";
+  }
+
+  return lista.join(", ");
+}
+
+function formatearHora(hora) {
+  if (!hora) return "—";
+
+  return String(hora).substring(0, 5);
+}
+
+function formatearParametros(row) {
+  return (
+    <div style={{ fontSize: "0.85rem", lineHeight: "1.7" }}>
+      <div>
+        <strong>Requested activities:</strong>{" "}
+        {formatearValor(row.cantidadSolicitada)}
+      </div>
+
+      <div>
+        <strong>Maximum effort:</strong>{" "}
+        {formatearValor(row.nivelEsfuerzoMaximo)}
+      </div>
+
+      <div>
+        <strong>Allowed activity types:</strong>{" "}
+        {formatearLista(row.tiposActividadPermitidos)}
+      </div>
+
+      <div>
+        <strong>Minimum category coverage:</strong>{" "}
+        {formatearValor(row.coberturaCategoriasMinima)}
+      </div>
+
+      <div>
+        <strong>Start time:</strong>{" "}
+        {formatearHora(row.horaInicio)}
+      </div>
+
+      <div>
+        <strong>Closing time:</strong>{" "}
+        {formatearHora(row.horarioCierre)}
+      </div>
+    </div>
+  );
+}
+
+function formatearDistribucion(row) {
+  return (
+    <span style={{ fontSize: "0.85rem" }}>
+      Visits: {formatearPorcentaje(row.proporcionVisitas)} ·{" "}
+      Excursions: {formatearPorcentaje(row.proporcionExcursiones)} ·{" "}
+      Workshops: {formatearPorcentaje(row.proporcionTalleres)} ·{" "}
+      Category coverage: {formatearValor(row.coberturaCategorias)}
+    </span>
+  );
 }
 
 function RF_01() {
@@ -34,7 +111,7 @@ function RF_01() {
   const [loading, setLoading] = useState(false);
   const [mensajeError, setMensajeError] = useState(null);
 
-  // Cargar todos los paquetes al abrir el reporte
+  // Cargar todos los paquetes al abrir el reporte.
   useEffect(() => {
     let mounted = true;
 
@@ -49,7 +126,6 @@ function RF_01() {
         if (mounted) {
           setPaquetes(lista);
 
-          // Seleccionar automáticamente el primer paquete
           if (lista.length > 0) {
             setPaqueteSeleccionado(String(lista[0].paqueteID));
           }
@@ -74,7 +150,7 @@ function RF_01() {
     };
   }, []);
 
-  // Cargar itinerarios automáticos del paquete seleccionado
+  // Cargar itinerarios automáticos del paquete seleccionado.
   useEffect(() => {
     let mounted = true;
 
@@ -118,7 +194,7 @@ function RF_01() {
     };
   }, [paqueteSeleccionado]);
 
-  // Obtener el nombre del paquete seleccionado
+  // Obtener el nombre del paquete seleccionado.
   const nombrePaqueteSeleccionado = useMemo(
     () =>
       paquetes.find(
@@ -128,7 +204,7 @@ function RF_01() {
     [paquetes, paqueteSeleccionado]
   );
 
-  // Datos para el gráfico
+  // Datos para el gráfico.
   const chartData = useMemo(
     () =>
       data.map((item) => ({
@@ -138,7 +214,7 @@ function RF_01() {
     [data]
   );
 
-  // Configuración de las columnas ordenables
+  // Configuración de las columnas ordenables.
   const columns = useMemo(
     () => [
       {
@@ -170,17 +246,17 @@ function RF_01() {
       },
       {
         key: "parameters",
-        label: "Parameters",
-        type: "number",
-        sortValue: (row) => row.coberturaCategorias,
-        render: (row) => (
-          <span style={{ fontSize: "0.9rem" }}>
-            Visits: {formatearPorcentaje(row.proporcionVisitas)} ·{" "}
-            Excursions: {formatearPorcentaje(row.proporcionExcursiones)} ·{" "}
-            Workshops: {formatearPorcentaje(row.proporcionTalleres)} ·{" "}
-            Category Coverage: {row.coberturaCategorias ?? "—"}
-          </span>
-        ),
+        label: "Generation Parameters",
+        type: "text",
+        sortValue: (row) => row.cantidadSolicitada ?? 0,
+        render: (row) => formatearParametros(row),
+      },
+      {
+        key: "distribution",
+        label: "Activity Distribution",
+        type: "text",
+        sortValue: (row) => row.coberturaCategorias ?? 0,
+        render: (row) => formatearDistribucion(row),
       },
     ],
     []
@@ -203,7 +279,7 @@ function RF_01() {
           />
         </div>
 
-        {/* Selector de paquetes */}
+        {/* Selector de paquetes. */}
         <div
           style={{
             display: "flex",

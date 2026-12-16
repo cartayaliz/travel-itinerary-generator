@@ -12,6 +12,7 @@ namespace Turist.Services.DTOs.Itinerario;
 /// <param name="GuiaID">Identificador del guía responsable.</param>
 /// <param name="HoraInicio">Hora de inicio permitida para las actividades; puede ser nula.</param>
 /// <param name="HorarioCierre">Hora de cierre permitida para las actividades; puede ser nula.</param>
+/// <param name="PaquetesID">Identificadores de los paquetes asociados al itinerario generado.</param>
 public record ItineraryGenerationParametersDto(
     int CantidadTotal,
     NivelEsfuerzo? NivelEsfuerzoMaximo,
@@ -19,5 +20,6 @@ public record ItineraryGenerationParametersDto(
     int CoberturaCategoriasMinima,
     int GuiaID,
     TimeOnly? HoraInicio,
-    TimeOnly? HorarioCierre
+    TimeOnly? HorarioCierre,
+    List<int> PaquetesID
 );

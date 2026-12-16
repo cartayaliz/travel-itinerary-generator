@@ -84,7 +84,7 @@ describe("RF01 Generated Itineraries", () => {
     ).toBeGreaterThanOrEqual(1);
 
     expect(
-      screen.getByText(/Category Coverage: 80/)
+      screen.getByText(/Category coverage: 80/i)
     ).toBeInTheDocument();
 
     expect(

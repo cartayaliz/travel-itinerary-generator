@@ -224,6 +224,7 @@ public class ItinerariosController : ControllerBase
 
         return await DesasignarTuristas(id, turistaIds);
     }
+
     //==============
     // Endpoint para generar itinerarios de forma automática
     //==============

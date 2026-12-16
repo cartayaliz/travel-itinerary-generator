@@ -41,11 +41,27 @@ export function validateAndBuildAutoPayload(state) {
     const total = parseOptionalInt(state.totalCount);
     const minCoverage = parseOptionalInt(state.minCategoryCoverage);
 
+    const selectedPackageIds = Array.isArray(state.selectedPackageIds)
+        ? [...new Set(state.selectedPackageIds.map(Number))]
+        : [];
+
     if (Number.isNaN(total) || total === null || total <= 0) {
         return { error: "Enter a valid total number of activities greater than 0." };
     }
 
-    if (state.allowedActivityTypes.length === 0) {
+    if (selectedPackageIds.length === 0) {
+        return { error: "Select at least one package." };
+    }
+
+    if (
+        selectedPackageIds.some(
+            (id) => !Number.isInteger(id) || id <= 0
+        )
+    ) {
+        return { error: "The selected packages contain invalid IDs." };
+    }
+
+    if (!Array.isArray(state.allowedActivityTypes) || state.allowedActivityTypes.length === 0) {
         return { error: "Select at least one allowed activity type." };
     }
 
@@ -67,6 +83,7 @@ export function validateAndBuildAutoPayload(state) {
             coberturaCategoriasMinima: minCoverage,
             horaInicio: normalizeTimeOnly(state.startTime),
             horarioCierre: normalizeTimeOnly(state.closingTime),
+            PaquetesID: selectedPackageIds,
         },
     };
 }
