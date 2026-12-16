@@ -11,7 +11,7 @@ namespace Turist.Services.Services;
 
 /// <summary>
 /// Implementa las operaciones de gestión de paradas y la invalidación
-/// de caché de los reportes RF-02, RF-04 y RF-05.
+/// de caché de los reportes RF-02, RF-04, RF-05 y RF-06.
 /// </summary>
 public class ParadaService
     : CrudServiceBase<Parada, ParadaCreateDto, ParadaResponseDto>, IParadaService
@@ -21,8 +21,6 @@ public class ParadaService
     /// <summary>
     /// Inicializa el servicio de paradas.
     /// </summary>
-    /// <param name="repository">Repositorio para acceder a las paradas.</param>
-    /// <param name="cache">Servicio de caché distribuida.</param>
     public ParadaService(
         IParadaRepository repository,
         IDistributedCache cache)
@@ -52,11 +50,6 @@ public class ParadaService
     /// <summary>
     /// Valida que no exista otra parada con el mismo nombre.
     /// </summary>
-    /// <param name="dto">Datos de la parada que se desea crear.</param>
-    /// <returns>Tarea que representa la validación.</returns>
-    /// <exception cref="ReglaDeNegocioException">
-    /// Se produce cuando ya existe una parada con el mismo nombre.
-    /// </exception>
     protected override async Task ValidarCreacionAsync(ParadaCreateDto dto)
     {
         var paradasExistentes = await Repository.GetAllAsync();
@@ -76,22 +69,21 @@ public class ParadaService
     /// <summary>
     /// Crea una parada e invalida las cachés de los reportes afectados.
     /// </summary>
-    /// <param name="dto">Datos de la parada que se creará.</param>
     public override async Task CreateAsync(ParadaCreateDto dto)
     {
         await base.CreateAsync(dto);
 
         await InvalidarCacheRF02Async();
         await InvalidarCacheRF05Async();
+        await InvalidarCacheRF06Async();
     }
 
     /// <summary>
     /// Actualiza una parada e invalida las cachés de los reportes afectados.
     /// RF-02 y RF-05 se invalidan para cualquier parada.
     /// RF-04 se invalida cuando se trata de una actividad.
+    /// RF-06 se invalida por posibles cambios en actividades y niveles de esfuerzo.
     /// </summary>
-    /// <param name="id">Identificador de la parada que se actualizará.</param>
-    /// <param name="dto">Nuevos datos de la parada.</param>
     public override async Task UpdateAsync(int id, ParadaCreateDto dto)
     {
         var paradaExistente = await ObtenerExistenteAsync(id);
@@ -101,6 +93,7 @@ public class ParadaService
 
         await InvalidarCacheRF02Async();
         await InvalidarCacheRF05Async();
+        await InvalidarCacheRF06Async();
 
         if (esActividad)
         {
@@ -112,8 +105,8 @@ public class ParadaService
     /// Elimina una parada e invalida las cachés de los reportes afectados.
     /// RF-02 y RF-05 se invalidan para cualquier parada.
     /// RF-04 se invalida cuando se trata de una actividad.
+    /// RF-06 se invalida por posibles cambios en actividades.
     /// </summary>
-    /// <param name="id">Identificador de la parada que se eliminará.</param>
     public override async Task DeleteAsync(int id)
     {
         var paradaExistente = await ObtenerExistenteAsync(id);
@@ -123,6 +116,7 @@ public class ParadaService
 
         await InvalidarCacheRF02Async();
         await InvalidarCacheRF05Async();
+        await InvalidarCacheRF06Async();
 
         if (esActividad)
         {
@@ -131,7 +125,7 @@ public class ParadaService
     }
 
     /// <summary>
-    /// Elimina de la caché la información del reporte RF-02.
+    /// Invalida la caché del reporte RF-02.
     /// </summary>
     private async Task InvalidarCacheRF02Async()
     {
@@ -146,7 +140,7 @@ public class ParadaService
     }
 
     /// <summary>
-    /// Elimina de la caché la información del reporte RF-04.
+    /// Invalida la caché del reporte RF-04.
     /// </summary>
     private async Task InvalidarCacheRF04Async()
     {
@@ -161,13 +155,33 @@ public class ParadaService
     }
 
     /// <summary>
-    /// Elimina de la caché la información del reporte RF-05.
+    /// Invalida la caché del reporte RF-05.
     /// </summary>
     private async Task InvalidarCacheRF05Async()
     {
         try
         {
             await _cache.RemoveAsync("reportes:comparacion-paquetes");
+        }
+        catch (RedisException)
+        {
+            // La operación en la base de datos ya fue completada.
+        }
+    }
+
+    /// <summary>
+    /// Invalida las cachés de los reportes RF-06:
+    /// correlación entre esfuerzo y valoración, y actividades con mayor abandono.
+    /// </summary>
+    private async Task InvalidarCacheRF06Async()
+    {
+        try
+        {
+            await _cache.RemoveAsync(
+                "reportes:top-10-actividades-abandono");
+
+            await _cache.RemoveAsync(
+                "reportes:correlacion-esfuerzo-valoracion");
         }
         catch (RedisException)
         {

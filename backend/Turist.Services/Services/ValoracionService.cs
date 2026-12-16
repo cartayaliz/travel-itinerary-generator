@@ -13,8 +13,8 @@ namespace Turist.Services.Services;
 /// <summary>
 /// Implementación de <see cref="IValoracionService"/> sobre
 /// <see cref="CrudServiceBase{TEntity, TCreateDto, TResponseDto}"/>.
-/// Gestiona las valoraciones de turistas e invalida la caché del reporte RF-04
-/// cuando se modifican valoraciones asociadas a visitas.
+/// Gestiona las valoraciones de turistas e invalida las cachés
+/// de los reportes RF-04 y RF-06.
 /// </summary>
 public class ValoracionService
     : CrudServiceBase<Valoracion, ValoracionCreateDto, ValoracionResponseDto>,
@@ -28,10 +28,6 @@ public class ValoracionService
     /// <summary>
     /// Inicializa una nueva instancia de <see cref="ValoracionService"/>.
     /// </summary>
-    /// <param name="repository">Repositorio de valoraciones.</param>
-    /// <param name="visitaRepository">Repositorio de visitas.</param>
-    /// <param name="itinerarioRepository">Repositorio de itinerarios.</param>
-    /// <param name="cache">Servicio de caché distribuida.</param>
     public ValoracionService(
         IValoracionRepository repository,
         IVisitaRepository visitaRepository,
@@ -48,8 +44,6 @@ public class ValoracionService
     /// <summary>
     /// Convierte una entidad de valoración en su DTO de respuesta.
     /// </summary>
-    /// <param name="valoracion">Valoración que se desea convertir.</param>
-    /// <returns>DTO con los datos de la valoración.</returns>
     protected override ValoracionResponseDto MapearARespuesta(Valoracion valoracion) =>
         new(
             valoracion.ValoracionID,
@@ -64,8 +58,6 @@ public class ValoracionService
     /// <summary>
     /// Crea una entidad de valoración a partir de un DTO.
     /// </summary>
-    /// <param name="dto">Datos necesarios para crear la valoración.</param>
-    /// <returns>Nueva entidad de valoración.</returns>
     protected override Valoracion CrearEntidad(ValoracionCreateDto dto) =>
         new()
         {
@@ -80,8 +72,6 @@ public class ValoracionService
     /// <summary>
     /// Actualiza los datos de una valoración existente.
     /// </summary>
-    /// <param name="valoracion">Entidad que se actualizará.</param>
-    /// <param name="dto">Nuevos datos de la valoración.</param>
     protected override void AplicarActualizacion(
         Valoracion valoracion,
         ValoracionCreateDto dto)
@@ -103,13 +93,6 @@ public class ValoracionService
     /// <summary>
     /// Comprueba las reglas de negocio de una valoración.
     /// </summary>
-    /// <param name="itinerarioId">Identificador opcional del itinerario.</param>
-    /// <param name="visitaId">Identificador opcional de la visita.</param>
-    /// <param name="puntuacion">Puntuación asignada por el turista.</param>
-    /// <exception cref="ReglaDeNegocioException">
-    /// Se produce si la valoración no está asociada exactamente a un itinerario
-    /// o una visita, o si la puntuación no está entre 1 y 5.
-    /// </exception>
     private static void ValidarReglas(
         int? itinerarioId,
         int? visitaId,
@@ -129,8 +112,6 @@ public class ValoracionService
     /// <summary>
     /// Valida los datos antes de crear una valoración.
     /// </summary>
-    /// <param name="dto">Datos de la valoración que se desea crear.</param>
-    /// <returns>Tarea que representa la validación.</returns>
     protected override Task ValidarCreacionAsync(ValoracionCreateDto dto)
     {
         ValidarReglas(dto.ItinerarioID, dto.VisitaID, dto.Puntuacion);
@@ -140,9 +121,6 @@ public class ValoracionService
     /// <summary>
     /// Valida los datos antes de actualizar una valoración.
     /// </summary>
-    /// <param name="valoracion">Valoración existente.</param>
-    /// <param name="dto">Nuevos datos de la valoración.</param>
-    /// <returns>Tarea que representa la validación.</returns>
     protected override Task ValidarActualizacionAsync(
         Valoracion valoracion,
         ValoracionCreateDto dto)
@@ -152,49 +130,50 @@ public class ValoracionService
     }
 
     /// <summary>
-    /// Crea una valoración e invalida RF-04 si está asociada a una visita.
+    /// Crea una valoración e invalida las cachés de los reportes afectados.
     /// </summary>
-    /// <param name="dto">Datos de la valoración.</param>
-    /// <returns>Tarea que representa la operación.</returns>
     public override async Task CreateAsync(ValoracionCreateDto dto)
     {
         await base.CreateAsync(dto);
+
+        await InvalidarCacheRF06Async();
 
         if (dto.VisitaID.HasValue)
             await InvalidarCacheRF04Async();
     }
 
     /// <summary>
-    /// Actualiza una valoración e invalida RF-04 si afecta a una visita.
+    /// Actualiza una valoración e invalida las cachés de los reportes afectados.
     /// </summary>
-    /// <param name="id">Identificador de la valoración.</param>
-    /// <param name="dto">Nuevos datos de la valoración.</param>
-    /// <returns>Tarea que representa la operación.</returns>
     public override async Task UpdateAsync(int id, ValoracionCreateDto dto)
     {
         var existente = await ObtenerExistenteAsync(id);
-        var afectaReporte =
+
+        var afectaRF04 =
             existente.VisitaID.HasValue || dto.VisitaID.HasValue;
 
         await base.UpdateAsync(id, dto);
 
-        if (afectaReporte)
+        await InvalidarCacheRF06Async();
+
+        if (afectaRF04)
             await InvalidarCacheRF04Async();
     }
 
     /// <summary>
-    /// Elimina una valoración e invalida RF-04 si estaba asociada a una visita.
+    /// Elimina una valoración e invalida las cachés de los reportes afectados.
     /// </summary>
-    /// <param name="id">Identificador de la valoración.</param>
-    /// <returns>Tarea que representa la operación.</returns>
     public override async Task DeleteAsync(int id)
     {
         var existente = await ObtenerExistenteAsync(id);
-        var afectaReporte = existente.VisitaID.HasValue;
+
+        var afectaRF04 = existente.VisitaID.HasValue;
 
         await base.DeleteAsync(id);
 
-        if (afectaReporte)
+        await InvalidarCacheRF06Async();
+
+        if (afectaRF04)
             await InvalidarCacheRF04Async();
     }
 
@@ -246,6 +225,8 @@ public class ValoracionService
 
             await _repository.UpdateAsync(valoracionExistente);
 
+            await InvalidarCacheRF06Async();
+
             if (dto.VisitaID.HasValue)
                 await InvalidarCacheRF04Async();
 
@@ -265,6 +246,8 @@ public class ValoracionService
 
         await _repository.AddAsync(nuevaValoracion);
 
+        await InvalidarCacheRF06Async();
+
         if (dto.VisitaID.HasValue)
             await InvalidarCacheRF04Async();
     }
@@ -272,7 +255,6 @@ public class ValoracionService
     /// <summary>
     /// Invalida la caché del reporte RF-04.
     /// </summary>
-    /// <returns>Tarea que representa la operación de invalidación.</returns>
     private async Task InvalidarCacheRF04Async()
     {
         try
@@ -287,10 +269,35 @@ public class ValoracionService
     }
 
     /// <summary>
+    /// Invalida las cachés de los reportes RF-06 relacionados
+    /// con las valoraciones de turistas.
+    /// </summary>
+    private async Task InvalidarCacheRF06Async()
+    {
+        try
+        {
+            await _cache.RemoveAsync(
+                "reportes:correlacion-esfuerzo-valoracion");
+        }
+        catch (RedisException)
+        {
+            // La operación en la base de datos ya fue completada.
+        }
+
+        try
+        {
+            await _cache.RemoveAsync(
+                "reportes:comparacion-modificaciones-grupo");
+        }
+        catch (RedisException)
+        {
+            // La operación en la base de datos ya fue completada.
+        }
+    }
+
+    /// <summary>
     /// Obtiene todas las valoraciones registradas por un turista.
     /// </summary>
-    /// <param name="turistaId">Identificador del turista.</param>
-    /// <returns>Lista de DTO de las valoraciones del turista.</returns>
     public async Task<IEnumerable<ValoracionResponseDto>> GetByTuristaIdAsync(
         int turistaId)
     {

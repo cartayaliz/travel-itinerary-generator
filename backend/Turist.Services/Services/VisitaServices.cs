@@ -63,12 +63,22 @@ public class VisitaService
     protected override string MensajeNoEncontrado => "Visita no encontrada.";
 
     /// <inheritdoc/>
+    public override async Task CreateAsync(VisitaCreateDto dto)
+    {
+        await base.CreateAsync(dto);
+
+        await InvalidarCacheRF06Async();
+    }
+
+    /// <inheritdoc/>
     public override async Task UpdateAsync(int id, VisitaCreateDto dto)
     {
         var visita = await ObtenerExistenteAsync(id);
         var tieneValoracion = visita.Valoracion is not null;
 
         await base.UpdateAsync(id, dto);
+
+        await InvalidarCacheRF06Async();
 
         if (tieneValoracion)
             await InvalidarCacheRF04Async();
@@ -81,6 +91,8 @@ public class VisitaService
         var tieneValoracion = visita.Valoracion is not null;
 
         await base.DeleteAsync(id);
+
+        await InvalidarCacheRF06Async();
 
         if (tieneValoracion)
             await InvalidarCacheRF04Async();
@@ -129,6 +141,8 @@ public class VisitaService
         };
 
         await _repository.AddAsync(visita);
+
+        await InvalidarCacheRF06Async();
     }
 
     /// <inheritdoc/>
@@ -153,6 +167,23 @@ public class VisitaService
         try
         {
             await _cache.RemoveAsync("satisfaccion-esfuerzo");
+        }
+        catch (RedisException)
+        {
+            // La operación en la base de datos ya fue completada.
+            // La caché expirará según su política de expiración.
+        }
+    }
+
+    /// <summary>
+    /// Invalida la caché del reporte RF-06 de actividades con mayor abandono.
+    /// </summary>
+    private async Task InvalidarCacheRF06Async()
+    {
+        try
+        {
+            await _cache.RemoveAsync(
+                "reportes:top-10-actividades-abandono");
         }
         catch (RedisException)
         {
