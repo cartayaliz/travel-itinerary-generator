@@ -295,6 +295,7 @@ public class GrupoServiceTests
             Arg.Is<Usuario>(u => u is Turista && ((Turista)u).UsuarioID == 4));
         await s.Turistas.DidNotReceive().UpdateAsync(
             Arg.Is<Usuario>(u => u is Turista && ((Turista)u).UsuarioID == 7));
+        await s.Unidad.Received(1).ExecuteInTransactionAsync(Arg.Any<Func<Task>>());
     }
 
     [Fact]
@@ -312,6 +313,7 @@ public class GrupoServiceTests
         await s.Turistas.Received(1).UpdateAsync(
             Arg.Is<Usuario>(u => u is Turista && ((Turista)u).UsuarioID == 4
                 && ((Turista)u).GrupoID == null));
+        await s.Unidad.Received(1).ExecuteInTransactionAsync(Arg.Any<Func<Task>>());
     }
 
     [Fact]

@@ -25,6 +25,7 @@ public class ItinerarioAsignacionService : IItinerarioAsignacionService
     /// <param name="guiaRepository">Repositorio de guías, para validar la autorización por paquete.</param>
     /// <param name="grupoRepository">Repositorio de grupos, para resolver el grupo de viaje.</param>
     /// <param name="turistaRepository">Repositorio de turistas, para aplicarles el grupo de viaje.</param>
+    /// <param name="unitOfWork">Unidad de trabajo que agrupa las asignaciones y cambios de grupo en una transacción.</param>
     public ItinerarioAsignacionService(
         IItinerarioRepository repository,
         IItinerarioAsignacionRepository asignaciones,

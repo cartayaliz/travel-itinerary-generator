@@ -1,4 +1,5 @@
 using Turist.Services.DTOs.Usuario.Turista;
+using Turist.Services.Exceptions;
 
 namespace Turist.Services.Interfaces;
 
@@ -12,7 +13,7 @@ public interface ITuristaService : ICrudService<TuristaResponseDto, TuristaCreat
     /// </summary>
     /// <param name="turistaId">Identificador del turista autenticado.</param>
     /// <returns>Perfil del turista; el grupo puede ser nulo.</returns>
-    /// <exception cref="Exception">Si el usuario no es un turista o no existe.</exception>
+    /// <exception cref="EntidadNoEncontradaException">Si el usuario no es un turista o no existe.</exception>
     Task<TuristaPerfilDto> GetPerfilAsync(int turistaId);
 
     /// <summary>

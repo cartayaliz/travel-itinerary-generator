@@ -6,25 +6,51 @@ using Turist.Services.Interfaces;
 
 namespace Turist.Services.Services;
 
-/// <summary>Gestión de grupos y de su membresía.</summary>
+/// <summary>
+/// Implementación de <see cref="IGrupoService"/> para gestionar grupos y su membresía.
+/// </summary>
 public class GrupoService
     : CrudServiceBase<Grupo, GrupoCreateDto, GrupoResponseDto>, IGrupoService
 {
     private readonly ITuristaRepository _turistas;
     private readonly IUnitOfWork _unitOfWork;
 
-    public GrupoService(IGrupoRepository repository, ITuristaRepository turistas, IUnitOfWork unitOfWork)
+    /// <summary>
+    /// Inicializa el servicio con los repositorios de grupos y turistas y la unidad de trabajo.
+    /// </summary>
+    /// <param name="repository">Repositorio CRUD de grupos.</param>
+    /// <param name="turistas">Repositorio de turistas que pertenecen a los grupos.</param>
+    /// <param name="unitOfWork">Unidad de trabajo para aplicar cambios de membresía de forma atómica.</param>
+    public GrupoService(
+        IGrupoRepository repository,
+        ITuristaRepository turistas,
+        IUnitOfWork unitOfWork)
         : base(repository)
     {
         _turistas = turistas;
         _unitOfWork = unitOfWork;
     }
 
-    protected override GrupoResponseDto MapearARespuesta(Grupo grupo) => new(grupo.GrupoID, grupo.Nombre);
-    protected override Grupo CrearEntidad(GrupoCreateDto dto) => new() { Nombre = dto.Nombre.Trim() };
-    protected override void AplicarActualizacion(Grupo grupo, GrupoCreateDto dto) => grupo.Nombre = dto.Nombre.Trim();
+    /// <inheritdoc/>
+    protected override GrupoResponseDto MapearARespuesta(Grupo grupo) =>
+        new(grupo.GrupoID, grupo.Nombre);
+
+    /// <inheritdoc/>
+    protected override Grupo CrearEntidad(GrupoCreateDto dto) =>
+        new() { Nombre = dto.Nombre.Trim() };
+
+    /// <inheritdoc/>
+    protected override void AplicarActualizacion(Grupo grupo, GrupoCreateDto dto) =>
+        grupo.Nombre = dto.Nombre.Trim();
+
+    /// <inheritdoc/>
     protected override string MensajeNoEncontrado => "Grupo no encontrado.";
-    protected override Task ValidarCreacionAsync(GrupoCreateDto dto) => ValidarNombreUnicoAsync(dto.Nombre, null);
+
+    /// <inheritdoc/>
+    protected override Task ValidarCreacionAsync(GrupoCreateDto dto) =>
+        ValidarNombreUnicoAsync(dto.Nombre, null);
+
+    /// <inheritdoc/>
     protected override Task ValidarActualizacionAsync(Grupo grupo, GrupoCreateDto dto) =>
         ValidarNombreUnicoAsync(dto.Nombre, grupo.GrupoID);
 
@@ -42,11 +68,13 @@ public class GrupoService
             throw new ReglaDeNegocioException($"Ya existe un grupo llamado \"{limpio}\".");
     }
 
+    /// <inheritdoc/>
     public override async Task DeleteAsync(int id)
     {
         var grupo = await ObtenerExistenteAsync(id);
         var miembros = (await _turistas.GetAllAsync()).OfType<Turista>()
-            .Where(turista => turista.GrupoID == id).ToList();
+            .Where(turista => turista.GrupoID == id)
+            .ToList();
 
         await _unitOfWork.ExecuteInTransactionAsync(async () =>
         {
@@ -55,24 +83,31 @@ public class GrupoService
                 turista.GrupoID = null;
                 await _turistas.UpdateAsync(turista);
             }
+
             await Repository.DeleteAsync(grupo);
         });
     }
 
+    /// <inheritdoc/>
     public async Task ReemplazarMiembrosAsync(int grupoId, List<int> turistaIds)
     {
         await ObtenerExistenteAsync(grupoId);
+
         var ids = (turistaIds ?? []).ToHashSet();
         var todos = (await _turistas.GetAllAsync()).OfType<Turista>().ToList();
         var idsDisponibles = todos.Select(turista => turista.UsuarioID).ToHashSet();
         var inexistentes = ids.Where(id => !idsDisponibles.Contains(id)).ToList();
+
         if (inexistentes.Count > 0)
+        {
             throw new EntidadNoEncontradaException(
                 $"No se encontró el turista con ID {inexistentes[0]}.");
+        }
 
         var cambios = todos.Where(turista =>
             (ids.Contains(turista.UsuarioID) && turista.GrupoID != grupoId) ||
-            (!ids.Contains(turista.UsuarioID) && turista.GrupoID == grupoId)).ToList();
+            (!ids.Contains(turista.UsuarioID) && turista.GrupoID == grupoId))
+            .ToList();
 
         await _unitOfWork.ExecuteInTransactionAsync(async () =>
         {
