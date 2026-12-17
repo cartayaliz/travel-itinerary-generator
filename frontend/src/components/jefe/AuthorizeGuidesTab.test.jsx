@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -32,7 +32,7 @@ beforeEach(() => {
 });
 
 describe("AuthorizeGuidesTab", () => {
-  it("carga los guías y paquetes en los selectores", async () => {
+  it("carga los guías y paquetes en los selectores y selecciona el primero por defecto", async () => {
     render(<AuthorizeGuidesTab />);
 
     expect(
@@ -41,17 +41,31 @@ describe("AuthorizeGuidesTab", () => {
     expect(screen.getByRole("option", { name: "Luis" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "La Habana" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Viñales" })).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("Select a Guide")).toHaveValue("3");
+      expect(screen.getByLabelText("Select a Tour Package")).toHaveValue("10");
+    });
   });
 
-  it("exige seleccionar guía y paquete", async () => {
-    const user = userEvent.setup();
+  it("exige seleccionar guía y paquete cuando no hay datos disponibles", async () => {
+    vi.mocked(obtenerTodosLosGuias).mockResolvedValue([]);
+    vi.mocked(obtenerTodosLosPaquetes).mockResolvedValue([]);
+
     render(<AuthorizeGuidesTab />);
 
-    await screen.findByRole("option", { name: "Ana" });
-    await user.click(screen.getByRole("button", { name: "Authorize Guide" }));
+    await waitFor(() => {
+      expect(obtenerTodosLosGuias).toHaveBeenCalled();
+      expect(obtenerTodosLosPaquetes).toHaveBeenCalled();
+    });
+
+    const form = screen
+      .getByRole("button", { name: "Authorize Guide" })
+      .closest("form");
+    fireEvent.submit(form);
 
     expect(
-      screen.getByText("Por favor, seleccione un guía y un paquete.")
+      await screen.findByText("Por favor, seleccione un guía y un paquete.")
     ).toBeInTheDocument();
     expect(autorizarPaquetesAGuia).not.toHaveBeenCalled();
   });
