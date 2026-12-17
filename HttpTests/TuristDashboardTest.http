@@ -1,0 +1,141 @@
+@HostAddress = http://localhost:5064
+# SHA-256 de "password123" (lo que envía el frontend al hacer login)
+@pwd = ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f
+
+
+### A1. Categoría  -> ID 1
+POST {{HostAddress}}/api/categorias
+Content-Type: application/json
+
+{ "nombre": "Cultural" }
+
+### A2. Grupo  -> ID 1
+POST {{HostAddress}}/api/grupos
+Content-Type: application/json
+
+{ "nombre": "Familia García" }
+
+### A3. Turista Ana  -> UsuarioID 1
+POST {{HostAddress}}/api/turistas
+Content-Type: application/json
+
+{ "nombre": "Ana Turista", "userName": "Ana_turista", "password": "{{pwd}}", "edad": 25, "grupoID": 1 }
+
+### A4. Guía Carlos  -> UsuarioID 2
+POST {{HostAddress}}/api/guias
+Content-Type: application/json
+
+{ "nombre": "Carlos Guía", "userName": "Carlos_guia", "password": "{{pwd}}", "especialidad": "Historia" }
+
+### A5. Atracción  -> ParadaID 1
+POST {{HostAddress}}/api/paradas
+Content-Type: application/json
+
+{ "nombre": "Catedral de La Habana", "latitud": 23.1367, "longitud": -82.3589, "categoriaID": 1, "guiaID": 2,
+  "tipoParada": 1, "horarioApertura": "09:00:00", "horarioCierre": "18:00:00" }
+
+### A6. Actividad esfuerzo Bajo  -> ParadaID 2
+POST {{HostAddress}}/api/paradas
+Content-Type: application/json
+
+{ "nombre": "Paseo por el Malecón", "latitud": 23.1400, "longitud": -82.3500, "categoriaID": 1, "guiaID": 2,
+  "tipoParada": 2, "tipoActividad": "Excursion", "nivelEsfuerzo": "Bajo", "horaInicio": "10:00:00", "duracionMinutos": 120 }
+
+### A7. Actividad esfuerzo Alto  -> ParadaID 3
+POST {{HostAddress}}/api/paradas
+Content-Type: application/json
+
+{ "nombre": "Subida al Morro", "latitud": 23.1500, "longitud": -82.3560, "categoriaID": 1, "guiaID": 2,
+  "tipoParada": 2, "tipoActividad": "Visita", "nivelEsfuerzo": "Alto", "horaInicio": "15:00:00", "duracionMinutos": 90 }
+
+### A8. Itinerario  -> ID 1
+POST {{HostAddress}}/api/itinerarios
+Content-Type: application/json
+
+{ "nombre": "Ruta Habana Vieja", "origen": 1, "guiaID": 2, "cantidadActividades": 3,
+  "proporcionVisitas": 1, "proporcionExcursiones": 1, "proporcionTalleres": 0, "coberturaCategorias": 1 }
+
+### A9. Asignar las 3 paradas al itinerario 1
+POST {{HostAddress}}/api/itinerarios/1/paradas
+Content-Type: application/json
+
+[ { "paradaID": 1, "orden": 1 }, { "paradaID": 2, "orden": 2 }, { "paradaID": 3, "orden": 3 } ]
+
+### A10. Asignar a Ana (1) al itinerario 1
+POST {{HostAddress}}/api/itinerarios/1/turistas
+Content-Type: application/json
+
+[ { "turistaID": 1, "fechaAsignacion": "2026-12-02T10:00:00Z" } ]
+
+### A11. Visita COMPLETADA a la parada 2  -> VisitaID 1
+POST {{HostAddress}}/api/visitas
+Content-Type: application/json
+
+{ "fecha": "2026-12-02T10:30:00Z", "estado": 1, "itinerarioID": 1, "turistaID": 1, "paradaID": 2 }
+
+### A12. Visita ABANDONADA a la parada 1  -> VisitaID 2
+POST {{HostAddress}}/api/visitas
+Content-Type: application/json
+
+{ "fecha": "2026-12-02T09:30:00Z", "estado": 2, "itinerarioID": 1, "turistaID": 1, "paradaID": 1 }
+
+### A13. Comprobar IDs (deben coincidir con los de arriba)
+GET {{HostAddress}}/api/usuarios
+
+### ============ PARTE B: PRUEBAS DEL DASHBOARD ============
+
+### B1. Login de Ana (guarda el token para las siguientes)
+# @name login
+POST {{HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{ "userName": "Ana_turista", "password": "{{pwd}}" }
+
+### B2. Mis itinerarios -> 200, itinerario 1 con 3 paradas en orden
+GET {{HostAddress}}/api/itinerarios/mis-itinerarios
+Authorization: Bearer {{login.response.body.$.token}}
+
+### B3. Mis visitas -> 200, 2 visitas
+GET {{HostAddress}}/api/visitas/mis-visitas
+Authorization: Bearer {{login.response.body.$.token}}
+
+### B4. Valorar visita completada -> 200
+POST {{HostAddress}}/api/valoraciones/valorar
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{ "visitaID": 1, "puntuacion": 5, "comentario": "Precioso" }
+
+### B5. Valorar visita abandonada -> 400 "Solo puedes valorar visitas completadas."
+POST {{HostAddress}}/api/valoraciones/valorar
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{ "visitaID": 2, "puntuacion": 4, "comentario": "No debería guardarse" }
+
+### B6. Volver a valorar la visita 1 -> 200 (actualiza, no duplica)
+POST {{HostAddress}}/api/valoraciones/valorar
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{ "visitaID": 1, "puntuacion": 3, "comentario": "Cambio de opinión" }
+
+### B7. Mis valoraciones -> 200, UNA sola con puntuacion 3
+GET {{HostAddress}}/api/valoraciones/mis-valoraciones
+Authorization: Bearer {{login.response.body.$.token}}
+
+### B8. Solicitar modificación -> 200
+POST {{HostAddress}}/api/modificaciones/solicitar
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{ "itinerarioID": 1, "motivo": "La subida al Morro es demasiado exigente" }
+
+### B9. Mis solicitudes -> 200, 1 solicitud
+GET {{HostAddress}}/api/modificaciones/mis-solicitudes
+Authorization: Bearer {{login.response.body.$.token}}
+
+### B10. Sin token -> 401
+GET {{HostAddress}}/api/itinerarios/mis-itinerarios
+### Ver paradas
+GET {{HostAddress}}/api/paradas

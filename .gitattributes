@@ -13,20 +13,27 @@
 *.tsx    text eol=lf
 *.json   text eol=lf
 *.css    text eol=lf
-*.html   text eol=lf
+*.html    text eol=lf
 
 # Configuración y documentación
 *.yml    text eol=lf
-*.yaml   text eol=lf
+*.yaml    text eol=lf
 *.md     text eol=lf
 *.sh     text eol=lf
 
 # Archivos binarios (no tocar)
 *.png    binary
 *.jpg    binary
-*.jpeg   binary
+*.jpeg    binary
 *.gif    binary
 *.ico    binary
 *.pdf    binary
 *.woff   binary
 *.woff2  binary
+
+# Excluye el código generado de EF Core de las estadísticas de lenguaje
+# de GitHub (porcentajes de la página de inicio del repositorio).
+backend/Turist.Data/Migrations/** linguist-generated
+
+# Diagramas y documentación: tampoco cuentan en los porcentajes de lenguaje.
+*.drawio linguist-documentation
