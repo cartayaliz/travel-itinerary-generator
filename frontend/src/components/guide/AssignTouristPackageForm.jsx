@@ -152,6 +152,7 @@ function AssignTouristPackageForm({ onAssigned }) {
             style={{
               maxHeight: "180px",
               overflowY: "auto",
+              overflowX: "hidden",
               border: "1px solid #ccc",
               borderRadius: "6px",
               padding: "0.5rem",
@@ -169,16 +170,32 @@ function AssignTouristPackageForm({ onAssigned }) {
               return (
                 <label
                   key={`package-${id}`}
-                  style={{ display: "block", padding: "0.2rem 0" }}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "0.5rem",
+                    padding: "0.35rem 0.25rem",
+                    cursor: "pointer",
+                    fontWeight: "normal",
+                  }}
                 >
                   <input
                     type="checkbox"
                     checked={selectedPackageIds.includes(id)}
                     onChange={() => togglePackage(id)}
-                    style={{ marginRight: "0.5rem" }}
+                    style={{
+                      width: "16px",
+                      height: "16px",
+                      minWidth: "16px",
+                      margin: 0,
+                      padding: 0,
+                      cursor: "pointer",
+                    }}
                   />
-                  {nombre}
-                  {destino ? ` — ${destino}` : ""}
+                  <span>
+                    {nombre}
+                    {destino ? ` — ${destino}` : ""}
+                  </span>
                 </label>
               );
             })}
