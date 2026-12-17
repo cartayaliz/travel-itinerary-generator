@@ -17,6 +17,7 @@ public class VisitaService
 {
     private readonly IVisitaRepository _repository;
     private readonly IItinerarioRepository _itinerarioRepository;
+    private readonly ITuristaRepository _turistaRepository;
     private readonly IDistributedCache _cache;
 
     /// <summary>
@@ -25,19 +26,26 @@ public class VisitaService
     public VisitaService(
         IVisitaRepository repository,
         IItinerarioRepository itinerarioRepository,
+        ITuristaRepository turistaRepository,
         IDistributedCache cache)
         : base(repository)
     {
         _repository = repository;
         _itinerarioRepository = itinerarioRepository;
-        _cache = cache;
         _turistaRepository = turistaRepository;
+        _cache = cache;
     }
 
     /// <inheritdoc/>
     protected override VisitaResponseDto MapearARespuesta(Visita visita) =>
-        new(visita.VisitaID, visita.Fecha, visita.Estado,
-            visita.ItinerarioID, visita.Turista.UserName, visita.ParadaID);
+        new(
+            visita.VisitaID,
+            visita.Fecha,
+            visita.Estado,
+            visita.ItinerarioID,
+            visita.Turista.UserName,
+            visita.ParadaID
+        );
 
     /// <inheritdoc/>
     protected override Visita CrearEntidad(VisitaCreateDto dto) =>
@@ -67,7 +75,6 @@ public class VisitaService
     public override async Task CreateAsync(VisitaCreateDto dto)
     {
         await base.CreateAsync(dto);
-
         await InvalidarCacheRF06Async();
     }
 
@@ -78,7 +85,6 @@ public class VisitaService
         var tieneValoracion = visita.Valoracion is not null;
 
         await base.UpdateAsync(id, dto);
-
         await InvalidarCacheRF06Async();
 
         if (tieneValoracion)
@@ -92,7 +98,6 @@ public class VisitaService
         var tieneValoracion = visita.Valoracion is not null;
 
         await base.DeleteAsync(id);
-
         await InvalidarCacheRF06Async();
 
         if (tieneValoracion)
@@ -104,9 +109,7 @@ public class VisitaService
     /// </summary>
     public async Task RegistrarVisitaAsync(
         RegistrarVisitaDto dto,
-        int turistaId,
         int? guiaId = null)
-    public async Task RegistrarVisitaAsync(RegistrarVisitaDto dto, int? guiaId = null)
     {
         var itinerario = await _itinerarioRepository.GetByIdAsync(dto.ItinerarioID);
 
@@ -114,12 +117,18 @@ public class VisitaService
             throw new EntidadNoEncontradaException("Itinerario no encontrado.");
 
         if (guiaId.HasValue && itinerario.GuiaID != guiaId.Value)
+        {
             throw new NoAutorizadoException(
                 "No puedes registrar visitas en itinerarios de otro guía.");
+        }
 
         var turista = await _turistaRepository.GetByUserNameAsync(dto.UserName);
+
         if (turista == null)
-            throw new EntidadNoEncontradaException($"No se encontró el turista con nombre de usuario '{dto.UserName}'.");
+        {
+            throw new EntidadNoEncontradaException(
+                $"No se encontró el turista con nombre de usuario '{dto.UserName}'.");
+        }
 
         var turistaId = turista.UsuarioID;
 
@@ -127,8 +136,10 @@ public class VisitaService
             .IsTuristaAssignedAsync(dto.ItinerarioID, turistaId);
 
         if (!turistaAsignado)
+        {
             throw new ReglaDeNegocioException(
                 "El turista no está asignado a este itinerario.");
+        }
 
         var yaVisitado = await _repository.ExisteVisitaAsync(
             dto.ItinerarioID,
@@ -136,8 +147,10 @@ public class VisitaService
             dto.ParadaID);
 
         if (yaVisitado)
+        {
             throw new ReglaDeNegocioException(
                 "El turista ya ha registrado una visita para esta parada en este itinerario.");
+        }
 
         var visita = new Visita
         {
@@ -149,7 +162,6 @@ public class VisitaService
         };
 
         await _repository.AddAsync(visita);
-
         await InvalidarCacheRF06Async();
     }
 
@@ -190,8 +202,7 @@ public class VisitaService
     {
         try
         {
-            await _cache.RemoveAsync(
-                "reportes:top-10-actividades-abandono");
+            await _cache.RemoveAsync("reportes:top-10-actividades-abandono");
         }
         catch (RedisException)
         {
@@ -200,3 +211,4 @@ public class VisitaService
         }
     }
 }
+

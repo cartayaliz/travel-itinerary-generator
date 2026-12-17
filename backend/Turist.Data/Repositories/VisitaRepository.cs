@@ -35,6 +35,7 @@ public class VisitaRepository : IVisitaRepository
         return await _context.Visitas
             .Include(v => v.Turista)
             .Include(v => v.Itinerario)
+            .Include(v => v.Valoracion)
             .FirstOrDefaultAsync(v => v.VisitaID == id);
     }
 
@@ -78,14 +79,6 @@ public class VisitaRepository : IVisitaRepository
             .Where(v => v.TuristaID == turistaId)
             .OrderByDescending(v => v.Fecha)
             .ToListAsync();
-    }
-
-    /// <inheritdoc/>
-    public async Task<Visita?> GetByIdAsync(int id)
-    {
-        return await _context.Visitas
-            .Include(v => v.Valoracion)
-            .FirstOrDefaultAsync(v => v.VisitaID == id);
     }
 
     /// <inheritdoc/>
