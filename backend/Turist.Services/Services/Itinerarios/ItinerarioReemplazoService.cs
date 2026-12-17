@@ -9,7 +9,7 @@ using Turist.Services.Interfaces;
 using Turist.Services.Interfaces.Itinerarios;
 using Turist.Services.Mappers;
 using Microsoft.Extensions.Caching.Distributed;
-using StackExchange.Redis;
+using Microsoft.Extensions.Logging;
 
 namespace Turist.Services.Services.Itinerarios;
 
@@ -26,6 +26,7 @@ public class ItinerarioReemplazoService : IItinerarioReemplazoService
     private readonly IGuiaRepository _guiaRepository;
     private readonly IItinerarioValidacionRepository _itinerarioValidaciones;
     private readonly IDistributedCache _cache;
+    private readonly ILogger<ItinerarioReemplazoService> _logger;
 
     /// <summary>Inicializa una nueva instancia de <see cref="ItinerarioReemplazoService"/>.</summary>
     /// <param name="repository">Repositorio de itinerarios con sus paradas (ISP).</param>
@@ -34,13 +35,15 @@ public class ItinerarioReemplazoService : IItinerarioReemplazoService
     /// <param name="guiaRepository">Repositorio de guías, para devolver el nombre del creador.</param>
     /// <param name="itinerarioValidaciones">Repositorio de itinerarios que permite consultar sus validaciones.</param>
     /// <param name="cache">Caché distribuida utilizada para invalidar el reporte RF-02.</param>
+    /// <param name="logger">Registro de diagnósticos e incidencias de caché.</param>
     public ItinerarioReemplazoService(
         IItinerarioParadasRepository repository,
         IParadaRepository paradaRepository,
         ITransportWebService transportWebService,
         IGuiaRepository guiaRepository,
         IItinerarioValidacionRepository itinerarioValidaciones,
-        IDistributedCache cache)
+        IDistributedCache cache,
+        ILogger<ItinerarioReemplazoService> logger)
     {
         _repository = repository;
         _paradaRepository = paradaRepository;
@@ -48,6 +51,7 @@ public class ItinerarioReemplazoService : IItinerarioReemplazoService
         _guiaRepository = guiaRepository;
         _itinerarioValidaciones = itinerarioValidaciones;
         _cache = cache;
+        _logger = logger;
     }
 
     /// <inheritdoc/>
@@ -135,11 +139,12 @@ public class ItinerarioReemplazoService : IItinerarioReemplazoService
             .ThenByDescending(v => v.ValidacionID)
             .FirstOrDefault();
 
-        // Mensajes de diagnóstico RF-02.
-        Console.WriteLine($"[RF02] Itinerario: {dto.ItinerarioId}");
-        Console.WriteLine($"[RF02] Validaciones encontradas: {itinerarioValidaciones.Validaciones.Count}");
-        Console.WriteLine($"[RF02] Último estado: {ultimaValidacion?.Estado}");
-        Console.WriteLine($"[RF02] Última validación ID: {ultimaValidacion?.ValidacionID}");
+        _logger.LogDebug(
+            "RF-02: reemplazo de parada evaluado. ItinerarioId={ItinerarioId}, Validaciones={Validaciones}, UltimoEstado={UltimoEstado}, UltimaValidacionId={UltimaValidacionId}",
+            dto.ItinerarioId,
+            itinerarioValidaciones.Validaciones.Count,
+            ultimaValidacion?.Estado,
+            ultimaValidacion?.ValidacionID);
 
         // Si el itinerario está aprobado, invalidamos RF-02.
         if (ultimaValidacion?.Estado == EstadoValidacion.Aprobado)
@@ -147,12 +152,11 @@ public class ItinerarioReemplazoService : IItinerarioReemplazoService
             try
             {
                 await _cache.RemoveAsync("reportes:actividades-mas-usadas");
-
             }
-            catch (RedisException)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                // La modificación de las paradas ya fue guardada.
-                // La caché expirará según su política de expiración.
+                _logger.LogWarning(ex,
+                    "No se pudo invalidar la caché de RF-02 (actividades-mas-usadas) tras reemplazar una parada. La entrada expirará por TTL.");
             }
         }
 
