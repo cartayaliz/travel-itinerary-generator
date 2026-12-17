@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Logging;
 using Turist.Services.Services;
 using StackExchange.Redis;
 using Xunit;
@@ -23,6 +24,8 @@ public class CacheHelperTests
 
         public bool FallarAlLeer { get; set; }
         public bool FallarAlEscribir { get; set; }
+        public Exception? ExcepcionLectura { get; set; }
+        public Exception? ExcepcionEscritura { get; set; }
 
         public void Sembrar(string key, string json)
         {
@@ -35,7 +38,7 @@ public class CacheHelperTests
             Lecturas++;
 
             if (FallarAlLeer)
-                throw new RedisException("Error simulado al leer Redis.");
+                throw ExcepcionLectura ?? new RedisException("Error simulado al leer Redis.");
 
             if (!_valores.TryGetValue(key, out var valor))
                 return null;
@@ -62,7 +65,7 @@ public class CacheHelperTests
             Escrituras++;
 
             if (FallarAlEscribir)
-                throw new RedisException("Error simulado al guardar en Redis.");
+                throw ExcepcionEscritura ?? new RedisException("Error simulado al guardar en Redis.");
 
             UltimasOpciones = options;
             _valores[key] = value;
@@ -103,6 +106,17 @@ public class CacheHelperTests
             Remove(key);
             return Task.CompletedTask;
         }
+    }
+
+    private sealed class CapturaLogger : ILogger
+    {
+        public List<(LogLevel Nivel, Exception? Excepcion, string Mensaje)> Entradas { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter)
+            => Entradas.Add((logLevel, exception, formatter(state, exception)));
     }
 
     [Fact]
@@ -262,6 +276,51 @@ public class CacheHelperTests
         Assert.Equal(new DatoCache("PostgreSQL", 20), resultado);
         Assert.Equal(1, ejecuciones);
         Assert.Equal(1, cache.Escrituras);
+    }
+
+    [Fact]
+    public async Task GetOrCreateAsync_CuandoFallaConExcepcionNoRedis_UsaFabricaYLoguea()
+    {
+        // Arrange
+        var cache = new FakeDistributedCache
+        {
+            FallarAlLeer = true,
+            ExcepcionLectura = new InvalidOperationException("conexion rota")
+        };
+        var logger = new CapturaLogger();
+        var ejecuciones = 0;
+
+        // Act
+        var resultado = await cache.GetOrCreateAsync(
+            "dato",
+            () => { ejecuciones++; return Task.FromResult(new DatoCache("BD", 7)); },
+            TimeSpan.FromMinutes(5),
+            logger);
+
+        // Assert
+        Assert.Equal(new DatoCache("BD", 7), resultado);
+        Assert.Equal(1, ejecuciones);
+        var entrada = Assert.Single(logger.Entradas);
+        Assert.Equal(LogLevel.Warning, entrada.Nivel);
+        Assert.Contains("dato", entrada.Mensaje);
+    }
+
+    [Fact]
+    public async Task GetOrCreateAsync_CuandoSeCancela_PropagaOperacionCancelada()
+    {
+        // Arrange
+        var cache = new FakeDistributedCache
+        {
+            FallarAlLeer = true,
+            ExcepcionLectura = new OperationCanceledException("cancelado")
+        };
+
+        // Act / Assert
+        await Assert.ThrowsAsync<OperationCanceledException>(() =>
+            cache.GetOrCreateAsync(
+                "dato",
+                () => Task.FromResult(new DatoCache("BD", 1)),
+                TimeSpan.FromMinutes(5)));
     }
 
     [Fact]
