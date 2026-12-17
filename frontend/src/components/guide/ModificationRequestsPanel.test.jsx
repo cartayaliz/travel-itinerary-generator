@@ -75,11 +75,13 @@ describe("ModificationRequestsPanel", () => {
           {
             modificacionID: 10,
             itinerarioID: 3,
+            itinerarioNombre: "Itinerario Prueba",
             turistaID: 8,
+            turistaUserName: "turista8",
             motivo: "Cansado",
             estado: 1,
             fechaSolicitud: "2026-01-10T10:00:00",
-            guiaID: 2,
+            guiaID: 99,
           },
         ],
       })
@@ -87,11 +89,11 @@ describe("ModificationRequestsPanel", () => {
 
     render(<ModificationRequestsPanel onClose={vi.fn()} />);
 
-    expect(screen.getByText("Itinerario #3")).toBeInTheDocument();
+    expect(screen.getByText("Itinerario Prueba")).toBeInTheDocument();
     expect(screen.getByText("Pendiente")).toBeInTheDocument();
     expect(screen.getByText("Cansado")).toBeInTheDocument();
-    expect(screen.getByText(/#8/)).toBeInTheDocument();
-    expect(screen.getByText(/#2/)).toBeInTheDocument();
+    expect(screen.getByText(/turista8/)).toBeInTheDocument();
+    expect(screen.getByText(/#99/)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Aprobar" }));
     expect(respondToRequest).toHaveBeenCalledWith(10, 2);

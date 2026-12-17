@@ -56,14 +56,16 @@ public class TuristasControllerTests
         // Arrange
         var service = Substitute.For<ITuristaService>();
         var dto = new List<AsignarPaqueteATuristaDto> { new(1), new(2) };
+        service.ObtenerIdPorUserNameAsync("turista1").Returns(Task.FromResult(10));
         service.AsignarPaquetesAsync(10, dto, 7).Returns(Task.CompletedTask);
         var controlador = CrearControlador(service);
 
         // Act
-        var resultado = await controlador.AsignarPaquetes(10, dto);
+        var resultado = await controlador.AsignarPaquetesPorUserName("turista1", dto);
 
         // Assert
         Assert.IsType<OkObjectResult>(resultado);
+        await service.Received(1).ObtenerIdPorUserNameAsync("turista1");
         await service.Received(1).AsignarPaquetesAsync(10, dto, 7);
     }
 
@@ -75,8 +77,8 @@ public class TuristasControllerTests
         var controlador = new TuristasController(service).SinAutenticar();
 
         // Act
-        var resultado = await controlador.AsignarPaquetes(
-            10, [new AsignarPaqueteATuristaDto(1)]);
+        var resultado = await controlador.AsignarPaquetesPorUserName(
+            "marta", [new AsignarPaqueteATuristaDto(1)]);
 
         // Assert
         var unauthorized = Assert.IsType<UnauthorizedObjectResult>(resultado);
@@ -99,8 +101,8 @@ public class TuristasControllerTests
 
         // Act & Assert
         var excepcion = await Assert.ThrowsAsync<NoAutorizadoException>(
-            () => controlador.AsignarPaquetes(
-                10, [new AsignarPaqueteATuristaDto(99)]));
+            () => controlador.AsignarPaquetesPorUserName(
+                "marta", [new AsignarPaqueteATuristaDto(99)]));
         Assert.Equal("No puedes asignar este paquete", excepcion.Message);
     }
 
@@ -116,8 +118,8 @@ public class TuristasControllerTests
 
         // Act & Assert
         var excepcion = await Assert.ThrowsAsync<ReglaDeNegocioException>(
-            () => controlador.AsignarPaquetes(
-                10, [new AsignarPaqueteATuristaDto(99)]));
+            () => controlador.AsignarPaquetesPorUserName(
+                "marta", [new AsignarPaqueteATuristaDto(99)]));
         Assert.Equal("Paquete inexistente", excepcion.Message);
     }
 
