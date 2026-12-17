@@ -14,6 +14,12 @@ public class ReporteCacheOptions
     public const string SectionName = "ReporteCache";
 
     /// <summary>
+    /// Si es <c>false</c>, los reportes consultan directamente la base de datos
+    /// sin leer ni escribir caché.
+    /// </summary>
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>
     /// Tiempo de expiración de la caché del reporte RF-01, en minutos.
     /// </summary>
     public int RF01 { get; set; } = 5;

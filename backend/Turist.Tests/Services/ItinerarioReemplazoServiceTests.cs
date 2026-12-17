@@ -10,6 +10,7 @@ using Turist.Services.Services.Itinerarios;
 using Xunit;
 using static Turist.Tests.Common.ItinerarioTestData;
 using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Logging.Abstractions;
 using Turist.Services.Exceptions;
 using System.Threading;
 
@@ -44,7 +45,8 @@ public class ItinerarioReemplazoServiceTests
             transporte,
             guias,
             itinerarioValidaciones,
-            cache);
+            cache,
+            NullLogger<ItinerarioReemplazoService>.Instance);
 
         return new Servicio(
             itinerarios,

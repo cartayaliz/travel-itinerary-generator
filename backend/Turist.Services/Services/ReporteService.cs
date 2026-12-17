@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Turist.Domain.Interfaces.Repositories;
 using Turist.Services.DTOs.Reporte;
@@ -27,11 +28,13 @@ public class ReporteService : ReporteServiceBase, IReporteService
     /// <param name="repository">Repositorio de consultas de reportes.</param>
     /// <param name="cache">Caché distribuida donde se almacenan los resultados.</param>
     /// <param name="cacheOptions">Configuración de los TTL de los reportes.</param>
+    /// <param name="logger">Registro de incidencias de caché.</param>
     public ReporteService(
         IReporteRepository repository,
         IDistributedCache cache,
-        IOptions<ReporteCacheOptions> cacheOptions)
-        : base(repository, cache)
+        IOptions<ReporteCacheOptions> cacheOptions,
+        ILogger<ReporteService>? logger = null)
+        : base(repository, cache, logger, cacheOptions)
     {
         _cacheOptions = cacheOptions.Value;
     }

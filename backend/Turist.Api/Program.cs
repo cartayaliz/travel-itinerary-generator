@@ -23,21 +23,38 @@ DotNetEnv.Env.Load("../../.env");
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. Configuración de Redis
-var redisConnection =
-    Environment.GetEnvironmentVariable("REDIS_CONNECTION")
-    ?? "localhost:6379,abortConnect=false,connectTimeout=5000";
+// 1. Configuración de caché
+// Las variables de entorno (cargadas desde .env) tienen prioridad sobre appsettings.
+var cacheEnabledTexto =
+    Environment.GetEnvironmentVariable("CACHE_ENABLED")
+    ?? builder.Configuration[$"{ReporteCacheOptions.SectionName}:Enabled"];
+var cacheHabilitada = bool.TryParse(cacheEnabledTexto, out var habilitada)
+    ? habilitada
+    : true;
 
-builder.Services.AddStackExchangeRedisCache(options =>
+builder.Services.Configure<ReporteCacheOptions>(opciones =>
 {
-    options.Configuration = redisConnection;
-    options.InstanceName = "turist:";
+    builder.Configuration.GetSection(ReporteCacheOptions.SectionName).Bind(opciones);
+    opciones.Enabled = cacheHabilitada;
 });
 
-// Configuración de TTL para los reportes
-builder.Services.Configure<ReporteCacheOptions>(
-    builder.Configuration.GetSection(ReporteCacheOptions.SectionName)
-);
+var redisConnection = Environment.GetEnvironmentVariable("REDIS_CONNECTION");
+var redisConfigurado = !string.IsNullOrWhiteSpace(redisConnection);
+
+// Redis es opcional: si la caché está deshabilitada o no hay conexión configurada,
+// se usa una caché en memoria para que la API pueda arrancar igual.
+if (cacheHabilitada && redisConfigurado)
+{
+    builder.Services.AddStackExchangeRedisCache(options =>
+    {
+        options.Configuration = redisConnection;
+        options.InstanceName = "turist:";
+    });
+}
+else
+{
+    builder.Services.AddDistributedMemoryCache();
+}
 
 // 2. Configuración de la base de datos
 var connectionString =
