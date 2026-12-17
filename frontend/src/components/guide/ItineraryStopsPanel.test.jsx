@@ -6,6 +6,7 @@ import ItineraryStopsPanel from "./ItineraryStopsPanel";
 import { useGuideItineraries } from "../../hooks/guide/useGuideItineraries";
 import { useGuideItineraryStops } from "../../hooks/guide/useGuideItineraryStops";
 import { esVisitaCompletada } from "../../services/turistaService";
+import { obtenerTuristasAsignados } from "../../services/itinerarioService";
 
 vi.mock("../../hooks/guide/useGuideItineraries", () => ({
   useGuideItineraries: vi.fn(),
@@ -17,6 +18,11 @@ vi.mock("../../hooks/guide/useGuideItineraryStops", () => ({
 
 vi.mock("../../services/turistaService", () => ({
   esVisitaCompletada: vi.fn(),
+  EstadoVisita: { Completada: 1, Abandonada: 2 },
+}));
+
+vi.mock("../../services/itinerarioService", () => ({
+  obtenerTuristasAsignados: vi.fn(),
 }));
 
 const ITINERARIES = [
@@ -30,14 +36,16 @@ const STOPS = [
     nombre: "Catedral",
     horaInicio: "09:00:00",
     tipoActividad: "Visita",
+    itinerarioID: 1,
   },
   {
     paradaID: 12,
     nombre: "Museo",
     horarioApertura: "10:00:00",
     horarioCierre: "18:00:00",
+    itinerarioID: 1,
   },
-  { paradaID: 13, nombre: "Plaza" },
+  { paradaID: 13, nombre: "Plaza", itinerarioID: 1 },
 ];
 
 function itinerariesState(overrides = {}) {
@@ -66,7 +74,9 @@ beforeEach(() => {
   vi.mocked(useGuideItineraries).mockReset();
   vi.mocked(useGuideItineraryStops).mockReset();
   vi.mocked(esVisitaCompletada).mockReset();
-  vi.mocked(esVisitaCompletada).mockReturnValue(true);
+  vi.mocked(esVisitaCompletada).mockReturnValue(false);
+  vi.mocked(obtenerTuristasAsignados).mockReset();
+  vi.mocked(obtenerTuristasAsignados).mockResolvedValue([]);
 });
 
 describe("ItineraryStopsPanel", () => {
@@ -143,45 +153,19 @@ describe("ItineraryStopsPanel", () => {
   it("marks a stop as visited for the given tourist", async () => {
     const user = userEvent.setup();
     const markStopAsVisited = vi.fn();
-    useGuideItineraries.mockReturnValue(itinerariesState());
-    useGuideItineraryStops.mockReturnValue(stopsState({ markStopAsVisited }));
-
-    render(<ItineraryStopsPanel onClose={vi.fn()} />);
-    await user.selectOptions(screen.getByLabelText("Itinerario"), "1");
-    await user.type(screen.getByLabelText("ID del turista asignado"), "8");
-
-    const buttons = screen.getAllByRole("button", {
-      name: "Marcar como visitada",
-    });
-    await user.click(buttons[0]);
-
-    expect(markStopAsVisited).toHaveBeenCalledWith(11, 8);
-  });
-
-  it("keeps the visit buttons disabled without a tourist id", async () => {
-    const user = userEvent.setup();
-    useGuideItineraries.mockReturnValue(itinerariesState());
-    useGuideItineraryStops.mockReturnValue(stopsState());
-
-    render(<ItineraryStopsPanel onClose={vi.fn()} />);
-    await user.selectOptions(screen.getByLabelText("Itinerario"), "1");
-
-    screen
-      .getAllByRole("button", { name: "Marcar como visitada" })
-      .forEach((button) => expect(button).toBeDisabled());
-  });
-
-  it("renders visited stops as completed", async () => {
-    const user = userEvent.setup();
+    vi.mocked(obtenerTuristasAsignados).mockResolvedValue([
+      { userName: "turista7", nombre: "Turista 7" },
+    ]);
     useGuideItineraries.mockReturnValue(itinerariesState());
     useGuideItineraryStops.mockReturnValue(
       stopsState({
+        markStopAsVisited,
         visits: [
           {
             itinerarioID: 1,
-            turistaID: 8,
+            turistaUserName: "turista7",
             paradaID: 11,
-            estado: "Completada",
+            estado: 1,
           },
         ],
       })
@@ -189,9 +173,57 @@ describe("ItineraryStopsPanel", () => {
 
     render(<ItineraryStopsPanel onClose={vi.fn()} />);
     await user.selectOptions(screen.getByLabelText("Itinerario"), "1");
-    await user.type(screen.getByLabelText("ID del turista asignado"), "8");
+    await waitFor(() =>
+      expect(
+        screen.getByRole("option", { name: /Turista 7 \(turista7\)/ })
+      ).toBeInTheDocument()
+    );
+    await user.selectOptions(
+      screen.getByLabelText("Turista (username)"),
+      "turista7"
+    );
 
-    expect(screen.getAllByText("Visitada").length).toBeGreaterThan(0);
+    const buttons = screen.getAllByRole("button", {
+      name: "Marcar como visitada",
+    });
+    await user.click(buttons[0]);
+
+    expect(markStopAsVisited).toHaveBeenCalledWith(11, "turista7");
+  });
+
+  it("renders visited stops as completed", async () => {
+    const user = userEvent.setup();
+    vi.mocked(obtenerTuristasAsignados).mockResolvedValue([
+      { userName: "turista7", nombre: "Turista 7" },
+    ]);
+    useGuideItineraries.mockReturnValue(itinerariesState());
+    useGuideItineraryStops.mockReturnValue(
+      stopsState({
+        visits: [
+          {
+            itinerarioID: 1,
+            turistaUserName: "turista7",
+            paradaID: 11,
+            estado: 1,
+          },
+        ],
+      })
+    );
+    vi.mocked(esVisitaCompletada).mockReturnValue(true);
+
+    render(<ItineraryStopsPanel onClose={vi.fn()} />);
+    await user.selectOptions(screen.getByLabelText("Itinerario"), "1");
+    await waitFor(() =>
+      expect(
+        screen.getByRole("option", { name: /Turista 7 \(turista7\)/ })
+      ).toBeInTheDocument()
+    );
+    await user.selectOptions(
+      screen.getByLabelText("Turista (username)"),
+      "turista7"
+    );
+
+    expect(screen.getByText("Visitada", { selector: "span" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Visitada" })).toBeDisabled();
     expect(esVisitaCompletada).toHaveBeenCalled();
   });
@@ -227,7 +259,7 @@ describe("ItineraryStopsPanel", () => {
 
     render(<ItineraryStopsPanel onClose={vi.fn()} />);
     await user.selectOptions(screen.getByLabelText("Itinerario"), "1");
-    await user.type(screen.getByLabelText("ID del turista asignado"), "8");
+    await user.type(screen.getByLabelText("Turista (username)"), "turista7");
 
     expect(screen.getByRole("button", { name: "Guardando..." })).toBeDisabled();
   });

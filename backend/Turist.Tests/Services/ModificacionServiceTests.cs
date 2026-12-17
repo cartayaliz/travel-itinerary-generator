@@ -49,31 +49,44 @@ public class ModificacionServiceTests
             ItinerarioID = itinerarioId,
             TuristaID = turistaId,
             GuiaID = guiaId,
-            Itinerario = CrearItinerarioTest(itinerarioId, itinerarioNombre ?? $"Itinerario {itinerarioId}"),
-            Turista = CrearTuristaTest(turistaId, turistaUserName ?? $"turista{turistaId}")
+            Itinerario = new Itinerario
+            {
+                ItinerarioID = itinerarioId,
+                Nombre = itinerarioNombre ?? $"Itinerario {itinerarioId}",
+                GuiaID = guiaId ?? 0
+            },
+            Turista = new Turista
+            {
+                UsuarioID = turistaId,
+                Nombre = "Turista Test",
+                UserName = turistaUserName ?? $"turista{turistaId}"
+            }
         };
 
-    private static (IModificacionRepository modificaciones, IItinerarioRepository itinerarios, ITuristaRepository turistas, ModificacionService service) CrearServicio()
+    private static (IModificacionRepository modificaciones, IItinerarioRepository itinerarios, IDistributedCache cache, ITuristaRepository turistas, ModificacionService service) CrearServicio()
     {
         var modificaciones = Substitute.For<IModificacionRepository>();
         var itinerarios = Substitute.For<IItinerarioRepository>();
+        var cache = Substitute.For<IDistributedCache>();
         var turistas = Substitute.For<ITuristaRepository>();
-        return (modificaciones, itinerarios, turistas, new ModificacionService(modificaciones, itinerarios, turistas));
+        return (modificaciones, itinerarios, cache, turistas, new ModificacionService(modificaciones, itinerarios, cache, turistas));
     }
 
     [Fact]
     public async Task GetAllAsync_ConModificaciones_DevuelveTodosLosDtos()
     {
         // Arrange
-        var (modificaciones, _, _, service) = CrearServicio();
+        var (modificaciones, _, _, _, service) = CrearServicio();
         modificaciones.GetAllAsync().Returns(Task.FromResult<IEnumerable<Modificacion>>(
         [
             CrearModificacion(1, EstadoModificacion.Pendiente),
             CrearModificacion(2, EstadoModificacion.Aprobada, turistaId: 11, turistaUserName: "turista11")
         ]));
 
+        // Act
         var resultado = (await service.GetAllAsync()).ToList();
 
+        // Assert
         Assert.Equal(2, resultado.Count);
         Assert.Contains(resultado, m => m.ModificacionID == 1 && m.Estado == EstadoModificacion.Pendiente);
         Assert.Contains(resultado, m => m.ModificacionID == 2 && m.TuristaUserName == "turista11");
@@ -83,12 +96,14 @@ public class ModificacionServiceTests
     public async Task GetByIdAsync_CuandoExiste_DevuelveElDtoMapeado()
     {
         // Arrange
-        var (modificaciones, _, _, service) = CrearServicio();
+        var (modificaciones, _, _, _, service) = CrearServicio();
         modificaciones.GetByIdAsync(3).Returns(Task.FromResult<Modificacion?>(
             CrearModificacion(3, EstadoModificacion.Rechazada, itinerarioNombre: "Itinerario 3", turistaUserName: "turista3")));
 
+        // Act
         var resultado = await service.GetByIdAsync(3);
 
+        // Assert
         Assert.Equal(3, resultado.ModificacionID);
         Assert.Equal(EstadoModificacion.Rechazada, resultado.Estado);
         Assert.Equal("Itinerario 3", resultado.ItinerarioNombre);
@@ -100,10 +115,12 @@ public class ModificacionServiceTests
     public async Task GetByIdAsync_CuandoNoExiste_LanzaExcepcion()
     {
         // Arrange
-        var (_, _, _, service) = CrearServicio();
+        var (_, _, _, _, service) = CrearServicio();
 
+        // Act
         var accion = () => service.GetByIdAsync(99);
 
+        // Assert
         var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Modificación no encontrada.", excepcion.Message);
     }
@@ -112,10 +129,11 @@ public class ModificacionServiceTests
     public async Task CreateAsync_ConDatosValidos_AgregaLaModificacion()
     {
         // Arrange
-        var (modificaciones, _, _, service) = CrearServicio();
+        var (modificaciones, _, _, _, service) = CrearServicio();
         var fechaSolicitud = new DateTime(2026, 2, 1, 8, 0, 0, DateTimeKind.Utc);
         var fechaRespuesta = new DateTime(2026, 2, 2, 10, 0, 0, DateTimeKind.Utc);
 
+        // Act
         await service.CreateAsync(new ModificacionCreateDto(
             fechaSolicitud,
             fechaRespuesta,
@@ -125,6 +143,7 @@ public class ModificacionServiceTests
             12,
             2));
 
+        // Assert
         await modificaciones.Received(1).AddAsync(Arg.Is<Modificacion>(m =>
             m.FechaSolicitud == fechaSolicitud &&
             m.FechaRespuesta == fechaRespuesta &&
@@ -139,13 +158,12 @@ public class ModificacionServiceTests
     public async Task UpdateAsync_CuandoExiste_ActualizaTodosLosCampos()
     {
         // Arrange
-        var (modificaciones, _, _, service) = CrearServicio();
+        var (modificaciones, _, _, _, service) = CrearServicio();
         var existente = CrearModificacion(1);
-
         modificaciones.GetByIdAsync(1).Returns(Task.FromResult<Modificacion?>(existente));
-
         var fechaRespuesta = new DateTime(2026, 2, 3, 12, 0, 0, DateTimeKind.Utc);
 
+        // Act
         await service.UpdateAsync(1, new ModificacionCreateDto(
             new DateTime(2026, 1, 20),
             fechaRespuesta,
@@ -155,6 +173,7 @@ public class ModificacionServiceTests
             20,
             null));
 
+        // Assert
         Assert.Equal(fechaRespuesta, existente.FechaRespuesta);
         Assert.Equal(EstadoModificacion.Rechazada, existente.Estado);
         Assert.Equal("No procede", existente.Resultado);
@@ -169,11 +188,13 @@ public class ModificacionServiceTests
     public async Task UpdateAsync_CuandoNoExiste_LanzaExcepcion()
     {
         // Arrange
-        var (_, _, _, service) = CrearServicio();
+        var (_, _, _, _, service) = CrearServicio();
 
+        // Act
         var accion = () => service.UpdateAsync(99, new ModificacionCreateDto(
             DateTime.UtcNow, null, EstadoModificacion.Pendiente, null, 1, 1, null));
 
+        // Assert
         var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Modificación no encontrada.", excepcion.Message);
     }
@@ -182,13 +203,14 @@ public class ModificacionServiceTests
     public async Task DeleteAsync_CuandoExiste_EliminaLaModificacion()
     {
         // Arrange
-        var (modificaciones, _, _, service) = CrearServicio();
+        var (modificaciones, _, _, _, service) = CrearServicio();
         var existente = CrearModificacion(1);
-
         modificaciones.GetByIdAsync(1).Returns(Task.FromResult<Modificacion?>(existente));
 
+        // Act
         await service.DeleteAsync(1);
 
+        // Assert
         await modificaciones.Received(1).DeleteAsync(existente);
     }
 
@@ -196,10 +218,12 @@ public class ModificacionServiceTests
     public async Task DeleteAsync_CuandoNoExiste_LanzaExcepcion()
     {
         // Arrange
-        var (_, _, _, service) = CrearServicio();
+        var (_, _, _, _, service) = CrearServicio();
 
+        // Act
         var accion = () => service.DeleteAsync(99);
 
+        // Assert
         var excepcion = await Assert.ThrowsAsync<EntidadNoEncontradaException>(accion);
         Assert.Equal("Modificación no encontrada.", excepcion.Message);
     }
@@ -208,7 +232,7 @@ public class ModificacionServiceTests
     public async Task GetByTuristaIdAsync_DevuelveLasModificacionesDelTurista()
     {
         // Arrange
-        var (modificaciones, _, _, service) = CrearServicio();
+        var (modificaciones, _, _, _, service) = CrearServicio();
         modificaciones.GetByTuristaIdAsync(10).Returns(Task.FromResult<IEnumerable<Modificacion>>(
         [
             CrearModificacion(1, turistaId: 10, turistaUserName: "turista10"),
@@ -225,7 +249,7 @@ public class ModificacionServiceTests
     public async Task GetByGuiaIdAsync_DevuelveLasModificacionesDelGuia()
     {
         // Arrange
-        var (modificaciones, _, _, service) = CrearServicio();
+        var (modificaciones, _, _, _, service) = CrearServicio();
         modificaciones.GetByGuiaIdAsync(3).Returns(Task.FromResult<IEnumerable<Modificacion>>(
         [
             CrearModificacion(1, guiaId: 3),
@@ -243,7 +267,7 @@ public class ModificacionServiceTests
     public async Task ResponderModificacionGuiaAsync_ConEstadoNoPermitido_LanzaExcepcion()
     {
         // Arrange
-        var (_, _, _, service) = CrearServicio();
+        var (_, _, _, _, service) = CrearServicio();
 
         var accion = () => service.ResponderModificacionGuiaAsync(
             1, 1, EstadoModificacion.Pendiente);
@@ -256,7 +280,7 @@ public class ModificacionServiceTests
     public async Task ResponderModificacionGuiaAsync_CuandoNoExisteLaModificacion_LanzaExcepcion()
     {
         // Arrange
-        var (_, _, _, service) = CrearServicio();
+        var (_, _, _, _, service) = CrearServicio();
 
         var accion = () => service.ResponderModificacionGuiaAsync(
             99, 1, EstadoModificacion.Aprobada);
@@ -269,11 +293,8 @@ public class ModificacionServiceTests
     public async Task ResponderModificacionGuiaAsync_CuandoNoExisteElItinerario_LanzaExcepcion()
     {
         // Arrange
-        var (modificaciones, _, _, service) = CrearServicio();
+        var (modificaciones, _, _, _, service) = CrearServicio();
         modificaciones.GetByIdAsync(1).Returns(Task.FromResult<Modificacion?>(CrearModificacion(1)));
-
-        modificaciones.GetByIdAsync(1).Returns(Task.FromResult<Modificacion?>(
-            CrearModificacion(1)));
 
         var accion = () => service.ResponderModificacionGuiaAsync(
             1, 1, EstadoModificacion.Aprobada);
@@ -286,7 +307,7 @@ public class ModificacionServiceTests
     public async Task ResponderModificacionGuiaAsync_CuandoElGuiaNoEsElPropietario_LanzaExcepcion()
     {
         // Arrange
-        var (modificaciones, itinerarios, _, service) = CrearServicio();
+        var (modificaciones, itinerarios, _, _, service) = CrearServicio();
         modificaciones.GetByIdAsync(1).Returns(Task.FromResult<Modificacion?>(CrearModificacion(1)));
         itinerarios.GetByIdAsync(1).Returns(Task.FromResult<Itinerario?>(
             new Itinerario { ItinerarioID = 1, GuiaID = 2 }));
@@ -307,11 +328,9 @@ public class ModificacionServiceTests
     public async Task ResponderModificacionGuiaAsync_ConDatosValidos_ActualizaEstadoYFecha()
     {
         // Arrange
-        var (modificaciones, itinerarios, _, service) = CrearServicio();
+        var (modificaciones, itinerarios, _, _, service) = CrearServicio();
         var existente = CrearModificacion(1);
-
         modificaciones.GetByIdAsync(1).Returns(Task.FromResult<Modificacion?>(existente));
-
         itinerarios.GetByIdAsync(1).Returns(Task.FromResult<Itinerario?>(
             new Itinerario { ItinerarioID = 1, GuiaID = 1 }));
 
@@ -331,7 +350,7 @@ public class ModificacionServiceTests
     public async Task SolicitarModificacionAsync_CuandoNoExisteElItinerario_LanzaExcepcion()
     {
         // Arrange
-        var (_, itinerarios, _, service) = CrearServicio();
+        var (_, itinerarios, _, _, service) = CrearServicio();
         itinerarios.GetByIdAsync(5).Returns(Task.FromResult<Itinerario?>(null));
 
         var accion = () => service.SolicitarModificacionAsync(
@@ -345,7 +364,7 @@ public class ModificacionServiceTests
     public async Task SolicitarModificacionAsync_CuandoElTuristaNoEstaAsignado_LanzaExcepcion()
     {
         // Arrange
-        var (_, itinerarios, _, service) = CrearServicio();
+        var (_, itinerarios, _, _, service) = CrearServicio();
         itinerarios.GetByIdAsync(5).Returns(Task.FromResult<Itinerario?>(new Itinerario { ItinerarioID = 5 }));
         itinerarios.IsTuristaAssignedAsync(5, 10).Returns(false);
 
@@ -360,7 +379,7 @@ public class ModificacionServiceTests
     public async Task SolicitarModificacionAsync_ConDatosValidos_AgregaSolicitudPendiente()
     {
         // Arrange
-        var (modificaciones, itinerarios, _, service) = CrearServicio();
+        var (modificaciones, itinerarios, _, _, service) = CrearServicio();
         itinerarios.GetByIdAsync(5).Returns(Task.FromResult<Itinerario?>(new Itinerario { ItinerarioID = 5 }));
         itinerarios.IsTuristaAssignedAsync(5, 10).Returns(true);
 
