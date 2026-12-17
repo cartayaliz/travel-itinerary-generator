@@ -13,7 +13,9 @@ public interface ITuristaService : ICrudService<TuristaResponseDto, TuristaCreat
     /// </summary>
     /// <param name="turistaId">Identificador del turista autenticado.</param>
     /// <returns>Perfil del turista; el grupo puede ser nulo.</returns>
-    /// <exception cref="EntidadNoEncontradaException">Si el usuario no es un turista o no existe.</exception>
+    /// <exception cref="EntidadNoEncontradaException">
+    /// Si el usuario no es un turista o no existe.
+    /// </exception>
     Task<TuristaPerfilDto> GetPerfilAsync(int turistaId);
 
     /// <summary>
@@ -27,5 +29,10 @@ public interface ITuristaService : ICrudService<TuristaResponseDto, TuristaCreat
         List<AsignarPaqueteATuristaDto> paquetes,
         int guiaId);
 
+    /// <summary>
+    /// Obtiene el identificador de un turista a partir de su nombre de usuario.
+    /// </summary>
+    /// <param name="userName">Nombre de usuario del turista.</param>
+    /// <returns>Identificador del turista.</returns>
     Task<int> ObtenerIdPorUserNameAsync(string userName);
 }

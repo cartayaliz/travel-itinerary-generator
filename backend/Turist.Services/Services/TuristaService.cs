@@ -26,10 +26,11 @@ public class TuristaService : ITuristaService
     {
         var usuarios = await _repository.GetAllAsync();
 
-        // Filtramos solo a los que son Turistas
+        // Filtramos solo a los que son Turistas.
         var turistas = usuarios.OfType<Turista>();
 
-        return turistas.Select(t => new TuristaResponseDto(t.UsuarioID, t.Nombre, t.UserName, t.Edad, t.GrupoID));
+        return turistas.Select(t => new TuristaResponseDto(
+            t.UsuarioID, t.Nombre, t.UserName, t.Edad, t.GrupoID));
     }
 
     /// <inheritdoc/>
@@ -37,11 +38,12 @@ public class TuristaService : ITuristaService
     {
         var usuario = await _repository.GetByIdAsync(id);
 
-        // Verificamos que sea un Turista
+        // Verificamos que sea un Turista.
         if (usuario is not Turista turista)
             throw new EntidadNoEncontradaException("El usuario no es un Turista o no existe.");
 
-        return new TuristaResponseDto(turista.UsuarioID, turista.Nombre, turista.UserName, turista.Edad, turista.GrupoID);
+        return new TuristaResponseDto(
+            turista.UsuarioID, turista.Nombre, turista.UserName, turista.Edad, turista.GrupoID);
     }
 
     /// <inheritdoc/>
@@ -134,7 +136,10 @@ public class TuristaService : ITuristaService
     }
 
     /// <inheritdoc/>
-    public async Task AsignarPaquetesAsync(int turistaId, List<AsignarPaqueteATuristaDto> paquetes, int guiaId)
+    public async Task AsignarPaquetesAsync(
+        int turistaId,
+        List<AsignarPaqueteATuristaDto> paquetes,
+        int guiaId)
     {
         if (paquetes is null || paquetes.Count == 0)
         {
@@ -177,10 +182,13 @@ public class TuristaService : ITuristaService
         await _repository.AsignarPaquetesAsync(lista);
     }
 
+    /// <inheritdoc/>
     public async Task<int> ObtenerIdPorUserNameAsync(string userName)
     {
         var turista = await _repository.GetByUserNameAsync(userName.Trim())
-            ?? throw new EntidadNoEncontradaException($"No existe ningún turista con el usuario '{userName}'.");
+            ?? throw new EntidadNoEncontradaException(
+                $"No existe ningún turista con el usuario '{userName}'.");
+
         return turista.UsuarioID;
     }
 }

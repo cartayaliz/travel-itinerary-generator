@@ -1,17 +1,18 @@
+using Microsoft.Extensions.Caching.Distributed;
+using StackExchange.Redis;
+using Turist.Domain.Enums;
 using Turist.Domain.Interfaces.Repositories;
 using Turist.Domain.Models;
 using Turist.Services.DTOs.Modificacion;
 using Turist.Services.Exceptions;
 using Turist.Services.Interfaces;
-using Turist.Domain.Enums;
-using Microsoft.Extensions.Caching.Distributed;
-using StackExchange.Redis;
 
 namespace Turist.Services.Services;
 
 /// <summary>
-/// Implementación de <see cref="IModificacionService"/> sobre
-/// <see cref="CrudServiceBase{TEntity, TCreateDto, TResponseDto}"/>.
+/// Implementación del servicio de modificaciones.
+/// Gestiona las solicitudes de modificación de itinerarios y la invalidación
+/// de la caché del reporte RF-06.
 /// </summary>
 public class ModificacionService
     : CrudServiceBase<Modificacion, ModificacionCreateDto, ModificacionResponseDto>,
@@ -22,19 +23,20 @@ public class ModificacionService
     private readonly IModificacionRepository _repository;
     private readonly IItinerarioRepository _itinerarioRepository;
     private readonly IDistributedCache _cache;
+    private readonly ITuristaRepository _turistaRepository;
 
-    /// <summary>Inicializa una nueva instancia de <see cref="ModificacionService"/>.</summary>
+    /// <summary>
+    /// Inicializa una nueva instancia del servicio de modificaciones.
+    /// </summary>
+    /// <param name="repository">Repositorio de modificaciones.</param>
+    /// <param name="itinerarioRepository">Repositorio de itinerarios.</param>
+    /// <param name="cache">Servicio de caché distribuida.</param>
+    /// <param name="turistaRepository">Repositorio de turistas.</param>
     public ModificacionService(
         IModificacionRepository repository,
         IItinerarioRepository itinerarioRepository,
-        IDistributedCache cache)
-    private readonly ITuristaRepository _turistaRepository;
-
-    /// <summary>Inicializa una nueva instancia de <see cref="ModificacionService"/>.</summary>
-    /// <param name="repository">Repositorio de modificaciones.</param>
-    /// <param name="itinerarioRepository">Repositorio de itinerarios, para solicitar y responder.</param>
-    /// <param name="turistaRepository">Repositorio de turistas, para obtener el nombre de usuario.</param>
-    public ModificacionService(IModificacionRepository repository, IItinerarioRepository itinerarioRepository, ITuristaRepository turistaRepository)
+        IDistributedCache cache,
+        ITuristaRepository turistaRepository)
         : base(repository)
     {
         _repository = repository;
@@ -44,7 +46,8 @@ public class ModificacionService
     }
 
     /// <inheritdoc/>
-    protected override ModificacionResponseDto MapearARespuesta(Modificacion modificacion) =>
+    protected override ModificacionResponseDto MapearARespuesta(
+        Modificacion modificacion) =>
         new(
             modificacion.ModificacionID,
             modificacion.FechaSolicitud,
@@ -84,11 +87,11 @@ public class ModificacionService
     }
 
     /// <inheritdoc/>
-    protected override string MensajeNoEncontrado => "Modificación no encontrada.";
+    protected override string MensajeNoEncontrado =>
+        "Modificación no encontrada.";
 
     /// <summary>
-    /// Invalida la caché del reporte RF-06 relacionado con las modificaciones
-    /// solicitadas por turistas y la comparación de valoraciones por grupo.
+    /// Invalida la caché del reporte RF-06.
     /// </summary>
     private async Task InvalidarCacheRF06Async()
     {
@@ -107,7 +110,6 @@ public class ModificacionService
     public override async Task CreateAsync(ModificacionCreateDto dto)
     {
         await base.CreateAsync(dto);
-
         await InvalidarCacheRF06Async();
     }
 
@@ -115,7 +117,6 @@ public class ModificacionService
     public override async Task UpdateAsync(int id, ModificacionCreateDto dto)
     {
         await base.UpdateAsync(id, dto);
-
         await InvalidarCacheRF06Async();
     }
 
@@ -123,7 +124,6 @@ public class ModificacionService
     public override async Task DeleteAsync(int id)
     {
         await base.DeleteAsync(id);
-
         await InvalidarCacheRF06Async();
     }
 
@@ -159,13 +159,19 @@ public class ModificacionService
         var modificacion = await _repository.GetByIdAsync(modificacionID);
 
         if (modificacion == null)
-            throw new EntidadNoEncontradaException("Modificación no encontrada.");
+        {
+            throw new EntidadNoEncontradaException(
+                "Modificación no encontrada.");
+        }
 
         var itinerario = await _itinerarioRepository.GetByIdAsync(
             modificacion.ItinerarioID);
 
         if (itinerario == null)
-            throw new EntidadNoEncontradaException("Itinerario no encontrado.");
+        {
+            throw new EntidadNoEncontradaException(
+                "Itinerario no encontrado.");
+        }
 
         if (itinerario.GuiaID != guiaID)
         {
@@ -177,7 +183,6 @@ public class ModificacionService
         modificacion.FechaRespuesta = DateTime.UtcNow;
 
         await _repository.UpdateAsync(modificacion);
-
         await InvalidarCacheRF06Async();
     }
 
@@ -187,15 +192,19 @@ public class ModificacionService
         int turistaId)
     {
         // Validar que el itinerario existe.
-        var itinerario = await _itinerarioRepository.GetByIdAsync(dto.ItinerarioID);
+        var itinerario = await _itinerarioRepository.GetByIdAsync(
+            dto.ItinerarioID);
 
         if (itinerario == null)
-            throw new EntidadNoEncontradaException("Itinerario no encontrado.");
+        {
+            throw new EntidadNoEncontradaException(
+                "Itinerario no encontrado.");
+        }
 
+        // Validar que el turista esté asignado al itinerario.
         var turistaAsignado = await _itinerarioRepository
             .IsTuristaAssignedAsync(dto.ItinerarioID, turistaId);
 
-        // Validar que el turista esté asignado al itinerario.
         if (!turistaAsignado)
         {
             throw new ReglaDeNegocioException(
@@ -215,7 +224,6 @@ public class ModificacionService
         };
 
         await _repository.AddAsync(modificacion);
-
         await InvalidarCacheRF06Async();
     }
 }
